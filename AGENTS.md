@@ -1,50 +1,39 @@
-# VoxeliaCore PH-00 agent instructions
+# VoxeliaCore PH-01 agent instructions
 
-## Authority
+## Authority and phase
 
-- Follow explicit user instructions and the accepted Voxelia four-repository
-  blueprint identified by `Docs/CONTROLLED_INPUT.json`.
-- Work only within this repository unless the user expressly changes scope.
-- Preserve unrelated work and inspect `git status` before editing.
-- Do not merge, tag, release, push, change repository settings or begin PH-01
-  without the distinct human authorisations required by the blueprint.
+- Follow the accepted `VOXELIA-BP-4REPO-001` v0.2.0 blueprint and
+  `Docs/CONTROLLED_INPUT.json`.
+- PH-00 release train `PH00-2026-08-26-candidate-004` is accepted under
+  attestation SHA-256
+  `e3b1aa78da8ef3b9f116eaab0b8bb6f6dce85914c479701320aef990578323ed`.
+- Work on `codex/...` branches. Do not merge, tag or release PH-01 without its
+  later phase acceptance.
 
-## PH-00 boundary
+## PH-01 boundary
 
-- This branch may establish governance, package topology, internal compile
-  markers, tests and local conformance tooling only.
-- Do not implement a production algorithm, renderer, storage engine, codec,
-  shader, public semantic API or application integration.
-- Keep the twelve production targets and their dependencies exactly equal to
-  `Governance/DEPENDENCY_ALLOWLIST.json`.
-- Do not add an umbrella `Voxelia` product or an external package dependency.
-- Keep `VoxeliaCompression` boundary-only and `VoxeliaPhotorealistic` deferred.
+- Public implementation is limited to generic values and errors in
+  `VoxeliaSpatial` and `VoxeliaCore`.
+- Keep the other ten production targets at their prior bounded scaffold state.
+- Do not implement volume storage, imaging, rendering, execution, Metal,
+  interaction, compression or photorealistic behaviour in PH-01.
+- Preserve the twelve products, closed target graph, Swift 6 strict settings,
+  four Apple platform declarations and zero external package dependencies.
 
-## Architecture boundaries
+## Architecture and evidence
 
-- Keep Core domain-neutral: no Medical, anatomy, DICOM, application, workflow,
-  PACS, persistence, UI or product-claim semantics.
-- Never depend on VoxeliaMedical, DICOMAdapter, DICOMKit, VoxeliaValidation,
-  legacy Voxelia, RasterOneImage, OneRender, OneRenderV2, OneVoxeliaRender or
-  VTK from a manifest, source, test or runtime graph.
-- Do not import SwiftUI, AppKit or UIKit in a published target, and do not add a
-  public per-frame observation surface.
-- Every new Swift source begins with `// SPDX-License-Identifier: MIT`, uses
-  Swift 6 concurrency rules and carries the Apple-OS and ARM64 compile guards
-  while the PH-00 marker-only scaffold is active.
+- Core remains domain-neutral: no Medical, anatomy, DICOM, application,
+  workflow, PACS, persistence, UI or product semantics.
+- Never add OneRender, OneRenderV2, VTK, legacy Voxelia or Validation as a
+  source, manifest or runtime dependency.
+- Reuse requires an item-level ledger row. Concepts may be reimplemented; do
+  not copy source or legacy error codes automatically.
+- Patient-derived material, including masked or de-identified material, is
+  prohibited. Tests use independently generated scalar values only.
+- Every Swift source starts with the MIT SPDX identifier and retains the Apple
+  OS and ARM64 compile guards.
 
-## Evidence and privacy
+## Verification
 
-- Follow `PRIVACY.md` without exception. Masking or de-identification does not
-  permit patient-derived material to enter this repository or its evidence.
-- Canonical tests use only independently generated synthetic values.
-- Record reuse proposals in `Governance/REUSE_LEDGER.json`; never copy legacy,
-  OneRender or OneRenderV2 source automatically.
-- Treat CPU or analytic truth as the future correctness foundation. Existing
-  renderers and VTK are corroborating evidence only, never automatic fallbacks.
-
-## Local verification
-
-Use the narrowest relevant gate during editing and `./Scripts/verify.sh` for a
-complete PH-00 Core check. Generated machine-readable results belong only under
-`.build/ph00` and must not be committed.
+Run the narrowest gate while editing and `./Scripts/verify.sh` before proposing
+the PH-01 candidate. Evidence is written only beneath ignored `.build/ph01`.

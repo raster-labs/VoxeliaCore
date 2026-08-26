@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_repository_governance",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-01",
+  "releaseTrainId": "PH01-2026-08-27-core-values-001",
+  "truthState": "implementation_in_progress_not_accepted",
+  "implementationBranch": "codex/ph01-value-error-foundation",
+  "baseRelease": {
+    "version": "0.1.0",
+    "commit": "b7f9488f965be3665910372505461bad9d0dcf81",
+    "ph00AcceptedAttestationSha256": "e3b1aa78da8ef3b9f116eaab0b8bb6f6dce85914c479701320aef990578323ed",
+    "ph00SignatureVerified": true
+  },
+  "implementationScope": {
+    "activeTargets": ["VoxeliaSpatial", "VoxeliaCore"],
+    "remainingScaffoldTargets": [
+      "VoxeliaStorage",
+      "VoxeliaExecution",
+      "VoxeliaImaging",
+      "VoxeliaCompression",
+      "VoxeliaGeometry",
+      "VoxeliaRendering",
+      "VoxeliaInteraction",
+      "VoxeliaCPU",
+      "VoxeliaMetal",
+      "VoxeliaPhotorealistic"
+    ],
+    "deferred": [
+      "volume and scalar storage",
+      "rendering and presentation",
+      "execution and resources",
+      "Medical semantics",
+      "DICOM translation"
+    ]
+  },
+  "platforms": {
+    "architecture": "arm64",
+    "macOS": "15.0",
+    "iOS": "18.0",
+    "tvOS": "18.0",
+    "visionOS": "2.0"
+  },
+  "localEvidenceDirectory": ".build/ph01",
+  "acceptanceClaim": false
+}

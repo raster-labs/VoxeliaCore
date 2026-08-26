@@ -5,10 +5,12 @@ four-repository programme.
 
 ## Status
 
-The `codex/ph00-foundation` branch contains the PH-00 package and governance
-scaffold. Its twelve products compile internal markers only. It contains no
-public semantic API, production capability, validation claim or release, and it
-has not passed the separate PH-00 human exit gate.
+PH-00 release `v0.1.0` is accepted. The
+`codex/ph01-value-error-foundation` branch implements the first bounded public
+contracts: generic finite spatial values, validated affine and Cartesian
+frames, canonical digest and opaque identity values, checked arithmetic, and a
+stable refusal registry. Volume, imaging, rendering, execution, Medical and
+DICOM behaviour remain deferred to their ordered phases.
 
 ## Scope
 
@@ -27,9 +29,9 @@ The legacy umbrella product named `Voxelia` is not part of the PH-00 topology.
 Legacy Voxelia and this new package must not coexist in one SwiftPM consumer
 graph because their module names overlap.
 
-`VoxeliaCompression` is a boundary-only skeleton with no codec dependency.
-`VoxeliaPhotorealistic` is a deferred skeleton. Neither name authorises a
-production implementation.
+The ten targets outside `VoxeliaSpatial` and `VoxeliaCore` remain bounded
+scaffolds in PH-01. `VoxeliaCompression` remains boundary-only and
+`VoxeliaPhotorealistic` remains deferred.
 
 ## Local verification
 
@@ -41,7 +43,7 @@ On an Apple Silicon Mac with the required Apple toolchain:
 
 Individual `build`, `test`, `lint` and `conformance` targets are available in
 the `Makefile`. Machine-readable local results are written beneath
-`.build/ph00` and are not acceptance evidence by themselves.
+`.build/ph01` and are not acceptance evidence by themselves.
 
 ## Controlled input
 

@@ -2,8 +2,8 @@
   "schemaVersion": "1.0.0",
   "recordType": "api_disposition_and_ownership_register",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-00",
-  "publicDeclarationsImplemented": false,
+  "phase": "PH-01",
+  "publicDeclarationsImplemented": true,
   "moduleIdentities": [
     {"id": "API-CORE-MODULE-SPATIAL", "owner": "VoxeliaSpatial", "disposition": "preserve"},
     {"id": "API-CORE-MODULE-COMMON", "owner": "VoxeliaCore", "disposition": "preserve"},
@@ -24,14 +24,18 @@
       "owner": "VoxeliaSpatial",
       "source": "Legacy Voxelia and RasterVizCore candidates",
       "disposition": "port_with_review",
-      "implemented": false
+      "implemented": true,
+      "implementationPhase": "PH-01",
+      "publicTypes": ["FinitePoint3D", "FiniteVector3D", "UnitVector3D", "AffineTransform3D", "CartesianFrame3D", "FrameHandedness"]
     },
     {
       "id": "API-CORE-CANDIDATE-IDENTITY-PROVENANCE",
       "owner": "VoxeliaCore",
       "source": "Legacy Voxelia",
       "disposition": "port_with_review",
-      "implemented": false
+      "implemented": true,
+      "implementationPhase": "PH-01",
+      "publicTypes": ["VoxeliaDigest", "VoxeliaDigestDomain", "CanonicalDigestEncoder", "VoxeliaOpaqueIdentity", "VoxeliaRefusalRegistry", "VoxeliaCheckedArithmetic"]
     },
     {
       "id": "API-CORE-CANDIDATE-VOLUME-DESCRIPTOR",

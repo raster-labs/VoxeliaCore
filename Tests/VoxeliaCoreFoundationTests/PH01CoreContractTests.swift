@@ -21,8 +21,8 @@ struct DigestContractTests {
 
     @Test("canonical encoding remains pinned to its PH01 golden")
     func canonicalGolden() throws {
-        var encoder = try CanonicalDigestEncoder(
-            domain: VoxeliaDigestDomain("voxelia.test.identity.v1"))
+        var encoder = CanonicalDigestEncoder(
+            domain: try VoxeliaDigestDomain("voxelia.test.identity.v1"))
         encoder.append(UInt32(42))
         encoder.append(Int64(-7))
         try encoder.append(-0.0)
@@ -33,25 +33,50 @@ struct DigestContractTests {
 
     @Test("domain and type tags prevent ambiguous digest collisions")
     func domainAndTypeSeparation() throws {
-        var first = try CanonicalDigestEncoder(domain: VoxeliaDigestDomain("voxelia.test.first.v1"))
+        var first = CanonicalDigestEncoder(domain: try VoxeliaDigestDomain("voxelia.test.first.v1"))
         first.append(UInt32(1))
-        var second = try CanonicalDigestEncoder(domain: VoxeliaDigestDomain("voxelia.test.second.v1"))
+        var second = CanonicalDigestEncoder(domain: try VoxeliaDigestDomain("voxelia.test.second.v1"))
         second.append(UInt32(1))
-        var differentType = try CanonicalDigestEncoder(domain: VoxeliaDigestDomain("voxelia.test.first.v1"))
+        var differentType = CanonicalDigestEncoder(domain: try VoxeliaDigestDomain("voxelia.test.first.v1"))
         differentType.append(UInt64(1))
         #expect(first.finalize() != second.finalize())
         #expect(first.finalize() != differentType.finalize())
-        var nonFinite = try CanonicalDigestEncoder(domain: VoxeliaDigestDomain("voxelia.test.first.v1"))
+        var nonFinite = CanonicalDigestEncoder(domain: try VoxeliaDigestDomain("voxelia.test.first.v1"))
         #expect(throws: CoreContractError.nonFiniteCanonicalScalar) {
             try nonFinite.append(Double.nan)
+        }
+    }
+
+    @Test("canonical output is deterministic and collapses signed zero")
+    func deterministicCanonicalization() throws {
+        let domain = try VoxeliaDigestDomain("voxelia.test.repeatability.v1")
+        var positiveZero = CanonicalDigestEncoder(domain: domain)
+        try positiveZero.append(0.0)
+        var negativeZero = CanonicalDigestEncoder(domain: domain)
+        try negativeZero.append(-0.0)
+        #expect(positiveZero.finalize() == negativeZero.finalize())
+
+        let values: [UInt64] = [0, 1, 255, 256, UInt64.max]
+        var baseline: VoxeliaDigest?
+        for _ in 0..<100 {
+            var encoder = CanonicalDigestEncoder(domain: domain)
+            for value in values {
+                encoder.append(value)
+            }
+            let digest = encoder.finalize()
+            if let baseline {
+                #expect(digest == baseline)
+            } else {
+                baseline = digest
+            }
         }
     }
 
     @Test("opaque identities expose only validated domain and digest")
     func opaqueIdentity() throws {
         let domain = try VoxeliaDigestDomain("voxelia.source.synthetic.v1")
-        let first = try VoxeliaOpaqueIdentity(domain: domain, canonicalPayload: [1, 2, 3])
-        let second = try VoxeliaOpaqueIdentity(domain: domain, canonicalPayload: [1, 2, 3])
+        let first = VoxeliaOpaqueIdentity(domain: domain, canonicalPayload: [1, 2, 3])
+        let second = VoxeliaOpaqueIdentity(domain: domain, canonicalPayload: [1, 2, 3])
         #expect(first == second)
         #expect(first.description == "voxelia.source.synthetic.v1:\(first.digest.hex)")
         #expect(throws: CoreContractError.invalidDigestDomain) {
@@ -64,6 +89,11 @@ struct DigestContractTests {
 struct CheckedArithmeticTests {
     @Test("non-negative products and sums refuse negative operands and overflow")
     func arithmetic() throws {
+        #expect(try VoxeliaCheckedArithmetic.product([], field: "extent") == 1)
+        #expect(try VoxeliaCheckedArithmetic.sum([], field: "offset") == 0)
+        #expect(try VoxeliaCheckedArithmetic.product([0, Int.max], field: "extent") == 0)
+        #expect(try VoxeliaCheckedArithmetic.product([Int.max, 1], field: "extent") == Int.max)
+        #expect(try VoxeliaCheckedArithmetic.sum([Int.max, 0], field: "offset") == Int.max)
         #expect(try VoxeliaCheckedArithmetic.product([4, 5, 6], field: "extent") == 120)
         #expect(try VoxeliaCheckedArithmetic.sum([4, 5, 6], field: "offset") == 15)
         #expect(throws: CoreContractError.negativeArithmeticOperand(field: "extent")) {
@@ -71,6 +101,9 @@ struct CheckedArithmeticTests {
         }
         #expect(throws: CoreContractError.arithmeticOverflow(field: "extent")) {
             try VoxeliaCheckedArithmetic.product([Int.max, 2], field: "extent")
+        }
+        #expect(throws: CoreContractError.arithmeticOverflow(field: "offset")) {
+            try VoxeliaCheckedArithmetic.sum([Int.max, 1], field: "offset")
         }
     }
 }

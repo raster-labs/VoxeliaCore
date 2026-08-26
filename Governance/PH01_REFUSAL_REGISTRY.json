@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "stable_refusal_registry",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-01",
+  "namespace": "VOX",
+  "legacyCodeReused": false,
+  "reflectionUsed": false,
+  "retiredCodes": [],
+  "entries": [
+    {"type": "SpatialContractError", "case": "nonFiniteValue", "code": "VOX-SPA-001", "severity": "safety"},
+    {"type": "SpatialContractError", "case": "invalidElementCount", "code": "VOX-SPA-002", "severity": "operational"},
+    {"type": "SpatialContractError", "case": "nonAffineTransform", "code": "VOX-SPA-003", "severity": "safety"},
+    {"type": "SpatialContractError", "case": "singularTransform", "code": "VOX-SPA-004", "severity": "safety"},
+    {"type": "SpatialContractError", "case": "illConditionedTransform", "code": "VOX-SPA-005", "severity": "safety"},
+    {"type": "SpatialContractError", "case": "inverseResidualExceeded", "code": "VOX-SPA-006", "severity": "safety"},
+    {"type": "SpatialContractError", "case": "zeroLengthVector", "code": "VOX-SPA-007", "severity": "safety"},
+    {"type": "SpatialContractError", "case": "nonUnitVector", "code": "VOX-SPA-008", "severity": "safety"},
+    {"type": "SpatialContractError", "case": "nonOrthonormalFrame", "code": "VOX-SPA-009", "severity": "safety"},
+    {"type": "SpatialContractError", "case": "unexpectedHandedness", "code": "VOX-SPA-010", "severity": "safety"},
+    {"type": "CoreContractError", "case": "invalidDigestByteCount", "code": "VOX-COR-001", "severity": "operational"},
+    {"type": "CoreContractError", "case": "invalidDigestHex", "code": "VOX-COR-002", "severity": "operational"},
+    {"type": "CoreContractError", "case": "invalidDigestDomain", "code": "VOX-COR-003", "severity": "operational"},
+    {"type": "CoreContractError", "case": "nonFiniteCanonicalScalar", "code": "VOX-COR-004", "severity": "safety"},
+    {"type": "CoreContractError", "case": "negativeArithmeticOperand", "code": "VOX-COR-005", "severity": "operational"},
+    {"type": "CoreContractError", "case": "arithmeticOverflow", "code": "VOX-COR-006", "severity": "operational"}
+  ]
+}

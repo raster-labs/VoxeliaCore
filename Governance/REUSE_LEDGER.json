@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "reuse_and_admissibility_ledger",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-00",
+  "phase": "PH-01",
   "sourceCopied": false,
   "entries": [
     {
@@ -70,6 +70,54 @@
       "disposition": "defer",
       "testsRequired": "None until an individual contract is proposed",
       "evidenceState": "offline_reference_only"
+    },
+    {
+      "id": "REUSE-CORE-PH01-001",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "cbb8eaf2b866f75288c89c795dc871a17fa6b94e",
+      "sourcePaths": [
+        "Packages/OneRender/Sources/RasterVizCore/LPSGeometry.swift",
+        "Packages/OneRender/Sources/RasterVizCore/RasterVizIdentity.swift"
+      ],
+      "sourceBlobSha256": [
+        "225d1afbd80eff9500fcad1e13b86cbc003440c39970d3919312ebe2f72bb950",
+        "70f4227e35c77037e6d45b04c286d2adf0d6b41a032e26cbb40fc90d7431a7ad"
+      ],
+      "admittedConcepts": [
+        "finite value construction",
+        "conditioned affine inversion with residual checks",
+        "domain-separated canonical hashing"
+      ],
+      "requiredCorrections": [
+        "generic frame names replace patient-coordinate names",
+        "fresh canonical encoding and public API",
+        "explicit generic handedness"
+      ],
+      "sourceCopied": false,
+      "disposition": "concepts_reimplemented_after_item_level_review",
+      "testsRequired": "PH01-T001 through PH01-T009",
+      "evidenceState": "implemented_with_fresh_contract"
+    },
+    {
+      "id": "REUSE-CORE-PH01-002",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "bfeaf35e8d0a042753f38b5445f1b4f469530946",
+      "sourcePath": "Packages/OneRenderV2/Sources/OneRenderV2/Safety/RenderRefusalIdentity.swift",
+      "sourceBlobSha256": "98cae42b977af20db496f613e4a141f978c8e9f9a144c9204ff42540251bcb5b",
+      "admittedConcepts": [
+        "stable refusal identity",
+        "safety versus operational severity",
+        "registry completeness"
+      ],
+      "requiredCorrections": [
+        "fresh VOX codes",
+        "exhaustive typed mapping without reflection",
+        "no medical or renderer refusal families in PH-01"
+      ],
+      "sourceCopied": false,
+      "disposition": "concepts_reimplemented_after_item_level_review",
+      "testsRequired": "PH01-T011 and PH01-T012",
+      "evidenceState": "implemented_with_fresh_contract"
     }
   ]
 }
