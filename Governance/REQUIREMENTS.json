@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "requirement_ownership_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-00",
+  "requirements": [
+    {
+      "id": "REQ-CORE-PH00-001",
+      "owner": "VoxeliaCore",
+      "statement": "Expose exactly twelve explicit library products and production targets with no umbrella product.",
+      "verification": ["PH00-T001"]
+    },
+    {
+      "id": "REQ-CORE-PH00-002",
+      "owner": "VoxeliaCore",
+      "statement": "Keep the production target graph equal to the accepted closed allowlist and declare no external package dependency.",
+      "verification": ["PH00-T001", "PH00-T017"]
+    },
+    {
+      "id": "REQ-CORE-PH00-003",
+      "owner": "VoxeliaCore",
+      "statement": "Compile in Swift 6 language mode with strict memory safety under a Swift tools 6.2 manifest.",
+      "verification": ["CORE-PKG-001"]
+    },
+    {
+      "id": "REQ-CORE-PH00-004",
+      "owner": "VoxeliaCore",
+      "statement": "Declare macOS 15, iOS 18, tvOS 18 and visionOS 2 and refuse non-Apple or non-ARM64 compilation.",
+      "verification": ["PH00-T019"]
+    },
+    {
+      "id": "REQ-CORE-PH00-005",
+      "owner": "VoxeliaCore",
+      "statement": "Provide internal compile markers only and introduce no public semantic API or production capability in PH-00.",
+      "verification": ["PH00-T002", "CORE-SRC-001"]
+    },
+    {
+      "id": "REQ-CORE-PH00-006",
+      "owner": "VoxeliaCompression",
+      "statement": "Keep compression boundary-only with no codec or external dependency.",
+      "verification": ["CORE-SRC-002"]
+    },
+    {
+      "id": "REQ-CORE-PH00-007",
+      "owner": "VoxeliaPhotorealistic",
+      "statement": "Keep photorealistic rendering deferred and empty of production behaviour.",
+      "verification": ["CORE-SRC-003"]
+    },
+    {
+      "id": "REQ-CORE-PH00-008",
+      "owner": "VoxeliaCore",
+      "statement": "Exclude Medical, DICOM, application, workflow, UI, PACS, persistence and product-claim semantics.",
+      "verification": ["PH00-T002"]
+    },
+    {
+      "id": "REQ-CORE-PH00-009",
+      "owner": "VoxeliaCore",
+      "statement": "Exclude patient-derived material and secrets from repository and evidence artefacts.",
+      "verification": ["PH00-T015"]
+    },
+    {
+      "id": "REQ-CORE-PH00-010",
+      "owner": "VoxeliaRendering",
+      "statement": "Assign exclusive renderer policy, session, generation, resource, presentation and shader authorities before implementation.",
+      "verification": ["PH00-T020", "PH00-T024"]
+    },
+    {
+      "id": "REQ-CORE-PH00-011",
+      "owner": "VoxeliaCore",
+      "statement": "Treat legacy Voxelia, OneRender, OneRenderV2 and VTK as offline evidence only and record any proposed reuse.",
+      "verification": ["PH00-T001", "CORE-GOV-001"]
+    },
+    {
+      "id": "REQ-CORE-PH00-012",
+      "owner": "VoxeliaCore",
+      "statement": "Emit machine-readable results for local build, test, lint, conformance and aggregate verification gates.",
+      "verification": ["CORE-TOOL-001"]
+    }
+  ]
+}

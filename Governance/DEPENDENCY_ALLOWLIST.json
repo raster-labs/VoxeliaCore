@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "core_dependency_allowlist",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-00",
+  "externalPackages": [],
+  "products": {
+    "VoxeliaSpatial": ["VoxeliaSpatial"],
+    "VoxeliaCore": ["VoxeliaCore"],
+    "VoxeliaStorage": ["VoxeliaStorage"],
+    "VoxeliaExecution": ["VoxeliaExecution"],
+    "VoxeliaImaging": ["VoxeliaImaging"],
+    "VoxeliaCompression": ["VoxeliaCompression"],
+    "VoxeliaGeometry": ["VoxeliaGeometry"],
+    "VoxeliaRendering": ["VoxeliaRendering"],
+    "VoxeliaInteraction": ["VoxeliaInteraction"],
+    "VoxeliaCPU": ["VoxeliaCPU"],
+    "VoxeliaMetal": ["VoxeliaMetal"],
+    "VoxeliaPhotorealistic": ["VoxeliaPhotorealistic"]
+  },
+  "productionTargets": {
+    "VoxeliaSpatial": [],
+    "VoxeliaCore": ["VoxeliaSpatial"],
+    "VoxeliaStorage": ["VoxeliaCore"],
+    "VoxeliaExecution": ["VoxeliaStorage"],
+    "VoxeliaImaging": ["VoxeliaExecution"],
+    "VoxeliaCompression": ["VoxeliaCore"],
+    "VoxeliaGeometry": ["VoxeliaCore", "VoxeliaSpatial"],
+    "VoxeliaRendering": ["VoxeliaImaging", "VoxeliaGeometry"],
+    "VoxeliaInteraction": ["VoxeliaRendering"],
+    "VoxeliaCPU": ["VoxeliaImaging", "VoxeliaGeometry", "VoxeliaExecution"],
+    "VoxeliaMetal": ["VoxeliaExecution", "VoxeliaRendering"],
+    "VoxeliaPhotorealistic": ["VoxeliaCore", "VoxeliaRendering"]
+  },
+  "localTestTargets": {
+    "VoxeliaCoreFoundationTests": [
+      "VoxeliaSpatial",
+      "VoxeliaCore",
+      "VoxeliaStorage",
+      "VoxeliaExecution",
+      "VoxeliaImaging",
+      "VoxeliaCompression",
+      "VoxeliaGeometry",
+      "VoxeliaRendering",
+      "VoxeliaInteraction",
+      "VoxeliaCPU",
+      "VoxeliaMetal",
+      "VoxeliaPhotorealistic"
+    ]
+  },
+  "prohibitedDependencyIdentities": [
+    "VoxeliaMedical",
+    "DICOMAdapter",
+    "DICOMKit",
+    "VoxeliaValidation",
+    "Raster-Lab/Voxelia",
+    "RasterOneImage",
+    "OneRender",
+    "OneRenderV2",
+    "OneVoxeliaRender",
+    "VTK"
+  ],
+  "umbrellaProductPermitted": false
+}

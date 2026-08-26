@@ -9,7 +9,7 @@
     "acceptanceRecordSha256": "22399329a81e7a6361db3b36c86ca05b862828cffdeb7fc57430a18f0f54c9ba"
   },
   "phase": "PH-00",
-  "truthState": "baseline_only_no_production_implementation",
+  "truthState": "ph00_foundation_scaffold_no_production_implementation",
   "applicableOwnership": [
     "REQ-CORE",
     "API-CORE"

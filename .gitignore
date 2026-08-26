@@ -1,0 +1,48 @@
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.pins
+
+# Xcode and Apple tooling
+DerivedData/
+*.xcresult
+*.profraw
+*.profdata
+*.trace
+*.xcuserstate
+xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# Local configuration, secrets and keys
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.mobileprovision
+
+# Patient-derived and local imaging data are never repository inputs
+*.dcm
+*.dicom
+*.ima
+*.nii
+*.nii.gz
+*.nrrd
+*.mha
+*.mhd
+*.raw
+PatientData/
+Datasets/
+LocalEvidence/
+
+# Editors and operating-system files
+.DS_Store
+.idea/
+.vscode/
+*~
+
+# Python tooling
+__pycache__/
+*.py[cod]

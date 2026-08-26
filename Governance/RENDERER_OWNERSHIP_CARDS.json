@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "renderer_authority_cards",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-00",
+  "implemented": false,
+  "cards": [
+    {
+      "authorityId": "RENDER-AUTH-POLICY",
+      "name": "semantic render policy",
+      "contractOwner": "VoxeliaRendering",
+      "lifetime": "versioned policy definition",
+      "invariants": ["one owner", "intent-driven", "no application-side policy constants"]
+    },
+    {
+      "authorityId": "RENDER-AUTH-VIEWPORT-SESSION",
+      "name": "viewport session orchestration",
+      "contractOwner": "VoxeliaExecution",
+      "lifetime": "one actor-owned active viewport session",
+      "invariants": ["ordered intents", "preemptible work", "no per-frame UI publication"]
+    },
+    {
+      "authorityId": "RENDER-AUTH-GENERATION",
+      "name": "generation and stale-work authority",
+      "contractOwner": "VoxeliaExecution",
+      "lifetime": "monotonic within a session",
+      "invariants": ["latest wins", "stale completions cannot publish", "typed cancellation"]
+    },
+    {
+      "authorityId": "RENDER-AUTH-RESOURCES",
+      "name": "resource ownership and budget contracts",
+      "contractOwner": "VoxeliaStorage",
+      "implementationOwner": "VoxeliaMetal",
+      "lifetime": "process, viewport and per-device scopes remain distinct",
+      "invariants": ["bounded allocation", "explicit leases", "device resources are not viewport-owned"]
+    },
+    {
+      "authorityId": "RENDER-AUTH-PRESENTATION",
+      "name": "presentation lease and authority",
+      "contractOwner": "VoxeliaRendering",
+      "implementationOwner": "VoxeliaMetal",
+      "lifetime": "one authority per live presentation surface",
+      "invariants": ["single live GPU path", "generation revalidation", "readback only by explicit request"]
+    },
+    {
+      "authorityId": "RENDER-AUTH-SHADERS",
+      "name": "shader source and artifact authority",
+      "contractOwner": "VoxeliaMetal",
+      "lifetime": "destination-specific release artifact",
+      "authoritativeArtifactIdentityCount": 1,
+      "runtimeSourceCompilationPermittedInAcceptedRelease": false,
+      "invariants": ["precompiled", "inventoried", "packaged-load probe", "fail closed"]
+    },
+    {
+      "authorityId": "RENDER-AUTH-TELEMETRY",
+      "name": "bounded production telemetry vocabulary",
+      "contractOwner": "VoxeliaCore",
+      "lifetime": "bounded event stream without patient-derived fields",
+      "invariants": ["PHI-free", "actual presentation observed", "Validation owns verdicts, not production vocabulary"]
+    }
+  ]
+}

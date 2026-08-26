@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "ph00_repository_governance",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-00",
+  "truthState": "foundation_scaffold_not_accepted",
+  "capabilityState": "no_production_capability",
+  "defaultBranch": "main",
+  "implementationBranch": "codex/ph00-foundation",
+  "release": {
+    "version": "0.1.0",
+    "tagCreated": false,
+    "releaseAuthorised": false,
+    "humanExitApprover": "unassigned",
+    "releaseSigner": "unassigned"
+  },
+  "toolchain": {
+    "swiftToolsVersion": "6.2",
+    "swiftLanguageMode": "6",
+    "strictConcurrency": true,
+    "strictMemorySafety": true
+  },
+  "platforms": {
+    "architecture": "arm64",
+    "macOS": "15.0",
+    "iOS": "18.0",
+    "tvOS": "18.0",
+    "visionOS": "2.0",
+    "watchOS": null,
+    "x86_64Supported": false
+  },
+  "automation": {
+    "githubActions": "omitted",
+    "localResultDirectory": ".build/ph00",
+    "localCommands": {
+      "build": "./Scripts/build.sh",
+      "test": "./Scripts/test.sh",
+      "lint": "./Scripts/lint.sh",
+      "conformance": "./Scripts/conformance.sh",
+      "verify": "./Scripts/verify.sh"
+    }
+  },
+  "scope": {
+    "owns": [
+      "domain-neutral scientific and spatial contracts",
+      "domain-neutral imaging, geometry and rendering contracts",
+      "execution, storage, CPU-reference and Metal boundaries"
+    ],
+    "prohibits": [
+      "medical or anatomical meaning",
+      "DICOM interpretation",
+      "application or workflow types",
+      "PACS, persistence, UI, deployment or product claims",
+      "production capability during PH-00"
+    ]
+  },
+  "privacyPolicy": "PRIVACY.md"
+}

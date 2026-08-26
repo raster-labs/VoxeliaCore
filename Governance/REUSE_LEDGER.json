@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "reuse_and_admissibility_ledger",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-00",
+  "sourceCopied": false,
+  "entries": [
+    {
+      "id": "REUSE-CORE-001",
+      "sourceRepository": "https://github.com/Raster-Lab/Voxelia.git",
+      "sourceCommit": "bfb7daccd601c7ffa45d4ee6c875018d2d8372ed",
+      "sourcePath": "Package.swift and established module source/test trees",
+      "originalBehaviour": "Legacy module topology and scientific contracts",
+      "licence": "MIT; exact item attribution still requires path-level review",
+      "knownLimitations": "Legacy package combines Core, Medical-facing adaptation and Validation concerns and has a different Photorealistic edge.",
+      "destinationOwner": "multiple Core targets after item-level adjudication",
+      "disposition": "defer",
+      "testsRequired": "Fresh contract, analytic and regression tests per admitted item",
+      "evidenceState": "offline_reference_only"
+    },
+    {
+      "id": "REUSE-CORE-002",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "cbb8eaf2b866f75288c89c795dc871a17fa6b94e",
+      "sourcePath": "Packages/OneRender",
+      "originalBehaviour": "Renderer mathematics, refusal inventory, resource controls and shader authority",
+      "licence": "item-level review required before any source reuse",
+      "knownLimitations": "Historical orchestration defects and a narrower declared platform matrix",
+      "destinationOwner": "VoxeliaSpatial, VoxeliaRendering, VoxeliaExecution, VoxeliaStorage or VoxeliaMetal by contract",
+      "disposition": "defer",
+      "testsRequired": "Independent analytic truth, CPU oracle and fresh differential tests",
+      "evidenceState": "offline_reference_only"
+    },
+    {
+      "id": "REUSE-CORE-003",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "bfeaf35e8d0a042753f38b5445f1b4f469530946",
+      "sourcePath": "Packages/OneRenderV2",
+      "originalBehaviour": "Actor session, policy, presentation, typed refusal and evidence mechanisms",
+      "licence": "item-level review required before any source reuse",
+      "knownLimitations": "Branch-scoped evidence, macOS-only evidence and mixed generic/medical concepts",
+      "destinationOwner": "VoxeliaExecution, VoxeliaRendering, VoxeliaStorage or VoxeliaMetal by contract",
+      "disposition": "defer",
+      "testsRequired": "Latest-wins, stale suppression, commitment, cadence and resource property tests",
+      "evidenceState": "offline_reference_only"
+    },
+    {
+      "id": "REUSE-CORE-004",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "3e1d6ddbe9786d6f8f62d943cebd30227c2a95a8",
+      "sourcePath": "Packages/OneVoxeliaRender",
+      "originalBehaviour": "Existing opt-in thin-adapter and atomic cutover evidence",
+      "licence": "item-level review required before any source reuse",
+      "knownLimitations": "Depends on legacy modules and belongs to the later product integration workstream",
+      "destinationOwner": "none in PH-00",
+      "disposition": "reject",
+      "testsRequired": "Post-PH-12 integration tests if separately authorised",
+      "evidenceState": "offline_reference_only"
+    },
+    {
+      "id": "REUSE-CORE-005",
+      "sourceRepository": "RasterOneImage working tree",
+      "sourceCommit": null,
+      "sourcePath": "Docs/PLANS/voxelia-ground-up-3d-engine-architecture-plan.md",
+      "sourceContentSha256": "dab41e611d155cba4c5b2edad86be138908500018372389070f80bf404080d06",
+      "originalBehaviour": "Non-normative ownership and generation design input",
+      "licence": "design evidence only",
+      "knownLimitations": "Untracked draft with one-repository, fifth-contract-repository and cutover assumptions superseded by the blueprint",
+      "destinationOwner": "governance records only",
+      "disposition": "defer",
+      "testsRequired": "None until an individual contract is proposed",
+      "evidenceState": "offline_reference_only"
+    }
+  ]
+}

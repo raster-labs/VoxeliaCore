@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "api_disposition_and_ownership_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-00",
+  "publicDeclarationsImplemented": false,
+  "moduleIdentities": [
+    {"id": "API-CORE-MODULE-SPATIAL", "owner": "VoxeliaSpatial", "disposition": "preserve"},
+    {"id": "API-CORE-MODULE-COMMON", "owner": "VoxeliaCore", "disposition": "preserve"},
+    {"id": "API-CORE-MODULE-STORAGE", "owner": "VoxeliaStorage", "disposition": "preserve"},
+    {"id": "API-CORE-MODULE-EXECUTION", "owner": "VoxeliaExecution", "disposition": "preserve"},
+    {"id": "API-CORE-MODULE-IMAGING", "owner": "VoxeliaImaging", "disposition": "preserve"},
+    {"id": "API-CORE-MODULE-COMPRESSION", "owner": "VoxeliaCompression", "disposition": "preserve"},
+    {"id": "API-CORE-MODULE-GEOMETRY", "owner": "VoxeliaGeometry", "disposition": "preserve"},
+    {"id": "API-CORE-MODULE-RENDERING", "owner": "VoxeliaRendering", "disposition": "preserve"},
+    {"id": "API-CORE-MODULE-INTERACTION", "owner": "VoxeliaInteraction", "disposition": "preserve"},
+    {"id": "API-CORE-MODULE-CPU", "owner": "VoxeliaCPU", "disposition": "preserve"},
+    {"id": "API-CORE-MODULE-METAL", "owner": "VoxeliaMetal", "disposition": "preserve"},
+    {"id": "API-CORE-MODULE-PHOTOREALISTIC", "owner": "VoxeliaPhotorealistic", "disposition": "defer"}
+  ],
+  "candidateContracts": [
+    {
+      "id": "API-CORE-CANDIDATE-GENERIC-FRAME",
+      "owner": "VoxeliaSpatial",
+      "source": "Legacy Voxelia and RasterVizCore candidates",
+      "disposition": "port_with_review",
+      "implemented": false
+    },
+    {
+      "id": "API-CORE-CANDIDATE-IDENTITY-PROVENANCE",
+      "owner": "VoxeliaCore",
+      "source": "Legacy Voxelia",
+      "disposition": "port_with_review",
+      "implemented": false
+    },
+    {
+      "id": "API-CORE-CANDIDATE-VOLUME-DESCRIPTOR",
+      "owner": "VoxeliaImaging",
+      "source": "OneRender neutral seam and OneRenderV2 values",
+      "disposition": "port_with_review",
+      "implemented": false
+    },
+    {
+      "id": "API-CORE-CANDIDATE-MESH",
+      "owner": "VoxeliaGeometry",
+      "source": "Legacy Voxelia and RasterVizCore candidates",
+      "disposition": "port_with_review",
+      "implemented": false
+    },
+    {
+      "id": "API-CORE-CANDIDATE-SCENE-CAMERA-TRANSFER",
+      "owner": "VoxeliaRendering",
+      "source": "OneRender and OneRenderV2",
+      "disposition": "port_with_review",
+      "implemented": false
+    },
+    {
+      "id": "API-CORE-CANDIDATE-GENERATION-CANCELLATION",
+      "owner": "VoxeliaExecution",
+      "source": "OneRenderV2 actor session",
+      "disposition": "port_with_review",
+      "implemented": false
+    },
+    {
+      "id": "API-CORE-CANDIDATE-NAMED-MEDICAL-PRESET",
+      "owner": "Raster-Lab/VoxeliaMedical",
+      "source": "OneRenderV2",
+      "disposition": "reject",
+      "implemented": false,
+      "reason": "Medical meaning is outside Core and requires Medical admission."
+    },
+    {
+      "id": "API-CORE-CANDIDATE-PER-FRAME-OBSERVABLE",
+      "owner": "none",
+      "source": "Historical application render paths",
+      "disposition": "reject",
+      "implemented": false,
+      "reason": "Public per-frame observation is prohibited."
+    }
+  ]
+}

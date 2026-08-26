@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "renderer_knowledge_disposition",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-00",
+  "implementationAuthorised": false,
+  "controlledSources": [
+    {
+      "name": "Legacy Voxelia",
+      "identity": "bfb7daccd601c7ffa45d4ee6c875018d2d8372ed",
+      "use": "offline architecture, behaviour, test and defect evidence"
+    },
+    {
+      "name": "OneRender v1",
+      "identity": "cbb8eaf2b866f75288c89c795dc871a17fa6b94e",
+      "planIdentity": "20a5eb35b7524a0e891c4ac4c51abd3ccc94ac11",
+      "use": "offline mathematics, capability, refusal, resource and shader evidence"
+    },
+    {
+      "name": "OneRenderV2",
+      "identity": "bfeaf35e8d0a042753f38b5445f1b4f469530946",
+      "planAndEvidenceIdentity": "7cbf095ef9d1a359e4035dce978f3b1247685c64",
+      "use": "offline session, concurrency, policy, presentation and evidence lessons"
+    },
+    {
+      "name": "Existing Voxelia integration",
+      "identity": "3e1d6ddbe9786d6f8f62d943cebd30227c2a95a8",
+      "decisionIdentity": "7cbf095ef9d1a359e4035dce978f3b1247685c64",
+      "use": "offline thin-adapter and atomic-cutover evidence"
+    }
+  ],
+  "v2ProvenanceQueue": [
+    {"topic": "truth-first reference", "identity": "cb66c13cb5e4e216fb69bacf5956f54b0f4276b3"},
+    {"topic": "actor session", "identity": "f83c7051b6521338d7e4ab5d5c4e8e5483d2e72d"},
+    {"topic": "presenter", "identity": "65000118bca4d3f385f214a8174f51abb660a896"},
+    {"topic": "single policy owner", "identity": "9d829cad7077fd9c4ea40b04bdd709acdfd2051e"},
+    {"topic": "policy gate", "identity": "47fbdb04a98c9e42a2cc94e8a6ffadcb7b53bbc3"},
+    {"topic": "stable refusals", "identity": "0b0047fdbffcf093a81c82cc68bb8ea28c07ea44"},
+    {"topic": "neutral seam", "identity": "2d0f5fc481d8f648abb5b8474817551007933d0c"}
+  ],
+  "dispositions": [
+    {
+      "id": "RKD-CORE-001",
+      "lesson": "Immutable digest-bound neutral values",
+      "owners": ["VoxeliaSpatial", "VoxeliaCore", "VoxeliaImaging", "VoxeliaGeometry", "VoxeliaRendering"],
+      "disposition": "port_with_review",
+      "constraint": "No blind type copy and no fifth repository."
+    },
+    {
+      "id": "RKD-CORE-002",
+      "lesson": "Generic affine math must be separate from anatomical and DICOM meaning",
+      "owners": ["VoxeliaSpatial"],
+      "disposition": "port_with_review",
+      "constraint": "Anatomical meaning belongs to Medical and DICOM interpretation belongs to DICOMAdapter."
+    },
+    {
+      "id": "RKD-CORE-003",
+      "lesson": "Rendering policy has one owner",
+      "owners": ["VoxeliaRendering"],
+      "disposition": "port_with_review",
+      "constraint": "Applications submit intent and cannot select shaders, queues, caches or internal quality constants."
+    },
+    {
+      "id": "RKD-CORE-004",
+      "lesson": "Actor-owned viewport session with latest-wins generations",
+      "owners": ["VoxeliaExecution", "VoxeliaRendering"],
+      "disposition": "port_with_review",
+      "constraint": "Identity and generation are revalidated at admission, completion, output and presentation."
+    },
+    {
+      "id": "RKD-CORE-005",
+      "lesson": "Per-gesture quality commitment and damped mode-separated estimates",
+      "owners": ["VoxeliaRendering"],
+      "disposition": "port_with_review",
+      "constraint": "Demotion only during interaction; promotion follows interaction."
+    },
+    {
+      "id": "RKD-CORE-006",
+      "lesson": "Cadence derives from presented instants",
+      "owners": ["VoxeliaRendering", "VoxeliaMetal"],
+      "disposition": "port_with_review",
+      "constraint": "No mean-cost proxy and no verdict from debug or unexecuted runs."
+    },
+    {
+      "id": "RKD-CORE-007",
+      "lesson": "One presentation surface and authority",
+      "owners": ["VoxeliaRendering", "VoxeliaMetal"],
+      "disposition": "port_with_review",
+      "constraint": "Readback is explicit offscreen output, never the live display path."
+    },
+    {
+      "id": "RKD-CORE-008",
+      "lesson": "Generic rendering and medical presets must be separated",
+      "owners": ["VoxeliaRendering"],
+      "disposition": "port_with_review",
+      "constraint": "Named medical concepts are rejected from Core."
+    },
+    {
+      "id": "RKD-CORE-009",
+      "lesson": "Heavy work is preemptible and refusal is typed",
+      "owners": ["VoxeliaExecution", "VoxeliaStorage", "VoxeliaMetal"],
+      "disposition": "port_with_review",
+      "constraint": "No silent CPU, legacy or VTK fallback."
+    },
+    {
+      "id": "RKD-CORE-010",
+      "lesson": "Resources have explicit owners and lifetimes",
+      "owners": ["VoxeliaStorage", "VoxeliaMetal"],
+      "disposition": "port_with_review",
+      "constraint": "Process, viewport, device and presentation ownership remain distinct."
+    },
+    {
+      "id": "RKD-CORE-011",
+      "lesson": "Shader authority is singular and precompiled",
+      "owners": ["VoxeliaMetal"],
+      "disposition": "port_with_review",
+      "constraint": "Accepted releases fail closed and prohibit runtime source compilation."
+    },
+    {
+      "id": "RKD-CORE-012",
+      "lesson": "Truth is analytic and CPU-oracle first",
+      "owners": ["VoxeliaCPU"],
+      "disposition": "port_with_review",
+      "constraint": "Agreement with existing renderers or VTK is corroboration, not proof."
+    }
+  ]
+}
