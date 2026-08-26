@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "controlled_input_reference",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "blueprint": {
+    "documentId": "VOXELIA-BP-4REPO-001",
+    "version": "0.2.0",
+    "sha256": "1d0629b57dadc372406b6b7b38d1abc03057006ee18df71099e2f198f7559c1c",
+    "acceptanceRecordSha256": "22399329a81e7a6361db3b36c86ca05b862828cffdeb7fc57430a18f0f54c9ba"
+  },
+  "phase": "PH-00",
+  "truthState": "baseline_only_no_production_implementation",
+  "applicableOwnership": [
+    "REQ-CORE",
+    "API-CORE"
+  ]
+}
