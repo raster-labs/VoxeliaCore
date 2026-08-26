@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_traceability_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-01",
+  "releaseTrainId": "PH01-2026-08-27-core-values-001",
+  "tests": [
+    {"id": "PH01-T001", "requirement": "REQ-CORE-PH01-001", "test": "FiniteSpatialValueTests"},
+    {"id": "PH01-T002", "requirement": "REQ-CORE-PH01-002", "test": "AffineTransformTests.rejectsNonAffineAndSingular"},
+    {"id": "PH01-T003", "requirement": "REQ-CORE-PH01-002", "test": "AffineTransformTests.inverseRoundTripResidual"},
+    {"id": "PH01-T004", "requirement": "REQ-CORE-PH01-003", "test": "CartesianFrameTests.detectsHandedness"},
+    {"id": "PH01-T005", "requirement": "REQ-CORE-PH01-003", "test": "CartesianFrameTests.rejectsNonOrthonormalAndUnexpectedHandedness"},
+    {"id": "PH01-T006", "requirement": "REQ-CORE-PH01-004", "test": "DigestContractTests.strictHexRoundTrip"},
+    {"id": "PH01-T007", "requirement": "REQ-CORE-PH01-005", "test": "DigestContractTests.canonicalGolden"},
+    {"id": "PH01-T008", "requirement": "REQ-CORE-PH01-005", "test": "DigestContractTests.domainAndTypeSeparation"},
+    {"id": "PH01-T009", "requirement": "REQ-CORE-PH01-006", "test": "DigestContractTests.opaqueIdentity"},
+    {"id": "PH01-T010", "requirement": "REQ-CORE-PH01-007", "test": "CheckedArithmeticTests"},
+    {"id": "PH01-T011", "requirement": "REQ-CORE-PH01-008", "test": "RefusalRegistryTests.allCasesResolve"},
+    {"id": "PH01-T012", "requirement": "REQ-CORE-PH01-008", "test": "RefusalRegistryTests.codesAreUniqueAndFresh"},
+    {"id": "PH01-T013", "requirement": "REQ-CORE-PH01-009", "test": "PH01 conformance source and import scan"},
+    {"id": "PH01-T014", "requirement": "REQ-CORE-PH01-009", "test": "Swift 6 strict concurrency compile"},
+    {"id": "PH01-T015", "requirement": "REQ-CORE-PH01-010", "test": "four-platform ARM64 compile probe matrix"}
+  ]
+}

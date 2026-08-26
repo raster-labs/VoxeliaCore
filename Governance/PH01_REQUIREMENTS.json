@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_requirement_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-01",
+  "releaseTrainId": "PH01-2026-08-27-core-values-001",
+  "entryGate": {
+    "ph00ReleaseTrainId": "PH00-2026-08-26-candidate-004",
+    "acceptedAttestationSha256": "e3b1aa78da8ef3b9f116eaab0b8bb6f6dce85914c479701320aef990578323ed",
+    "acceptedAttestationSignatureSha256": "c76bd40a8b5b936a4bb45e0e690a9cfef48061924280d4d6d4fe0aea4d4b9de3",
+    "canonicalReplaySha256": "38e0f5495fd93e12bc650355a98e2a3c5cfe667ac89bed24c836cb62387f3605",
+    "status": "verified"
+  },
+  "requirements": [
+    {
+      "id": "REQ-CORE-PH01-001",
+      "owner": "VoxeliaSpatial",
+      "statement": "Publish immutable finite scalar, point and vector values with canonical signed-zero handling and stable-length normalization.",
+      "verification": ["PH01-T001"]
+    },
+    {
+      "id": "REQ-CORE-PH01-002",
+      "owner": "VoxeliaSpatial",
+      "statement": "Publish finite invertible affine transforms with exact affine-row validation, bounded condition number and bidirectional inverse-residual checks.",
+      "verification": ["PH01-T002", "PH01-T003"]
+    },
+    {
+      "id": "REQ-CORE-PH01-003",
+      "owner": "VoxeliaSpatial",
+      "statement": "Publish generic orthonormal Cartesian frames with explicit handedness and optional required-handedness refusal; no anatomical coordinate meaning is admitted.",
+      "verification": ["PH01-T004", "PH01-T005"]
+    },
+    {
+      "id": "REQ-CORE-PH01-004",
+      "owner": "VoxeliaCore",
+      "statement": "Publish strict 32-byte SHA-256 values and lowercase hexadecimal parsing without ambiguous spellings.",
+      "verification": ["PH01-T006"]
+    },
+    {
+      "id": "REQ-CORE-PH01-005",
+      "owner": "VoxeliaCore",
+      "statement": "Publish type-delimited, domain-separated canonical encoding with little-endian integers, canonical positive zero and finite-only floating scalars.",
+      "verification": ["PH01-T007", "PH01-T008"]
+    },
+    {
+      "id": "REQ-CORE-PH01-006",
+      "owner": "VoxeliaCore",
+      "statement": "Publish opaque identities that expose only a validated domain and digest, never source labels or raw provenance values.",
+      "verification": ["PH01-T009"]
+    },
+    {
+      "id": "REQ-CORE-PH01-007",
+      "owner": "VoxeliaCore",
+      "statement": "Publish checked non-negative integer addition and multiplication that refuse negative operands and overflow.",
+      "verification": ["PH01-T010"]
+    },
+    {
+      "id": "REQ-CORE-PH01-008",
+      "owner": "VoxeliaCore",
+      "statement": "Allocate stable VOX refusal codes and safety or operational severity for every PH-01 Core and Spatial error case without reflection or legacy-code reuse.",
+      "verification": ["PH01-T011", "PH01-T012"]
+    },
+    {
+      "id": "REQ-CORE-PH01-009",
+      "owner": "VoxeliaCore",
+      "statement": "Keep all PH-01 public values immutable, Sendable, validation-on-construction and independent of Medical, DICOM, UI, renderer, VTK and Validation dependencies.",
+      "verification": ["PH01-T013", "PH01-T014"]
+    },
+    {
+      "id": "REQ-CORE-PH01-010",
+      "owner": "VoxeliaCore",
+      "statement": "Compile and test PH-01 on ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2 with the accepted Swift 6.2 toolchain.",
+      "verification": ["PH01-T015"]
+    }
+  ]
+}
