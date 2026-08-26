@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_local_qualification",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-01",
+  "releaseTrainId": "PH01-2026-08-27-core-values-001",
+  "truthState": "locally_qualified_not_independently_accepted",
+  "implementationCommit": "937045ac1c6562e4d32cdb29bf599ee0da87b715",
+  "executedAtUtc": "2026-08-26T23:20:33Z",
+  "toolchain": {
+    "xcode": "26.2",
+    "swift": "6.2.3",
+    "swiftlang": "6.2.3.3.21",
+    "clang": "1700.6.3.2"
+  },
+  "localGates": [
+    {"gate": "lint", "result": "passed", "sha256": "20453f06bb37ca993cda52848659c5890f1fde6e22fd4234e424f90e411f4013"},
+    {"gate": "conformance", "result": "passed", "sha256": "ff8be65225f3b7c303149f457674ca24ed523a4f4819366321ce867ae941f1c8"},
+    {"gate": "build", "result": "passed", "sha256": "d895e1cdef3c27ed506e87dc1c1b747f571b455f5d41a566eb114e63227ea911"},
+    {"gate": "test", "result": "passed", "sha256": "42d765da80a34ac61c629c5f5366300f20d27c72b38224c6888ed5c0f6000987"},
+    {"gate": "verify", "result": "passed", "sha256": "ec6bed95f12c4b46be830a8f02ea60be91ceda5645b8291e3e151f8264ad7b4a"}
+  ],
+  "testSummary": {
+    "swiftTests": 15,
+    "conformanceSelfTests": 13,
+    "result": "passed"
+  },
+  "arm64PlatformProbes": [
+    {
+      "platform": "macOS",
+      "minimumVersion": "15.0",
+      "sdk": "macosx26.2",
+      "triple": "arm64-apple-macosx15.0",
+      "result": "passed",
+      "logSha256": "4bd388b7623185ca461349670acf6ccdb7c4a8e8c15fe5de33436a93fec56a89"
+    },
+    {
+      "platform": "iOS",
+      "minimumVersion": "18.0",
+      "sdk": "iphoneos26.2",
+      "triple": "arm64-apple-ios18.0",
+      "result": "passed",
+      "logSha256": "3e42752111dcaa3919d8ace76b6dec8c7df5a09f16413b73ed5740536dafa239"
+    },
+    {
+      "platform": "tvOS",
+      "minimumVersion": "18.0",
+      "sdk": "appletvos26.2",
+      "triple": "arm64-apple-tvos18.0",
+      "result": "passed",
+      "logSha256": "a7a05d2ccdb8d77bb3fb93eb91e981dfb52d840cb40d920eaa4e8c415d400e78"
+    },
+    {
+      "platform": "visionOS",
+      "minimumVersion": "2.0",
+      "sdk": "xros26.2",
+      "triple": "arm64-apple-xros2.0",
+      "result": "passed",
+      "logSha256": "a688a9800e35c2df2eac0a4316c16d6a2a7ee3423017a86a0254960a1995f1ae"
+    }
+  ],
+  "localEvidenceDirectory": ".build/ph01",
+  "localEvidenceCommitted": false,
+  "independentValidationRequired": true,
+  "humanAcceptanceRequired": true,
+  "acceptanceClaim": false
+}

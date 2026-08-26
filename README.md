@@ -6,7 +6,8 @@ four-repository programme.
 ## Status
 
 PH-00 release `v0.1.0` is accepted. The
-`codex/ph01-value-error-foundation` branch implements the first bounded public
+`codex/ph01-value-error-foundation` branch contains the locally qualified,
+not-yet-accepted candidate for the first bounded public
 contracts: generic finite spatial values, validated affine and Cartesian
 frames, canonical digest and opaque identity values, checked arithmetic, and a
 stable refusal registry. Volume, imaging, rendering, execution, Medical and

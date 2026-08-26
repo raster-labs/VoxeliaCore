@@ -9,7 +9,7 @@
     "acceptanceRecordSha256": "22399329a81e7a6361db3b36c86ca05b862828cffdeb7fc57430a18f0f54c9ba"
   },
   "phase": "PH-01",
-  "truthState": "ph01_value_error_foundation_in_progress",
+  "truthState": "ph01_candidate_ready_for_validation_qualification_not_accepted",
   "ph00EntryGate": {
     "releaseTrainId": "PH00-2026-08-26-candidate-004",
     "acceptedAttestationSha256": "e3b1aa78da8ef3b9f116eaab0b8bb6f6dce85914c479701320aef990578323ed",
