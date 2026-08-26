@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_traceability_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-02",
+  "releaseTrainId": "PH02-2026-08-27-imaging-volume-001",
+  "tests": [
+    {"id": "PH02-T001", "requirement": "REQ-CORE-PH02-001", "test": "ImmutableByteStorageTests.mutationIsolationAndDigest"},
+    {"id": "PH02-T002", "requirement": "REQ-CORE-PH02-001", "test": "ImmutableByteStorageTests.scopedNoCopyAccessAndBudget"},
+    {"id": "PH02-T003", "requirement": "REQ-CORE-PH02-002", "test": "VolumeLayoutTests.contiguousStrides"},
+    {"id": "PH02-T004", "requirement": "REQ-CORE-PH02-002", "test": "VolumeLayoutTests.dimensionAndByteCountRefusals"},
+    {"id": "PH02-T005", "requirement": "REQ-CORE-PH02-003", "test": "NativeScalarVolumeTests.eightBitExtrema"},
+    {"id": "PH02-T006", "requirement": "REQ-CORE-PH02-003", "test": "NativeScalarVolumeTests.sixteenBitExtremaAndByteOrder"},
+    {"id": "PH02-T007", "requirement": "REQ-CORE-PH02-003", "test": "NativeScalarVolumeTests.significantBits"},
+    {"id": "PH02-T008", "requirement": "REQ-CORE-PH02-004", "test": "NativeScalarVolumeTests.calibrationAndPolarity"},
+    {"id": "PH02-T009", "requirement": "REQ-CORE-PH02-005", "test": "VoxelCenterGeometryTests.anisotropicTranslatedGeometry"},
+    {"id": "PH02-T010", "requirement": "REQ-CORE-PH02-005", "test": "VoxelCenterGeometryTests.obliqueHandedness"},
+    {"id": "PH02-T011", "requirement": "REQ-CORE-PH02-006", "test": "NativeScalarVolumeTests.transactionalConstruction"},
+    {"id": "PH02-T012", "requirement": "REQ-CORE-PH02-006", "test": "NativeScalarVolumeTests.indexRefusal"},
+    {"id": "PH02-T013", "requirement": "REQ-CORE-PH02-007", "test": "NativeScalarVolumeTests.contentIdentitySensitivity"},
+    {"id": "PH02-T014", "requirement": "REQ-CORE-PH02-008", "test": "PH-02 graph conformance"},
+    {"id": "PH02-T015", "requirement": "REQ-CORE-PH02-009", "test": "PH-02 source and import conformance"},
+    {"id": "PH02-T016", "requirement": "REQ-CORE-PH02-009", "test": "PH-02 privacy and fixture scan"},
+    {"id": "PH02-T017", "requirement": "REQ-CORE-PH02-010", "test": "four-platform ARM64 compile probe matrix"}
+  ]
+}

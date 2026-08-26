@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_requirement_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-02",
+  "releaseTrainId": "PH02-2026-08-27-imaging-volume-001",
+  "entryGate": {
+    "ph01ReleaseTrainId": "PH01-2026-08-27-core-values-001",
+    "acceptedRecordSha256": "27b5863b67cf44acdff038e74b381365e2a4223a9ab02868302e93dc54d570ce",
+    "sealedManifestSha256": "68af052dbd87e2bc22a87fe340c354a453e78e54ccf445429e7fca139b6b1e72",
+    "status": "verified"
+  },
+  "requirements": [
+    {
+      "id": "REQ-CORE-PH02-001",
+      "owner": "VoxeliaStorage",
+      "statement": "Publish immutable owned byte storage with checked budgets, mutation isolation, deterministic content digest and an explicitly audited no-copy scoped byte-access boundary.",
+      "verification": ["PH02-T001", "PH02-T002"]
+    },
+    {
+      "id": "REQ-CORE-PH02-002",
+      "owner": "VoxeliaImaging",
+      "statement": "Publish positive three-dimensional dimensions and deterministic contiguous component strides with checked voxel and byte-count arithmetic.",
+      "verification": ["PH02-T003", "PH02-T004"]
+    },
+    {
+      "id": "REQ-CORE-PH02-003",
+      "owner": "VoxeliaImaging",
+      "statement": "Preserve signed and unsigned native 8-bit and 16-bit scalar containers, explicit byte order and validated significant-bit/high-bit metadata without Float normalization.",
+      "verification": ["PH02-T005", "PH02-T006", "PH02-T007"]
+    },
+    {
+      "id": "REQ-CORE-PH02-004",
+      "owner": "VoxeliaImaging",
+      "statement": "Keep finite non-zero linear calibration and low-value polarity as separate immutable metadata from native stored values.",
+      "verification": ["PH02-T008"]
+    },
+    {
+      "id": "REQ-CORE-PH02-005",
+      "owner": "VoxeliaImaging",
+      "statement": "Publish voxel-centre index-to-world geometry with positive spacing, orthonormal directions, explicit handedness and exact anisotropic, translated and oblique witnesses.",
+      "verification": ["PH02-T009", "PH02-T010"]
+    },
+    {
+      "id": "REQ-CORE-PH02-006",
+      "owner": "VoxeliaImaging",
+      "statement": "Publish immutable native scalar volumes that transactionally validate storage size, layout, significant bits, geometry dimensions and opaque source identity.",
+      "verification": ["PH02-T011", "PH02-T012"]
+    },
+    {
+      "id": "REQ-CORE-PH02-007",
+      "owner": "VoxeliaImaging",
+      "statement": "Bind volume content identity to native bytes and all semantic metadata through domain-separated canonical encoding.",
+      "verification": ["PH02-T013"]
+    },
+    {
+      "id": "REQ-CORE-PH02-008",
+      "owner": "VoxeliaCore",
+      "statement": "Adopt the direct Imaging dependencies on Spatial, Core and Storage required by semantic ownership, while preserving a closed acyclic graph and zero external packages.",
+      "verification": ["PH02-T014"]
+    },
+    {
+      "id": "REQ-CORE-PH02-009",
+      "owner": "VoxeliaCore",
+      "statement": "Keep PH-02 domain-neutral and independent of Medical, DICOM, UI, renderer, VTK, legacy engines and Validation, using generated scalar witnesses only.",
+      "verification": ["PH02-T015", "PH02-T016"]
+    },
+    {
+      "id": "REQ-CORE-PH02-010",
+      "owner": "VoxeliaCore",
+      "statement": "Compile and test PH-02 on ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2 with Xcode 26.2 and Swift 6.2.",
+      "verification": ["PH02-T017"]
+    }
+  ]
+}
