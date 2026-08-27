@@ -29,7 +29,7 @@
     "VoxeliaRendering": ["VoxeliaImaging", "VoxeliaGeometry", "VoxeliaStorage", "VoxeliaCore", "VoxeliaSpatial", "VoxeliaExecution"],
     "VoxeliaInteraction": ["VoxeliaRendering"],
     "VoxeliaCPU": ["VoxeliaImaging", "VoxeliaGeometry", "VoxeliaExecution", "VoxeliaCore", "VoxeliaSpatial"],
-    "VoxeliaMetal": ["VoxeliaExecution", "VoxeliaRendering"],
+    "VoxeliaMetal": ["VoxeliaCore", "VoxeliaStorage", "VoxeliaExecution", "VoxeliaImaging", "VoxeliaRendering", "VoxeliaSpatial"],
     "VoxeliaPhotorealistic": ["VoxeliaCore", "VoxeliaRendering"]
   },
   "localTestTargets": {

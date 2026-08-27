@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MIT
+
+#if !(os(macOS) || os(iOS) || os(tvOS) || os(visionOS))
+  #error("VoxeliaMetal supports Apple operating systems only.")
+#endif
+
+#if !arch(arm64)
+  #error("VoxeliaMetal requires Apple Silicon ARM64.")
+#endif
+
+public enum MetalContractError: Error, Equatable, Sendable {
+  case deviceUnavailable
+  case commandQueueUnavailable
+  case shaderArtifactMissing
+  case shaderManifestInvalid
+  case shaderArtifactDigestMismatch
+  case shaderEntryPointMissing
+  case unsupportedVolumeDimensions
+  case unsupportedOutputProfile
+  case unsupportedOutputIntent
+  case resourceSizeOverflow
+  case resourceAllocationFailed
+  case commandEncodingFailed
+  case commandExecutionFailed
+  case gpuTimingUnavailable
+  case readbackValueInvalid
+}

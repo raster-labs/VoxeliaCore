@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: MIT
+
+import VoxeliaCore
+
+#if !(os(macOS) || os(iOS) || os(tvOS) || os(visionOS))
+  #error("VoxeliaMetal supports Apple operating systems only.")
+#endif
+
+#if !arch(arm64)
+  #error("VoxeliaMetal requires Apple Silicon ARM64.")
+#endif
+
+public enum MetalRefusalRegistry {
+  public static let all: [VoxeliaRefusalIdentity] = [
+    row("001", .operational, "deviceUnavailable"),
+    row("002", .operational, "commandQueueUnavailable"),
+    row("003", .safety, "shaderArtifactMissing"),
+    row("004", .safety, "shaderManifestInvalid"),
+    row("005", .safety, "shaderArtifactDigestMismatch"),
+    row("006", .safety, "shaderEntryPointMissing"),
+    row("007", .operational, "unsupportedVolumeDimensions"),
+    row("008", .operational, "unsupportedOutputProfile"),
+    row("009", .operational, "unsupportedOutputIntent"),
+    row("010", .safety, "resourceSizeOverflow"),
+    row("011", .operational, "resourceAllocationFailed"),
+    row("012", .operational, "commandEncodingFailed"),
+    row("013", .operational, "commandExecutionFailed"),
+    row("014", .operational, "gpuTimingUnavailable"),
+    row("015", .safety, "readbackValueInvalid"),
+  ]
+
+  public static func identity(for error: MetalContractError) -> VoxeliaRefusalIdentity {
+    switch error {
+    case .deviceUnavailable: all[0]
+    case .commandQueueUnavailable: all[1]
+    case .shaderArtifactMissing: all[2]
+    case .shaderManifestInvalid: all[3]
+    case .shaderArtifactDigestMismatch: all[4]
+    case .shaderEntryPointMissing: all[5]
+    case .unsupportedVolumeDimensions: all[6]
+    case .unsupportedOutputProfile: all[7]
+    case .unsupportedOutputIntent: all[8]
+    case .resourceSizeOverflow: all[9]
+    case .resourceAllocationFailed: all[10]
+    case .commandEncodingFailed: all[11]
+    case .commandExecutionFailed: all[12]
+    case .gpuTimingUnavailable: all[13]
+    case .readbackValueInvalid: all[14]
+    }
+  }
+
+  private static func row(
+    _ suffix: String,
+    _ severity: VoxeliaRefusalSeverity,
+    _ caseName: String
+  ) -> VoxeliaRefusalIdentity {
+    VoxeliaRefusalIdentity(
+      code: "VOX-MTL-\(suffix)",
+      severity: severity,
+      typeName: "MetalContractError",
+      caseName: caseName
+    )
+  }
+}

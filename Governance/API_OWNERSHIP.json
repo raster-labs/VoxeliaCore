@@ -256,6 +256,22 @@
       ]
     },
     {
+      "id": "API-CORE-CANDIDATE-METAL-VOLUME-EXECUTION",
+      "owner": "VoxeliaMetal",
+      "source": "fresh implementation after controlled OneRenderV2 artifact and executor review",
+      "disposition": "fresh_contract_after_review",
+      "implemented": true,
+      "implementationPhase": "PH-08-METAL",
+      "publicTypes": [
+        "MetalContractError",
+        "MetalRefusalRegistry",
+        "MetalShaderArtifactManifest",
+        "MetalShaderAuthority",
+        "MetalExecutionObservation",
+        "MetalVolumeExecutor"
+      ]
+    },
+    {
       "id": "API-CORE-CANDIDATE-NAMED-MEDICAL-PRESET",
       "owner": "Raster-Lab/VoxeliaMedical",
       "source": "OneRenderV2",

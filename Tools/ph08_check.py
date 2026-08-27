@@ -12,6 +12,7 @@ from typing import Any
 
 import ph00_check
 import ph05_check
+import ph08_metal_check
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -162,7 +163,8 @@ def registry_errors(root: Path) -> list[str]:
     allowlist = load_json("Governance/DEPENDENCY_ALLOWLIST.json")
     if allowlist.get("phase") != "PH-08" or allowlist.get("externalPackages") != []:
         errors.append("PH-08 dependency allowlist differs")
-    errors.extend(ph05_check.graph_policy_errors(allowlist.get("productionTargets", {})))
+    if allowlist.get("productionTargets") != ph08_metal_check.PRODUCTION_TARGETS:
+        errors.append("PH-08 Metal dependency allowlist differs")
     ownership = load_json("Governance/API_OWNERSHIP.json")
     owned = {name for row in ownership.get("candidateContracts", [])
              if row.get("implementationPhase") == "PH-08" and row.get("implemented") is True
@@ -184,7 +186,7 @@ def registry_errors(root: Path) -> list[str]:
 
 def conformance_errors(root: Path) -> list[str]:
     errors = ph00_check.lint_errors(root)
-    errors.extend(ph05_check.manifest_errors(root))
+    errors.extend(ph05_check.manifest_errors(root, ph08_metal_check.PRODUCTION_TARGETS))
     resources = (root / "Sources/VoxeliaStorage/ResourceLedger.swift").read_text(encoding="utf-8")
     performance = (root / "Sources/VoxeliaRendering/RenderPerformanceEvidence.swift").read_text(encoding="utf-8")
     errors.extend(governed_source_errors(
@@ -198,8 +200,7 @@ def conformance_errors(root: Path) -> list[str]:
         ("submittedInstant", "completedInstant", "presentedInstant", "nearestRankIndex",
          "p50", "p95", "p99", "minimumSampleCount"),
     ))
-    if list((root / "Sources").rglob("*.metal")):
-        errors.append("PH-08 must not contain Metal shader source")
+    errors.extend(ph08_metal_check.conformance_errors(root))
     errors.extend(registry_errors(root))
     errors.extend(ph00_check.agent_instruction_errors(
         sorted(str(item.relative_to(root)) for item in root.rglob("AGENTS.md"))

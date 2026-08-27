@@ -98,7 +98,15 @@ let package = Package(
         ),
         .target(
             name: "VoxeliaMetal",
-            dependencies: ["VoxeliaExecution", "VoxeliaRendering"],
+            dependencies: [
+                "VoxeliaCore",
+                "VoxeliaStorage",
+                "VoxeliaExecution",
+                "VoxeliaImaging",
+                "VoxeliaRendering",
+                "VoxeliaSpatial",
+            ],
+            resources: [.copy("Resources/Metal")],
             swiftSettings: [.strictMemorySafety()]
         ),
         .target(

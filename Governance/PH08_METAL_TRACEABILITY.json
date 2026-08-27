@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_traceability_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-08-METAL",
+  "releaseTrainId": "PH08-2026-08-27-resource-performance-001",
+  "tests": [
+    {"id": "PH08M-T001", "requirement": "REQ-CORE-PH08M-001", "test": "PH08MetalDeviceTests pinnedShaderArtifact"},
+    {"id": "PH08M-T002", "requirement": "REQ-CORE-PH08M-001", "test": "PH08 Metal artifact digest static conformance"},
+    {"id": "PH08M-T003", "requirement": "REQ-CORE-PH08M-002", "test": "PH08 shader semantic static conformance"},
+    {"id": "PH08M-T004", "requirement": "REQ-CORE-PH08M-003", "test": "PH08MetalDeviceTests cpuEquivalence"},
+    {"id": "PH08M-T005", "requirement": "REQ-CORE-PH08M-004", "test": "PH08MetalDeviceTests cpuEquivalence resource observation"},
+    {"id": "PH08M-T006", "requirement": "REQ-CORE-PH08M-004", "test": "PH08MetalDeviceTests deviceResourceSoak"},
+    {"id": "PH08M-T007", "requirement": "REQ-CORE-PH08M-005", "test": "PH08 Metal output validation static conformance"},
+    {"id": "PH08M-T008", "requirement": "REQ-CORE-PH08M-006", "test": "PH08MetalDeviceTests refusalRegistry"},
+    {"id": "PH08M-T009", "requirement": "REQ-CORE-PH08M-007", "test": "four-platform ARM64 compile probe matrix"},
+    {"id": "PH08M-T010", "requirement": "REQ-CORE-PH08M-008", "test": "PH08 Core verdict and device-claim prohibition"}
+  ]
+}

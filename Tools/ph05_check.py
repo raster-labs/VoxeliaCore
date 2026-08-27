@@ -98,17 +98,24 @@ def dependency_name(entry: Any) -> str:
     return repr(entry)
 
 
-def graph_policy_errors(graph: dict[str, list[str]]) -> list[str]:
+def graph_policy_errors(
+    graph: dict[str, list[str]],
+    expected_graph: dict[str, list[str]] | None = None,
+) -> list[str]:
     errors: list[str] = []
-    if set(graph) != set(EXPECTED_GRAPH):
+    expected = EXPECTED_GRAPH if expected_graph is None else expected_graph
+    if set(graph) != set(expected):
         errors.append("PH05-T015 production target set differs")
-    for target in sorted(set(graph) | set(EXPECTED_GRAPH)):
-        if sorted(graph.get(target, [])) != sorted(EXPECTED_GRAPH.get(target, [])):
+    for target in sorted(set(graph) | set(expected)):
+        if sorted(graph.get(target, [])) != sorted(expected.get(target, [])):
             errors.append(f"PH05-T015 target {target} dependencies differ")
     return errors
 
 
-def manifest_errors(root: Path) -> list[str]:
+def manifest_errors(
+    root: Path,
+    expected_graph: dict[str, list[str]] | None = None,
+) -> list[str]:
     errors: list[str] = []
     text = (root / "Package.swift").read_text(encoding="utf-8")
     if ".package(" in text or "url:" in text or "dependencies: []" not in text:
@@ -128,8 +135,9 @@ def manifest_errors(root: Path) -> list[str]:
             tests[str(target.get("name"))] = dependencies
         else:
             graph[str(target.get("name"))] = dependencies
-    errors.extend(graph_policy_errors(graph))
-    if set(tests.get("VoxeliaCoreFoundationTests", [])) != set(EXPECTED_GRAPH):
+    expected = EXPECTED_GRAPH if expected_graph is None else expected_graph
+    errors.extend(graph_policy_errors(graph, expected))
+    if set(tests.get("VoxeliaCoreFoundationTests", [])) != set(expected):
         errors.append("local test target dependency set differs")
     platforms = {
         str(row.get("platformName", "")).lower(): str(row.get("version", ""))

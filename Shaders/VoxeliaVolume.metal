@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: MIT
+
+#include <metal_stdlib>
+using namespace metal;
+
+static float trilinear(
+    const device float *samples,
+    uint3 dimensions,
+    float3 index,
+    thread bool &inside
+) {
+    const float3 upper = float3(dimensions - 1);
+    if (any(index < float3(-0.5f)) || any(index > upper + float3(0.5f))) {
+        inside = false;
+        return 0.0f;
+    }
+    inside = true;
+    const float3 centered = clamp(index, float3(0.0f), upper);
+    const uint3 base = uint3(
+        min(uint(centered.x), dimensions.x - 2),
+        min(uint(centered.y), dimensions.y - 2),
+        min(uint(centered.z), dimensions.z - 2)
+    );
+    const float3 fraction = centered - float3(base);
+    float accumulated = 0.0f;
+    for (uint corner = 0; corner < 8; ++corner) {
+        const uint3 offset = uint3(corner & 1, (corner >> 1) & 1, corner >> 2);
+        const float weight =
+            (offset.x == 1 ? fraction.x : 1.0f - fraction.x) *
+            (offset.y == 1 ? fraction.y : 1.0f - fraction.y) *
+            (offset.z == 1 ? fraction.z : 1.0f - fraction.z);
+        const uint3 voxel = base + offset;
+        accumulated += weight * samples[
+            voxel.x + voxel.y * dimensions.x + voxel.z * dimensions.x * dimensions.y
+        ];
+    }
+    return accumulated;
+}
+
+static float4 classify(
+    const device float4 *controlRows,
+    uint controlCount,
+    float scalar
+) {
+    const float firstScalar = controlRows[0].x;
+    const float lastScalar = controlRows[(controlCount - 1) * 2].x;
+    if (scalar <= firstScalar) {
+        return controlRows[1];
+    }
+    if (scalar >= lastScalar) {
+        return controlRows[(controlCount - 1) * 2 + 1];
+    }
+    uint upper = 1;
+    while (upper < controlCount && controlRows[upper * 2].x <= scalar) {
+        ++upper;
+    }
+    const uint lower = upper - 1;
+    const float lowScalar = controlRows[lower * 2].x;
+    const float highScalar = controlRows[upper * 2].x;
+    const float fraction = (scalar - lowScalar) / (highScalar - lowScalar);
+    return mix(controlRows[lower * 2 + 1], controlRows[upper * 2 + 1], fraction);
+}
+
+kernel void voxeliaVolumeRaycast(
+    const device float *samples [[buffer(0)]],
+    const device float4 *controlRows [[buffer(1)]],
+    const device float4 *vectors [[buffer(2)]],
+    const device uint4 *counts [[buffer(3)]],
+    device float4 *output [[buffer(4)]],
+    uint2 position [[thread_position_in_grid]]
+) {
+    const uint3 dimensions = counts[0].xyz;
+    const uint controlCount = counts[0].w;
+    const uint columns = counts[1].x;
+    const uint rows = counts[1].y;
+    const uint sampleCount = counts[1].z;
+    if (position.x >= columns || position.y >= rows) {
+        return;
+    }
+
+    const float3 volumeOrigin = vectors[0].xyz;
+    const float3 volumeXAxis = vectors[1].xyz;
+    const float3 volumeYAxis = vectors[2].xyz;
+    const float3 volumeZAxis = vectors[3].xyz;
+    const float3 volumeSpacing = float3(vectors[1].w, vectors[2].w, vectors[3].w);
+    const float3 cameraOrigin = vectors[4].xyz;
+    const float3 cameraColumn = vectors[5].xyz;
+    const float3 cameraRow = vectors[6].xyz;
+    const float3 cameraView = vectors[7].xyz;
+    const float columnSpacing = vectors[5].w;
+    const float rowSpacing = vectors[6].w;
+    const float depth = vectors[7].w;
+    const float stepLength = vectors[8].x;
+    const float referenceLength = vectors[8].y;
+
+    const float3 rayStart = cameraOrigin
+        + cameraColumn * (float(position.x) * columnSpacing)
+        + cameraRow * (float(position.y) * rowSpacing);
+    float4 accumulated = float4(0.0f);
+    float travelled = 0.0f;
+    for (uint sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex) {
+        const float remaining = depth - travelled;
+        const float sampleLength = min(stepLength, remaining);
+        if (sampleLength <= 0.0f) {
+            break;
+        }
+        const float3 world = rayStart + cameraView * (travelled + sampleLength * 0.5f);
+        const float3 displacement = world - volumeOrigin;
+        const float3 index = float3(
+            dot(displacement, volumeXAxis) / volumeSpacing.x,
+            dot(displacement, volumeYAxis) / volumeSpacing.y,
+            dot(displacement, volumeZAxis) / volumeSpacing.z
+        );
+        bool inside = false;
+        const float scalar = trilinear(samples, dimensions, index, inside);
+        if (inside) {
+            const float4 classified = classify(controlRows, controlCount, scalar);
+            const float correctedOpacity = classified.w >= 1.0f
+                ? 1.0f
+                : 1.0f - pow(1.0f - classified.w, sampleLength / referenceLength);
+            const float weight = (1.0f - accumulated.w) * correctedOpacity;
+            accumulated.xyz += weight * classified.xyz;
+            accumulated.w += weight;
+        }
+        travelled += sampleLength;
+    }
+    output[position.x + position.y * columns] = accumulated;
+}

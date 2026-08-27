@@ -1,4 +1,4 @@
-# VoxeliaCore PH-08 agent instructions
+# VoxeliaCore PH-08 Metal qualification agent instructions
 
 ## Authority and phase
 
@@ -19,14 +19,16 @@
 
 ## PH-08 boundary
 
-- Public implementation is limited to accepted PH-07 contracts plus exact
-  resource-footprint accounting, bounded reservation authority, allocation and
-  teardown evidence, and renderer-neutral descriptive duration distributions.
-- Keep Compression, Interaction, Metal and Photorealistic at their prior
-  bounded scaffold state.
-- Do not publish task ownership, unbounded event streams, timers, display
-  scheduling, performance verdicts, device claims, refinement, backend selection,
-  Metal, UI gestures, lighting or medical contracts in PH-08.
+- Preserve the qualified renderer-neutral resource and descriptive-duration
+  contracts at candidate `a2206f6f28237326c4ccfd491f87f1178e220307`.
+- `VoxeliaMetal` may now implement the smallest renderer-neutral parallel volume
+  path required for PH-08 actual-device qualification: verified precompiled
+  shaders, exact resource reservation, offscreen linear RGBA64 readback, CPU
+  oracle equivalence and descriptive CPU/GPU timings.
+- Keep Compression, Interaction and Photorealistic at their prior bounded state.
+- Do not publish task ownership, unbounded event streams, runtime shader
+  compilation, display scheduling, performance verdicts, device claims,
+  refinement, UI gestures, lighting or medical contracts in Core.
 - Preserve the twelve products, closed target graph, Swift 6 strict settings,
   four Apple platform declarations and zero external package dependencies.
 
@@ -42,7 +44,8 @@
 - Patient-derived material, including masked or de-identified material, is
   prohibited. Tests use independently generated scalar values only.
 - Every Swift source starts with the MIT SPDX identifier and retains the Apple
-  OS and ARM64 compile guards.
+  OS and ARM64 compile guards. Shader artifacts must be destination-specific,
+  source-digest pinned and built from the fresh governed shader in `Shaders/`.
 
 ## Verification
 

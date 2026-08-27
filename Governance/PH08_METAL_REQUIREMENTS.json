@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_requirement_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-08-METAL",
+  "releaseTrainId": "PH08-2026-08-27-resource-performance-001",
+  "entryCandidate": "a2206f6f28237326c4ccfd491f87f1178e220307",
+  "requirements": [
+    {"id": "REQ-CORE-PH08M-001", "statement": "Load only destination-specific precompiled Metal libraries whose manifest, source digest, artifact digest and single entry point are verified before use.", "verification": ["PH08M-T001", "PH08M-T002"]},
+    {"id": "REQ-CORE-PH08M-002", "statement": "Implement renderer-neutral parallel volume integration with physical half-voxel support, trilinear interpolation, arbitrary ordered transfer controls, opacity correction and front-to-back composition.", "verification": ["PH08M-T003"]},
+    {"id": "REQ-CORE-PH08M-003", "statement": "Match the independent binary64 CPU oracle on a generated non-uniform fixture with maximum component error no greater than 0.00001.", "verification": ["PH08M-T004"]},
+    {"id": "REQ-CORE-PH08M-004", "statement": "Reserve a conservative modeled footprint before allocation, report actual allocation and release the exact permit on every success and failure path.", "verification": ["PH08M-T005", "PH08M-T006"]},
+    {"id": "REQ-CORE-PH08M-005", "statement": "Support only explicit offscreen linear premultiplied RGBA64 output and refuse unsupported dimensions, profiles and intents without fallback.", "verification": ["PH08M-T007"]},
+    {"id": "REQ-CORE-PH08M-006", "statement": "Publish one exhaustive stable VOX-MTL refusal registry for all Metal contract failures.", "verification": ["PH08M-T008"]},
+    {"id": "REQ-CORE-PH08M-007", "statement": "Compile warning-free with Swift strict memory safety for ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2 using pinned platform metallibs.", "verification": ["PH08M-T009"]},
+    {"id": "REQ-CORE-PH08M-008", "statement": "Leave actual-device workload selection, release provenance, thresholds, performance verdicts and acceptance exclusively to VoxeliaValidation and Programme authority.", "verification": ["PH08M-T010"]}
+  ]
+}

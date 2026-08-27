@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "1.0.0",
+  "sourceSha256": "8c1fca0742aa6b233c2e2f81ae78839f8476121ba30ebf0b9d6d8922d94ea7b4",
+  "metallibSha256": "388be3d92200962e7c6cad95a18e44a208845cdf647faf4ac915878f4c06b08c",
+  "compiler": "Apple metal 32023.864 (Metal Toolchain 17C7003j)",
+  "target": "air64-apple-macos15.0",
+  "entryPoints": ["voxeliaVolumeRaycast"]
+}

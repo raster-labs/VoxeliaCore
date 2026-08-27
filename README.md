@@ -5,13 +5,12 @@ four-repository programme.
 
 ## Status
 
-PH-00 release `v0.1.0` and the unversioned PH-01 through PH-03 states are
-accepted. The `codex/ph04-renderer-neutral-scene` branch contains the PH-04
-candidate: immutable renderer-neutral scene, parallel camera, viewport,
-transfer, quality/work admission, request/result, output profile and explicit
-readback intent contracts. Backend selection, session execution, live
-presentation scheduling, Metal, Medical and DICOM behaviour remain deferred to
-their ordered phases.
+PH-00 release `v0.1.0` and the unversioned PH-01 through PH-07 states are
+accepted. The PH-08 renderer-neutral resource and performance-evidence
+candidate is qualified at commit `a2206f6f28237326c4ccfd491f87f1178e220307`.
+The `codex/ph08-metal-device-qualification` branch adds the bounded Metal path
+needed for independent actual-device qualification; it is not an acceptance
+claim.
 
 ## Scope
 
@@ -30,9 +29,12 @@ The legacy umbrella product named `Voxelia` is not part of the PH-00 topology.
 Legacy Voxelia and this new package must not coexist in one SwiftPM consumer
 graph because their module names overlap.
 
-The five targets outside `VoxeliaSpatial`, `VoxeliaCore`, `VoxeliaStorage`,
-`VoxeliaImaging`, `VoxeliaGeometry`, `VoxeliaCPU` and `VoxeliaRendering` remain
-bounded scaffolds in PH-04. `VoxeliaCompression` remains boundary-only and
+`VoxeliaMetal` loads one digest-verified precompiled shader artifact for each
+supported destination and exposes a renderer-neutral offscreen parallel-volume
+executor. It reserves conservatively through `BoundedResourceLedger`, reports
+descriptive CPU/GPU durations and produces linear premultiplied RGBA64
+readback. Runtime shader compilation, presentation, device verdicts and product
+thresholds remain outside Core. `VoxeliaCompression` remains boundary-only and
 `VoxeliaPhotorealistic` remains deferred.
 
 ## Local verification
@@ -45,7 +47,7 @@ On an Apple Silicon Mac with the required Apple toolchain:
 
 Individual `build`, `test`, `lint` and `conformance` targets are available in
 the `Makefile`. Machine-readable local results are written beneath
-`.build/ph04` and are not acceptance evidence by themselves.
+`.build/ph08` and are not acceptance evidence by themselves.
 
 ## Controlled input
 

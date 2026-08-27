@@ -477,6 +477,42 @@
       "disposition": "concepts_reimplemented_after_item_level_review",
       "testsRequired": "PH08-T001 through PH08-T016 as applicable",
       "evidenceState": "implemented_with_fresh_contract"
+    },
+    {
+      "id": "REUSE-CORE-PH08-METAL-001",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "bfeaf35e8d0a042753f38b5445f1b4f469530946",
+      "sourcePaths": [
+        "Packages/OneRenderV2/Sources/OneRenderV2/Executor/RenderShaderArtifact.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Executor/RenderShaderAuthority.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Executor/RenderShaderSource.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Executor/MetalVolumeExecutor.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/MetalExecutorEquivalenceTests.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/RenderShaderArtifactTests.swift"
+      ],
+      "sourceBlobSha256": [
+        "94ce458448dca58e8caf2c1ef4ff6c9e4628b7135d43c9ce7a7ee9465b54fa52",
+        "f351517e811a2b4f53cc4b2fa3e3f3779ab1a2a168086e1fac6dcb3dfcb128c9",
+        "9cd2e480bbee9209a0bf916386f6c1560ef5149a0dcb34df69d3a0d05799bf64",
+        "d0c38b8be0a2fcb2240ad7b9cff485bc041d936c6b23606d605774737f63557d",
+        "33b0930a40cd85f72e9998551b9ed5ac869f6a199f0bdfa2ca9f7099e0bc8db5",
+        "1218db95c43b24b2a7b6ea3df4181fa0afdbdcd1078d261fad2cf511290290bf"
+      ],
+      "admittedConcepts": [
+        "one pinned precompiled shader artifact per destination",
+        "manifest and artifact digest verification before library construction",
+        "GPU equivalence against an independent CPU oracle"
+      ],
+      "requiredCorrections": [
+        "write a fresh renderer-neutral shader and Swift executor without copying source",
+        "use accepted Voxelia volume, scene, execution and resource contracts",
+        "support the four programme Apple destinations rather than a macOS-only artifact",
+        "exclude runtime shader compilation, medical presets, presentation and product thresholds"
+      ],
+      "sourceCopied": false,
+      "disposition": "concepts_reimplemented_after_item_level_review",
+      "testsRequired": "PH08M-T001 through PH08M-T010 as applicable",
+      "evidenceState": "implemented_with_fresh_contract"
     }
   ]
 }
