@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_traceability_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-05",
+  "releaseTrainId": "PH05-2026-08-27-generation-cancellation-001",
+  "tests": [
+    {"id": "PH05-T001", "requirement": "REQ-CORE-PH05-001", "test": "PH05ExecutionGateTests generationContract nonzero"},
+    {"id": "PH05-T002", "requirement": "REQ-CORE-PH05-001", "test": "PH05ExecutionGateTests generationContract checked overflow"},
+    {"id": "PH05-T003", "requirement": "REQ-CORE-PH05-002", "test": "PH05ExecutionGateTests latestWins ticket generations"},
+    {"id": "PH05-T004", "requirement": "REQ-CORE-PH05-002", "test": "PH05ExecutionGateTests workload identity substitution refusal"},
+    {"id": "PH05-T005", "requirement": "REQ-CORE-PH05-003", "test": "PH05ExecutionGateTests latestWins"},
+    {"id": "PH05-T006", "requirement": "REQ-CORE-PH05-003", "test": "PH05 static actor and suppression contract check"},
+    {"id": "PH05-T007", "requirement": "REQ-CORE-PH05-004", "test": "PH05ExecutionGateTests explicitCancellation"},
+    {"id": "PH05-T008", "requirement": "REQ-CORE-PH05-004", "test": "PH05ExecutionGateTests closedSession"},
+    {"id": "PH05-T009", "requirement": "REQ-CORE-PH05-005", "test": "PH05ExecutionGateTests transactionalOutput"},
+    {"id": "PH05-T010", "requirement": "REQ-CORE-PH05-005", "test": "PH05ExecutionGateTests staleCompletionSuppression"},
+    {"id": "PH05-T011", "requirement": "REQ-CORE-PH05-005", "test": "PH05ExecutionGateTests authorityRefusals"},
+    {"id": "PH05-T012", "requirement": "REQ-CORE-PH05-006", "test": "PH05RenderExecutionTests exactBinding"},
+    {"id": "PH05-T013", "requirement": "REQ-CORE-PH05-006", "test": "PH05RenderExecutionTests substitutionRefusals"},
+    {"id": "PH05-T014", "requirement": "REQ-CORE-PH05-007", "test": "PH05 refusal registry Swift and governance parity"},
+    {"id": "PH05-T015", "requirement": "REQ-CORE-PH05-008", "test": "PH05 dependencies, source, privacy and controlled-reuse conformance"},
+    {"id": "PH05-T016", "requirement": "REQ-CORE-PH05-009", "test": "four-platform ARM64 compile probe matrix"}
+  ]
+}

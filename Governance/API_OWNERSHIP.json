@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "api_disposition_and_ownership_register",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-04",
+  "phase": "PH-05",
   "publicDeclarationsImplemented": true,
   "moduleIdentities": [
     {"id": "API-CORE-MODULE-SPATIAL", "owner": "VoxeliaSpatial", "disposition": "preserve"},
@@ -153,8 +153,33 @@
       "id": "API-CORE-CANDIDATE-GENERATION-CANCELLATION",
       "owner": "VoxeliaExecution",
       "source": "OneRenderV2 actor session",
-      "disposition": "port_with_review",
-      "implemented": false
+      "disposition": "fresh_contract_after_review",
+      "implemented": true,
+      "implementationPhase": "PH-05",
+      "publicTypes": [
+        "ExecutionContractError",
+        "ExecutionRefusalRegistry",
+        "ExecutionSessionIdentity",
+        "ExecutionGeneration",
+        "ExecutionTicket",
+        "ExecutionCompletionPermit",
+        "ExecutionSuppressionReason",
+        "ExecutionAdmissionDecision",
+        "ExecutionCompletionDecision",
+        "ExecutionOutputDecision",
+        "ExecutionCancellation",
+        "LatestWinsExecutionSnapshot",
+        "LatestWinsExecutionGate"
+      ]
+    },
+    {
+      "id": "API-CORE-CANDIDATE-RENDER-EXECUTION-BINDING",
+      "owner": "VoxeliaRendering",
+      "source": "fresh binding over accepted PH-04 requests and PH-05 execution authority",
+      "disposition": "fresh_contract_after_review",
+      "implemented": true,
+      "implementationPhase": "PH-05",
+      "publicTypes": ["ScheduledRenderRequest", "CompletedRenderExecution"]
     },
     {
       "id": "API-CORE-CANDIDATE-NAMED-MEDICAL-PRESET",

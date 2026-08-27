@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_requirement_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-05",
+  "releaseTrainId": "PH05-2026-08-27-generation-cancellation-001",
+  "entryGate": {
+    "ph04ReleaseTrainId": "PH04-2026-08-27-render-scene-001",
+    "acceptedRecordSha256": "49d2814e93739940b624ad5a2dd9136c8140b39c6e3454a7f002a684ee0d0eea",
+    "sealedManifestSha256": "ec42c2c688b507236c48af457565febda203f19c26eb0fdd5257714f58fd4f19",
+    "canonicalReplaySha256": "0998280647dcc0b4cd82b81f5554bcbf7cbab44e22bcb0ce2eca45bf7bfbda5f",
+    "coreCommit": "67f402c920e052d8eb29ec58cb190ccc2fbb83bd",
+    "status": "verified"
+  },
+  "requirements": [
+    {"id": "REQ-CORE-PH05-001", "owner": "VoxeliaExecution", "statement": "Publish domain-separated session identities and nonzero monotonically advancing generations with checked overflow.", "verification": ["PH05-T001", "PH05-T002"]},
+    {"id": "REQ-CORE-PH05-002", "owner": "VoxeliaExecution", "statement": "Bind session, generation and opaque workload identity into immutable deterministic execution tickets.", "verification": ["PH05-T003", "PH05-T004"]},
+    {"id": "REQ-CORE-PH05-003", "owner": "VoxeliaExecution", "statement": "Provide actor-isolated latest-wins admission that classifies supersession as normal suppression rather than failure.", "verification": ["PH05-T005", "PH05-T006"]},
+    {"id": "REQ-CORE-PH05-004", "owner": "VoxeliaExecution", "statement": "Provide idempotent cooperative explicit cancellation and terminal session closure with stable suppression reasons.", "verification": ["PH05-T007", "PH05-T008"]},
+    {"id": "REQ-CORE-PH05-005", "owner": "VoxeliaExecution", "statement": "Revalidate authority at admission, completion and one-shot output so stale, cancelled or closed work cannot publish.", "verification": ["PH05-T009", "PH05-T010", "PH05-T011"]},
+    {"id": "REQ-CORE-PH05-006", "owner": "VoxeliaRendering", "statement": "Bind accepted PH-04 render requests and results to exact execution tickets and completion permits.", "verification": ["PH05-T012", "PH05-T013"]},
+    {"id": "REQ-CORE-PH05-007", "owner": "VoxeliaExecution", "statement": "Allocate fresh stable exhaustive execution refusals and append rendering binding refusals without renumbering accepted codes.", "verification": ["PH05-T014"]},
+    {"id": "REQ-CORE-PH05-008", "owner": "VoxeliaCore", "statement": "Keep execution renderer-neutral and free of task ownership, timers, event streams, presentation, backend, medical, DICOM, legacy dependencies and patient-derived material.", "verification": ["PH05-T015"]},
+    {"id": "REQ-CORE-PH05-009", "owner": "VoxeliaCore", "statement": "Compile and test PH-05 on ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2 with Xcode 26.2 and Swift 6.2.", "verification": ["PH05-T016"]}
+  ]
+}

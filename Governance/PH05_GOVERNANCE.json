@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_repository_governance",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-05",
+  "releaseTrainId": "PH05-2026-08-27-generation-cancellation-001",
+  "truthState": "candidate_ready_for_validation_qualification_not_accepted",
+  "implementationBranch": "codex/ph05-generation-cancellation",
+  "implementationCommit": "9a2d6a813a552734b1536a7a1a60fc4b4e622a76",
+  "implementationTree": "f9e74a1a4b147e7eb0686d05d796fdff3c5552eb",
+  "baseAcceptedState": {
+    "commit": "67f402c920e052d8eb29ec58cb190ccc2fbb83bd",
+    "ph04ReleaseTrainId": "PH04-2026-08-27-render-scene-001",
+    "ph04AcceptanceRecordSha256": "49d2814e93739940b624ad5a2dd9136c8140b39c6e3454a7f002a684ee0d0eea",
+    "ph04SealedManifestSha256": "ec42c2c688b507236c48af457565febda203f19c26eb0fdd5257714f58fd4f19",
+    "ph04CanonicalReplaySha256": "0998280647dcc0b4cd82b81f5554bcbf7cbab44e22bcb0ce2eca45bf7bfbda5f",
+    "status": "verified"
+  },
+  "implementationScope": {
+    "activeTargets": ["VoxeliaSpatial", "VoxeliaCore", "VoxeliaStorage", "VoxeliaExecution", "VoxeliaImaging", "VoxeliaGeometry", "VoxeliaCPU", "VoxeliaRendering"],
+    "remainingScaffoldTargets": ["VoxeliaCompression", "VoxeliaInteraction", "VoxeliaMetal", "VoxeliaPhotorealistic"],
+    "deferred": ["task and event-loop ownership", "presentation scheduling", "Metal rendering", "Medical semantics", "DICOM translation"]
+  },
+  "platforms": {"architecture": "arm64", "macOS": "15.0", "iOS": "18.0", "tvOS": "18.0", "visionOS": "2.0"},
+  "localEvidenceDirectory": ".build/ph05",
+  "localQualificationRecord": "Governance/PH05_LOCAL_QUALIFICATION.json",
+  "localQualificationComplete": false,
+  "acceptanceClaim": false
+}

@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "reuse_and_admissibility_ledger",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-04",
+  "phase": "PH-05",
   "sourceCopied": false,
   "entries": [
     {
@@ -323,6 +323,46 @@
       "sourceCopied": false,
       "disposition": "concepts_reimplemented_after_item_level_review",
       "testsRequired": "PH04-T001 through PH04-T022 as applicable",
+      "evidenceState": "implemented_with_fresh_contract"
+    },
+    {
+      "id": "REUSE-CORE-PH05-001",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "bfeaf35e8d0a042753f38b5445f1b4f469530946",
+      "sourcePaths": [
+        "Packages/OneRenderV2/Sources/OneRenderV2/Loop/FrameLoop.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Session/RenderSessionTypes.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Session/VolumeRenderSession.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Session/RenderExecuting.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/FrameLoopTests.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/SceneTransactionTests.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/CancelLatencyObservationTests.swift"
+      ],
+      "sourceBlobSha256": [
+        "76d8a79f1021de9b2c5aa09189d477bff3b58e05e3f5f086e1993984c6c99e88",
+        "2855db86f5b562415f65aa249277fd4a5bb5f50875f31883ddd01359027a4a44",
+        "5f8fd152d691b4bf163dfabe071329f5b3dd449e1e84a4dae15f67bda5299148",
+        "002cee035a339567f486ee5408a45d9dc893e82a75cdc8ca7c9451ebef12e89c",
+        "5d80a50ec0dc732dd65ec8b014939b439c9d969ffe2b7fd0d2465e277df95b73",
+        "88bc6e7db64a079f1b2cbcee349e310ca84ca001dd88f50049a44e46cee89d18",
+        "b115367a9a6f194547738b689c8bcf40fa9111f6e6fd272b74d742326b10faaf"
+      ],
+      "admittedConcepts": [
+        "actor isolation for ordered state mutation",
+        "monotonic generation identity",
+        "latest-wins supersession is normal control flow rather than refusal",
+        "cooperative cancellation and stale completion suppression"
+      ],
+      "requiredCorrections": [
+        "replace wrapping generation arithmetic with checked overflow refusal",
+        "separate generic execution authority from rendering and presentation",
+        "revalidate identity at admission, completion and one-shot output",
+        "exclude gestures, timers, unbounded event streams, medical policy and backend execution",
+        "use fresh Voxelia types, digest domains and VOX-EXE refusal codes"
+      ],
+      "sourceCopied": false,
+      "disposition": "concepts_reimplemented_after_item_level_review",
+      "testsRequired": "PH05-T001 through PH05-T016 as applicable",
       "evidenceState": "implemented_with_fresh_contract"
     }
   ]

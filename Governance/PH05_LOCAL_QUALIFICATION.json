@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "local_phase_qualification",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-05",
+  "releaseTrainId": "PH05-2026-08-27-generation-cancellation-001",
+  "implementationCommit": "9a2d6a813a552734b1536a7a1a60fc4b4e622a76",
+  "implementationTree": "f9e74a1a4b147e7eb0686d05d796fdff3c5552eb",
+  "toolchain": {"xcode": "26.2", "swift": "6.2.3"},
+  "testSummary": {"swiftTests": 78, "swiftSuites": 20, "staticNegativeTests": 0},
+  "platforms": [],
+  "gates": [],
+  "sourceStateClean": false,
+  "truthState": "qualification_pending",
+  "acceptanceClaim": false
+}

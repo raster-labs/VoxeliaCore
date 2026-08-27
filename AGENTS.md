@@ -1,4 +1,4 @@
-# VoxeliaCore PH-04 agent instructions
+# VoxeliaCore PH-05 agent instructions
 
 ## Authority and phase
 
@@ -10,19 +10,20 @@
 - PH-01 accepted state is bound by `Docs/CONTROLLED_INPUT.json`.
 - PH-02 accepted state is bound by `Docs/CONTROLLED_INPUT.json`.
 - PH-03 accepted state is bound by `Docs/CONTROLLED_INPUT.json`.
-- Work on `codex/...` branches. Do not tag or release PH-04; it is an
+- PH-04 accepted state is bound by `Docs/CONTROLLED_INPUT.json`.
+- Work on `codex/...` branches. Do not tag or release PH-05; it is an
   unversioned programme phase.
 
-## PH-04 boundary
+## PH-05 boundary
 
-- Public implementation is limited to the accepted PH-03 contracts plus
-  renderer-neutral immutable scene, camera, viewport, transfer, quality,
-  request, result, output profile and explicit offscreen/readback intent in
-  `VoxeliaRendering`.
-- Keep Execution, Compression, Interaction, Metal and
-  Photorealistic at their prior bounded scaffold state.
-- Do not publish backend selection, session generation, presentation timing,
-  scheduling, Metal, interaction, lighting or medical contracts in PH-04.
+- Public implementation is limited to accepted PH-04 contracts plus generic
+  session identities, checked generations, latest-wins admission, cooperative
+  cancellation, completion permits, one-shot output authority and exact render
+  transaction binding.
+- Keep Compression, Interaction, Metal and Photorealistic at their prior
+  bounded scaffold state.
+- Do not publish task ownership, event streams, timers, presentation timing,
+  backend selection, Metal, interaction, lighting or medical contracts in PH-05.
 - Preserve the twelve products, closed target graph, Swift 6 strict settings,
   four Apple platform declarations and zero external package dependencies.
 
@@ -33,7 +34,7 @@
 - Never add OneRender, OneRenderV2, VTK, legacy Voxelia or Validation as a
   source, manifest or runtime dependency.
 - Reuse requires an item-level ledger row. Concepts may be reimplemented; do
-  not copy source or legacy error codes automatically. PH-04 item-level
+  not copy source or legacy error codes automatically. PH-05 item-level
   reviews are recorded in `Governance/REUSE_LEDGER.json`.
 - Patient-derived material, including masked or de-identified material, is
   prohibited. Tests use independently generated scalar values only.
@@ -43,4 +44,4 @@
 ## Verification
 
 Run the narrowest gate while editing and `./Scripts/verify.sh` before proposing
-the PH-04 candidate. Evidence is written only beneath ignored `.build/ph04`.
+the PH-05 candidate. Evidence is written only beneath ignored `.build/ph05`.

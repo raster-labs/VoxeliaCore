@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "stable_refusal_registry",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-05",
+  "legacyCodeReused": false,
+  "reflectionUsed": false,
+  "retiredCodes": [],
+  "entries": [
+    {"case": "invalidGeneration", "code": "VOX-EXE-001", "severity": "safety"},
+    {"case": "generationOverflow", "code": "VOX-EXE-002", "severity": "safety"},
+    {"case": "sessionClosed", "code": "VOX-EXE-003", "severity": "operational"},
+    {"case": "foreignSessionTicket", "code": "VOX-EXE-004", "severity": "safety"},
+    {"case": "ticketWorkloadIdentityMismatch", "code": "VOX-EXE-005", "severity": "safety"},
+    {"case": "completionPermitMismatch", "code": "VOX-EXE-006", "severity": "safety"},
+    {"case": "outputAlreadyAuthorized", "code": "VOX-EXE-007", "severity": "safety"},
+    {"case": "executionTicketWorkloadMismatch", "code": "VOX-REN-021", "severity": "safety"},
+    {"case": "executionResultWorkloadMismatch", "code": "VOX-REN-022", "severity": "safety"}
+  ]
+}

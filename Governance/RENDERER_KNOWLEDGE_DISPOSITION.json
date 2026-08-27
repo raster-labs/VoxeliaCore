@@ -2,9 +2,9 @@
   "schemaVersion": "1.0.0",
   "recordType": "renderer_knowledge_disposition",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-04",
+  "phase": "PH-05",
   "implementationAuthorised": true,
-  "authorisedScope": "PH-04 renderer-neutral immutable scene, camera, viewport, transfer, quality, request, result, output profile and explicit readback intent only",
+  "authorisedScope": "PH-05 renderer-neutral generation, cancellation, latest-wins admission, completion and one-shot output authority with render transaction identity binding only",
   "controlledSources": [
     {
       "name": "Legacy Voxelia",
