@@ -40,4 +40,14 @@ public enum RenderingContractError: Error, Equatable, Sendable {
     case policyCommitmentMismatch
     case policyRevisionOverflow
     case settledObservationDuringInteraction
+    case invalidPresentationCapacity
+    case presentationAuthorityMismatch
+    case presentationSurfaceMismatch
+    case presentationSessionMismatch
+    case presentationPermitMismatch
+    case presentationAlreadyRecorded
+    case nonMonotonicPresentedInstant
+    case insufficientPresentedObservations(required: Int, observed: Int)
+    case mixedPresentationObservationRun
+    case presentationOutputIntentMismatch
 }

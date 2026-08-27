@@ -275,9 +275,10 @@ struct PH06RenderPolicyTests {
 
     @Test("policy refusal identities append without renumbering")
     func refusalRegistry() {
-        #expect(RenderingRefusalRegistry.all.count == 31)
-        #expect(RenderingRefusalRegistry.all[21].code == "VOX-REN-022")
-        #expect(RenderingRefusalRegistry.all.last?.code == "VOX-REN-031")
-        #expect(Set(RenderingRefusalRegistry.all.map(\.code)).count == 31)
+        let acceptedPH06Prefix = Array(RenderingRefusalRegistry.all.prefix(31))
+        #expect(acceptedPH06Prefix.count == 31)
+        #expect(acceptedPH06Prefix[21].code == "VOX-REN-022")
+        #expect(acceptedPH06Prefix.last?.code == "VOX-REN-031")
+        #expect(Set(acceptedPH06Prefix.map(\.code)).count == 31)
     }
 }

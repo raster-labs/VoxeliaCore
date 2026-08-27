@@ -43,6 +43,16 @@ public enum RenderingRefusalRegistry {
         row("029", .safety, "policyCommitmentMismatch"),
         row("030", .safety, "policyRevisionOverflow"),
         row("031", .operational, "settledObservationDuringInteraction"),
+        row("032", .safety, "invalidPresentationCapacity"),
+        row("033", .safety, "presentationAuthorityMismatch"),
+        row("034", .safety, "presentationSurfaceMismatch"),
+        row("035", .safety, "presentationSessionMismatch"),
+        row("036", .safety, "presentationPermitMismatch"),
+        row("037", .safety, "presentationAlreadyRecorded"),
+        row("038", .safety, "nonMonotonicPresentedInstant"),
+        row("039", .operational, "insufficientPresentedObservations"),
+        row("040", .safety, "mixedPresentationObservationRun"),
+        row("041", .safety, "presentationOutputIntentMismatch"),
     ]
 
     public static func identity(for error: RenderingContractError) -> VoxeliaRefusalIdentity {
@@ -78,6 +88,16 @@ public enum RenderingRefusalRegistry {
         case .policyCommitmentMismatch: all[28]
         case .policyRevisionOverflow: all[29]
         case .settledObservationDuringInteraction: all[30]
+        case .invalidPresentationCapacity: all[31]
+        case .presentationAuthorityMismatch: all[32]
+        case .presentationSurfaceMismatch: all[33]
+        case .presentationSessionMismatch: all[34]
+        case .presentationPermitMismatch: all[35]
+        case .presentationAlreadyRecorded: all[36]
+        case .nonMonotonicPresentedInstant: all[37]
+        case .insufficientPresentedObservations: all[38]
+        case .mixedPresentationObservationRun: all[39]
+        case .presentationOutputIntentMismatch: all[40]
         }
     }
 
