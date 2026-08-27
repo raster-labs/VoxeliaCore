@@ -63,6 +63,9 @@ EXPECTED_ENTRY_GATE = {
     "canonicalReplaySha256": "9a05330bf136c56b7480acc19de0f2c66217eb56825101a9ab8717941b81d71f",
     "coreCommit": "0d93faed8f3971dfb6e13a8800e1f2fb20983d1b",
 }
+EXPECTED_IMPLEMENTATION_COMMIT = "978e8453e3b25c784ca1bbdc818918ba4a6709cc"
+EXPECTED_IMPLEMENTATION_TREE = "d7756f321a176e3a4b0b195dae93f76dd120cdab"
+EXPECTED_LOCAL_GATES = {"lint", "conformance", "build", "test", "platform-probes", "verify"}
 EXPECTED_REUSE = {
     "REUSE-CORE-PH04-001": [
         "91f4c8d0fa8ea8d19cb2c7ac6c3e54b445f013be68c60ee1fed50c3c6d685802",
@@ -233,6 +236,20 @@ def registry_errors(root: Path) -> list[str]:
         errors.append("PH-04 governance phase or acceptance claim differs")
     if governance.get("baseAcceptedState", {}).get("commit") != EXPECTED_ENTRY_GATE["coreCommit"]:
         errors.append("PH-04 accepted base differs")
+    if governance.get("implementationCommit") != EXPECTED_IMPLEMENTATION_COMMIT:
+        errors.append("PH-04 governance implementation commit differs")
+    qualification = load_json("Governance/PH04_LOCAL_QUALIFICATION.json")
+    if qualification.get("implementationCommit") != EXPECTED_IMPLEMENTATION_COMMIT:
+        errors.append("PH-04 local qualification implementation commit differs")
+    if qualification.get("implementationTree") != EXPECTED_IMPLEMENTATION_TREE:
+        errors.append("PH-04 local qualification implementation tree differs")
+    gate_rows = qualification.get("gates", [])
+    if {str(row.get("name")) for row in gate_rows} != EXPECTED_LOCAL_GATES:
+        errors.append("PH-04 local qualification gate set differs")
+    if any(row.get("result") != "passed" for row in gate_rows):
+        errors.append("PH-04 local qualification contains a failed gate")
+    if qualification.get("sourceStateClean") is not True or qualification.get("acceptanceClaim") is not False:
+        errors.append("PH-04 local qualification truth claim differs")
     allowlist = load_json("Governance/DEPENDENCY_ALLOWLIST.json")
     if allowlist.get("phase") != "PH-04" or allowlist.get("externalPackages") != []:
         errors.append("PH-04 dependency allowlist differs")

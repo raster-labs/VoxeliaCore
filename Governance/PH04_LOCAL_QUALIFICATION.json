@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "local_phase_qualification",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-04",
+  "releaseTrainId": "PH04-2026-08-27-render-scene-001",
+  "implementationCommit": "978e8453e3b25c784ca1bbdc818918ba4a6709cc",
+  "implementationTree": "d7756f321a176e3a4b0b195dae93f76dd120cdab",
+  "toolchain": {"xcode": "26.2", "swift": "6.2.3"},
+  "testSummary": {"swiftTests": 68, "swiftSuites": 18, "staticNegativeTests": 23},
+  "platforms": [
+    {"name": "macOS", "minimum": "15.0", "architecture": "arm64", "result": "passed"},
+    {"name": "iOS", "minimum": "18.0", "architecture": "arm64", "result": "passed"},
+    {"name": "tvOS", "minimum": "18.0", "architecture": "arm64", "result": "passed"},
+    {"name": "visionOS", "minimum": "2.0", "architecture": "arm64", "result": "passed"}
+  ],
+  "gates": [
+    {"name": "lint", "result": "passed", "resultSha256": "d49c4eba92dbb96bc54423e7a56b9387c223a7fe046dedbcd4d4c7d11fdd81eb"},
+    {"name": "conformance", "result": "passed", "resultSha256": "74e7c337078891b970755ae200a9ae17222c491f0b7791fc95ff2ecaaae762c0"},
+    {"name": "build", "result": "passed", "resultSha256": "9abb4caf47dc3605bce53fc391638e69c49bedc987a44cb17f77b7f7d8d25b03"},
+    {"name": "test", "result": "passed", "resultSha256": "b107512ebb40944bbd6a9e16b6b2a03e052e4a67c06af840226ff8066991b397"},
+    {"name": "platform-probes", "result": "passed", "resultSha256": "e96eedfb4206e91d22d20b1caf2faff6fb787f2837ca801cd5326aee4e481bd8"},
+    {"name": "verify", "result": "passed", "resultSha256": "4785469e1002c03f1088eeac7d1c1c7f30d5c2e9abb34702e5e7e6b9df91e128"}
+  ],
+  "sourceStateClean": true,
+  "truthState": "executed_passed_candidate_ready_for_independent_validation",
+  "acceptanceClaim": false
+}
