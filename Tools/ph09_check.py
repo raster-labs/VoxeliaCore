@@ -211,6 +211,8 @@ def registry_errors(root: Path = ROOT) -> list[str]:
                 errors.append("PH-09 qualification implementation commit differs")
             if qualification.get("implementationTree") != IMPLEMENTATION_TREE:
                 errors.append("PH-09 qualification implementation tree differs")
+            if qualification.get("qualificationSourceCommit") != "ccf92ecf243d5795c375c38cf9ad654b919208ae":
+                errors.append("PH-09 qualification source commit differs")
             if qualification.get("acceptanceClaim") is not False:
                 errors.append("PH-09 qualification makes an acceptance claim")
             gates = qualification.get("gates", [])
@@ -218,6 +220,20 @@ def registry_errors(root: Path = ROOT) -> list[str]:
                 "lint", "conformance", "build", "test", "platform-probes", "verify",
             } or any(row.get("result") != "passed" for row in gates):
                 errors.append("PH-09 local qualification gate set differs")
+            platforms = qualification.get("platforms", [])
+            if {str(row.get("name")) for row in platforms} != {
+                "macOS", "iOS", "tvOS", "visionOS",
+            } or any(row.get("architecture") != "arm64" or row.get("result") != "passed" for row in platforms):
+                errors.append("PH-09 local qualification platform matrix differs")
+            if qualification.get("testSummary") != {
+                "swiftTests": 119, "swiftSuites": 25,
+                "staticNegativeTests": 53, "ph09CrossPhaseTests": 3,
+            }:
+                errors.append("PH-09 local qualification test summary differs")
+            if qualification.get("sourceStateCleanAtQualification") is not True:
+                errors.append("PH-09 local qualification source state was not clean")
+            if qualification.get("actualDeviceQualification") != "pending_independent_validation_replay":
+                errors.append("PH-09 Core claims an actual-device qualification")
     errors.extend(source_freeze_errors(root))
     errors.extend(prior_phase_audit_errors(root))
     return errors

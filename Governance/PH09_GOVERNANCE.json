@@ -4,7 +4,7 @@
   "repository": "Raster-Lab/VoxeliaCore",
   "phase": "PH-09",
   "releaseTrainId": "PH09-2026-08-27-consolidated-core-acceptance-001",
-  "truthState": "implementation_complete_pending_local_qualification_not_accepted",
+  "truthState": "locally_qualified_candidate_ready_for_independent_validation_not_accepted",
   "implementationBranch": "codex/ph09-consolidated-core-acceptance",
   "implementationCommit": "64f9ee4a55c31689e07444bb21938891889e8fde",
   "implementationTree": "1326e9a9bf50a3e24bb092cd7e176740ebf3ec6e",
@@ -37,6 +37,6 @@
   "platforms": {"architecture": "arm64", "macOS": "15.0", "iOS": "18.0", "tvOS": "18.0", "visionOS": "2.0"},
   "localEvidenceDirectory": ".build/ph09",
   "localQualificationRecord": "Governance/PH09_LOCAL_QUALIFICATION.json",
-  "localQualificationComplete": false,
+  "localQualificationComplete": true,
   "acceptanceClaim": false
 }

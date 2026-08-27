@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "local_phase_qualification",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-09",
+  "releaseTrainId": "PH09-2026-08-27-consolidated-core-acceptance-001",
+  "implementationCommit": "64f9ee4a55c31689e07444bb21938891889e8fde",
+  "implementationTree": "1326e9a9bf50a3e24bb092cd7e176740ebf3ec6e",
+  "qualificationSourceCommit": "ccf92ecf243d5795c375c38cf9ad654b919208ae",
+  "qualificationSourceTree": "73c94706a89ec8d4ae7c3ab536a4d4a18e641184",
+  "toolchain": {"xcode": "26.2", "swift": "6.2.3"},
+  "testSummary": {"swiftTests": 119, "swiftSuites": 25, "staticNegativeTests": 53, "ph09CrossPhaseTests": 3},
+  "sourceFreeze": {
+    "swiftSourceFiles": 48,
+    "publicDeclarations": 127,
+    "sourceManifestSha256": "0014dc8b586ac42d67e1f269cf01d4c95af8f26b9f3e86554f80471f60fe7790",
+    "publicInventorySha256": "acc01c64a63ad2902364c5fcd9627b6a719a343bfd169351ff7a91348d6c2483"
+  },
+  "crossPhaseAudit": {"priorRequirements": 86, "priorTraceabilityTests": 159, "uniqueRefusalIdentities": 127, "result": "passed"},
+  "platforms": [
+    {"name": "macOS", "minimum": "15.0", "architecture": "arm64", "result": "passed"},
+    {"name": "iOS", "minimum": "18.0", "architecture": "arm64", "result": "passed"},
+    {"name": "tvOS", "minimum": "18.0", "architecture": "arm64", "result": "passed"},
+    {"name": "visionOS", "minimum": "2.0", "architecture": "arm64", "result": "passed"}
+  ],
+  "gates": [
+    {"name": "lint", "result": "passed", "resultSha256": "5215e9b3611b122846b096267acf9519fa8730a95826a39d7588b91fc1ce59e0"},
+    {"name": "conformance", "result": "passed", "resultSha256": "c7d62d6adcc80f7f9e709a271b7ab4936f34841257fab42b65e67122b995980c"},
+    {"name": "build", "result": "passed", "resultSha256": "e3155ba126e6930728402c2641d5836e8836aab2da0e76df59f5a8829e853817"},
+    {"name": "test", "result": "passed", "resultSha256": "434b1fb50cb70d9aef619e5782cd6a19359d7a47ad1c28338098bfacfb512b54"},
+    {"name": "platform-probes", "result": "passed", "resultSha256": "6abcc28ca02dec10902f1c083b5cb06c04010762c6c3a826f21c668b39983e22"},
+    {"name": "verify", "result": "passed", "resultSha256": "a106d2ab5e0cb16c267a8a6b2c6a892c93f245d2974614aa4dfacb2d6f5909aa"}
+  ],
+  "sourceStateCleanAtQualification": true,
+  "actualDeviceQualification": "pending_independent_validation_replay",
+  "truthState": "executed_passed_candidate_ready_for_independent_validation_not_accepted",
+  "acceptanceClaim": false
+}
