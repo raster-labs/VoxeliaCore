@@ -4,10 +4,10 @@
   "repository": "Raster-Lab/VoxeliaCore",
   "phase": "PH-09",
   "releaseTrainId": "PH09-2026-08-27-consolidated-core-acceptance-001",
-  "truthState": "implementation_in_progress_not_accepted",
+  "truthState": "implementation_complete_pending_local_qualification_not_accepted",
   "implementationBranch": "codex/ph09-consolidated-core-acceptance",
-  "implementationCommit": "_PH09_IMPLEMENTATION_COMMIT_",
-  "implementationTree": "_PH09_IMPLEMENTATION_TREE_",
+  "implementationCommit": "64f9ee4a55c31689e07444bb21938891889e8fde",
+  "implementationTree": "1326e9a9bf50a3e24bb092cd7e176740ebf3ec6e",
   "baseAcceptedState": {
     "coreCommit": "816d49b14ffbbfd386a4d84efd91935d2a07145d",
     "validationCommit": "48625eba284b94d0d136f55d0af8ee578a2fae0b",

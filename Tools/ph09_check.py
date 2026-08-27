@@ -38,8 +38,8 @@ EXPECTED_TESTS = {f"PH09-T{number:03d}" for number in range(1, 14)}
 EXPECTED_PRIOR_REQUIREMENT_COUNT = 86
 EXPECTED_PRIOR_TEST_COUNT = 159
 EXPECTED_REFUSAL_COUNT = 127
-IMPLEMENTATION_COMMIT = "_PH09_IMPLEMENTATION_COMMIT_"
-IMPLEMENTATION_TREE = "_PH09_IMPLEMENTATION_TREE_"
+IMPLEMENTATION_COMMIT = "64f9ee4a55c31689e07444bb21938891889e8fde"
+IMPLEMENTATION_TREE = "1326e9a9bf50a3e24bb092cd7e176740ebf3ec6e"
 PUBLIC_PATTERN = re.compile(
     r"(?m)^public\s+(?:(?:final\s+)?(?:struct|enum|class|actor|protocol|typealias)|"
     r"(?:static\s+)?(?:func|var|let)|init)\s*([A-Za-z_][A-Za-z0-9_]*)?"
