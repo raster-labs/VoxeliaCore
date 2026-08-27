@@ -13,8 +13,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_SHA256 = "8c1fca0742aa6b233c2e2f81ae78839f8476121ba30ebf0b9d6d8922d94ea7b4"
-IMPLEMENTATION_COMMIT = "fdb50e713987d5cec3d465cf0dd3b31278cd9295"
-IMPLEMENTATION_TREE = "eeaa1359d5898b9c940c97964e1a6e2294f19e19"
+IMPLEMENTATION_COMMIT = "b44532b756596ea4fdff275d19ae19b10a5e2d5a"
+IMPLEMENTATION_TREE = "717aa933d55f6f01604e59ab7e51902c18ad6bb7"
 ARTIFACTS = {
     "macos": ("air64-apple-macos15.0", "388be3d92200962e7c6cad95a18e44a208845cdf647faf4ac915878f4c06b08c"),
     "ios": ("air64-apple-ios18.0", "90123f2a4be6af128a1b1c5adf72ecc8ece22ed08ab71f4b5a514c61dde2c4e8"),

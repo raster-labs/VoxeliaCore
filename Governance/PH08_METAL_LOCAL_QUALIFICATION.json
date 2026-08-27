@@ -4,14 +4,14 @@
   "repository": "Raster-Lab/VoxeliaCore",
   "phase": "PH-08-METAL",
   "releaseTrainId": "PH08-2026-08-27-resource-performance-001",
-  "implementationCommit": "fdb50e713987d5cec3d465cf0dd3b31278cd9295",
-  "implementationTree": "eeaa1359d5898b9c940c97964e1a6e2294f19e19",
+  "implementationCommit": "b44532b756596ea4fdff275d19ae19b10a5e2d5a",
+  "implementationTree": "717aa933d55f6f01604e59ab7e51902c18ad6bb7",
   "toolchain": {
     "xcode": "26.2",
     "swift": "6.2.3",
     "metalCompiler": "Apple metal 32023.864 (Metal Toolchain 17C7003j)"
   },
-  "testSummary": {"swiftTests": 115, "swiftSuites": 24, "staticNegativeTests": 49},
+  "testSummary": {"swiftTests": 116, "swiftSuites": 24, "staticNegativeTests": 49},
   "platforms": [
     {"name": "macOS", "minimum": "15.0", "architecture": "arm64", "artifactTarget": "air64-apple-macos15.0", "result": "passed"},
     {"name": "iOS", "minimum": "18.0", "architecture": "arm64", "artifactTarget": "air64-apple-ios18.0", "result": "passed"},
@@ -19,12 +19,12 @@
     {"name": "visionOS", "minimum": "2.0", "architecture": "arm64", "artifactTarget": "air64-apple-xros2.0", "result": "passed"}
   ],
   "gates": [
-    {"name": "lint", "result": "passed", "resultSha256": "113436415a79ddec80e9e5e2885848b6af8d79bb92625ef1934a3de2d10c0247"},
-    {"name": "conformance", "result": "passed", "resultSha256": "4cba8fdf787da51df3069e4572ca0fcea8ebbf17a3dce52b8051c8cb8295ed43"},
-    {"name": "build", "result": "passed", "resultSha256": "63fdd9f15d9af4c51c7065e8543ed8a22f9e6d3f80e96b519cd257b889c4c83e"},
-    {"name": "test", "result": "passed", "resultSha256": "acff1436c3f2ddc3e0df11244ac929be2057ce9d756c08c40cd051b87680227b"},
-    {"name": "platform-probes", "result": "passed", "resultSha256": "ecfd3585189a5bdc2853d1cff0dae5e80118105883505d2f73e7b8e7838d4e05"},
-    {"name": "verify", "result": "passed", "resultSha256": "529cfd77d0912b7e4f6baf6b2c202faa12bdb9b8e545855b0421d10498e8c574"}
+    {"name": "lint", "result": "passed", "resultSha256": "400cd13cd5d330df4417553adbdcb6e852860af16adf3ba3cac201332252352d"},
+    {"name": "conformance", "result": "passed", "resultSha256": "9866105c9fe91b34d342fd7129d611e13e10eeeaa6f56ffae6cd68bc277e6026"},
+    {"name": "build", "result": "passed", "resultSha256": "9e947025d9eab58acc43f56ae66d727dfc86f3ec7b91773645864228d1612b39"},
+    {"name": "test", "result": "passed", "resultSha256": "7c99084593dbba9ca1e5e980784457575588b71249247262ddc52cde369ef70e"},
+    {"name": "platform-probes", "result": "passed", "resultSha256": "ffc77c8aca0ced82d915c0dbde48b41b363031a01fe739f3a5da12d3ff24d2cf"},
+    {"name": "verify", "result": "passed", "resultSha256": "bf63cc359c0ee16315853a6b39dc5840f3cc15c44c9936d9bb727aa6ed522a18"}
   ],
   "sourceStateCleanAtQualification": true,
   "actualDeviceCorrectness": "executed_passed",
