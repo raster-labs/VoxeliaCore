@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_traceability_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-07",
+  "releaseTrainId": "PH07-2026-08-27-presentation-observation-001",
+  "tests": [
+    {"id": "PH07-T001", "requirement": "REQ-CORE-PH07-001", "test": "PH07PresentationObservationTests construction identity"},
+    {"id": "PH07-T002", "requirement": "REQ-CORE-PH07-001", "test": "PH07PresentationObservationTests bounded capacity"},
+    {"id": "PH07-T003", "requirement": "REQ-CORE-PH07-002", "test": "PH07PresentationObservationTests oneShotPresentedRecord"},
+    {"id": "PH07-T004", "requirement": "REQ-CORE-PH07-002", "test": "PH07PresentationObservationTests offscreen intent refusal"},
+    {"id": "PH07-T005", "requirement": "REQ-CORE-PH07-003", "test": "PH07PresentationObservationTests authorityRefusals"},
+    {"id": "PH07-T006", "requirement": "REQ-CORE-PH07-003", "test": "PH07PresentationObservationTests floorSuppression"},
+    {"id": "PH07-T007", "requirement": "REQ-CORE-PH07-003", "test": "PH07PresentationObservationTests latestPresentationWins"},
+    {"id": "PH07-T008", "requirement": "REQ-CORE-PH07-004", "test": "PH07PresentationObservationTests one-shot and foreign permit refusals"},
+    {"id": "PH07-T009", "requirement": "REQ-CORE-PH07-004", "test": "PH07PresentationObservationTests monotonicInstants"},
+    {"id": "PH07-T010", "requirement": "REQ-CORE-PH07-005", "test": "PH07PresentationObservationTests boundedRecorder"},
+    {"id": "PH07-T011", "requirement": "REQ-CORE-PH07-006", "test": "PH07PresentationObservationTests cadenceObservation"},
+    {"id": "PH07-T012", "requirement": "REQ-CORE-PH07-006", "test": "PH07 cadence exact rounding and percentile static conformance"},
+    {"id": "PH07-T013", "requirement": "REQ-CORE-PH07-006", "test": "PH07PresentationObservationTests cadenceRefusals"},
+    {"id": "PH07-T014", "requirement": "REQ-CORE-PH07-007", "test": "PH07 production vocabulary and verdict prohibition"},
+    {"id": "PH07-T015", "requirement": "REQ-CORE-PH07-007", "test": "PH07 dependency and import conformance"},
+    {"id": "PH07-T016", "requirement": "REQ-CORE-PH07-008", "test": "PH07 source, privacy and controlled-reuse conformance"},
+    {"id": "PH07-T017", "requirement": "REQ-CORE-PH07-009", "test": "four-platform ARM64 compile probe matrix"}
+  ]
+}

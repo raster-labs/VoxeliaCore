@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "stable_refusal_registry",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-07",
+  "legacyCodeReused": false,
+  "reflectionUsed": false,
+  "retiredCodes": [],
+  "entries": [
+    {"case": "invalidPresentationCapacity", "code": "VOX-REN-032", "severity": "safety"},
+    {"case": "presentationAuthorityMismatch", "code": "VOX-REN-033", "severity": "safety"},
+    {"case": "presentationSurfaceMismatch", "code": "VOX-REN-034", "severity": "safety"},
+    {"case": "presentationSessionMismatch", "code": "VOX-REN-035", "severity": "safety"},
+    {"case": "presentationPermitMismatch", "code": "VOX-REN-036", "severity": "safety"},
+    {"case": "presentationAlreadyRecorded", "code": "VOX-REN-037", "severity": "safety"},
+    {"case": "nonMonotonicPresentedInstant", "code": "VOX-REN-038", "severity": "safety"},
+    {"case": "insufficientPresentedObservations", "code": "VOX-REN-039", "severity": "operational"},
+    {"case": "mixedPresentationObservationRun", "code": "VOX-REN-040", "severity": "safety"},
+    {"case": "presentationOutputIntentMismatch", "code": "VOX-REN-041", "severity": "safety"}
+  ]
+}

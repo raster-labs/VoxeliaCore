@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "reuse_and_admissibility_ledger",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-05",
+  "phase": "PH-07",
   "sourceCopied": false,
   "entries": [
     {
@@ -396,6 +396,52 @@
       "sourceCopied": false,
       "disposition": "concepts_reimplemented_after_item_level_review",
       "testsRequired": "PH06-T001 through PH06-T016 as applicable",
+      "evidenceState": "implemented_with_fresh_contract"
+    },
+    {
+      "id": "REUSE-CORE-PH07-001",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "bfeaf35e8d0a042753f38b5445f1b4f469530946",
+      "sourcePaths": [
+        "Packages/OneRenderV2/Sources/OneRenderV2/Evidence/RenderCadenceReport.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Evidence/RenderMotionCadence.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Evidence/RenderPresentedInstantRecorder.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Presenter/RenderPresentationGate.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Presenter/RenderPresenter.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/RenderCadenceReportTests.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/RenderMotionCadenceTests.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/RenderPresentedInstantRecorderTests.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/RenderPresenterTests.swift"
+      ],
+      "sourceBlobSha256": [
+        "d4c704d10861f93b70d060816b198e7381f4f8d50a0263b49674b5cd2723187b",
+        "30689d0577f1230ccafdfbfdff2c931bd09ff12acd06f2d499508858b066b02b",
+        "26dc8d7f30c34499328ff8502ca47f32d70c561f860a739140b98b57cda8ec67",
+        "2bb190fc48a23a965cca1242cc21c7363eada65df61539a5135a877eea360ee6",
+        "72c2dc2fb8d60ac991b10d623efe8271f3ed03582dea53b35f03da1b1173529e",
+        "f7450dc40c0a09b8853e60aa68c732c6503ef04373bb44fa7a71c3d1eff5a401",
+        "1f027759273f21cfbe92f2c3629809026eb13900207c55d59b1e056cc90467c1",
+        "e60415e5af7d3db3fbc1cf192f4f31c63cfca4b1f737486f75c94455e872f30c",
+        "e97711eb666a97155c4e662403e2b71a9e810c6f27c81202d1aa6439607e1760"
+      ],
+      "admittedConcepts": [
+        "one presentation authority per live surface",
+        "actual presented callbacks are the cadence evidence source",
+        "stale and superseded presentation is named normal suppression",
+        "bounded observation retention",
+        "cadence lock is distinct from mean execution cost"
+      ],
+      "requiredCorrections": [
+        "use exact integer nanoseconds and deterministic statistics",
+        "bind non-forgeable permits to accepted execution completion and render result",
+        "revalidate authority, surface, session, floor and newest generation at actual presentation",
+        "exclude Metal, QuartzCore, Synchronization, display layers and backend execution",
+        "exclude debug-only evidence and all production pass/fail verdicts",
+        "use fresh Voxelia digest domains and VOX-REN refusal identities"
+      ],
+      "sourceCopied": false,
+      "disposition": "concepts_reimplemented_after_item_level_review",
+      "testsRequired": "PH07-T001 through PH07-T017 as applicable",
       "evidenceState": "implemented_with_fresh_contract"
     }
   ]

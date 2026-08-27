@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_requirement_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-07",
+  "releaseTrainId": "PH07-2026-08-27-presentation-observation-001",
+  "entryGate": {
+    "ph06ReleaseTrainId": "PH06-2026-08-27-render-policy-001",
+    "acceptedRecordSha256": "598ded6d22af9f8e46bf0cb4b4fac4d40fb9c0ed069a7a72d131f6fb9107c5cd",
+    "sealedManifestSha256": "684b84db06ffd68c77da73de4f3ed456b074675e02fc06b97222f35374df7e8a",
+    "canonicalReplaySha256": "d3e2b5b3698f3c1e4fa54602cb5cca26b053dd851284416c7aa4e84349226883",
+    "coreCommit": "e7147ab5e9eb790f9a7ab0665bc3ee905c7c9c12",
+    "status": "verified"
+  },
+  "requirements": [
+    {"id": "REQ-CORE-PH07-001", "owner": "VoxeliaRendering", "statement": "Publish explicit renderer-neutral presentation authority and surface identities with one bounded authority per surface and session.", "verification": ["PH07-T001", "PH07-T002"]},
+    {"id": "REQ-CORE-PH07-002", "owner": "VoxeliaRendering", "statement": "Admit only presentation-capable completed executions and bind non-forgeable permits to the authority, surface, completion and result.", "verification": ["PH07-T003", "PH07-T004"]},
+    {"id": "REQ-CORE-PH07-003", "owner": "VoxeliaRendering", "statement": "Revalidate authority, surface, session, monotonic floor and latest generation at the actual presented callback.", "verification": ["PH07-T005", "PH07-T006", "PH07-T007"]},
+    {"id": "REQ-CORE-PH07-004", "owner": "VoxeliaRendering", "statement": "Represent stale and superseded presentation as named normal suppression and refuse forged, duplicate or non-monotonic records.", "verification": ["PH07-T008", "PH07-T009"]},
+    {"id": "REQ-CORE-PH07-005", "owner": "VoxeliaRendering", "statement": "Retain only a bounded ordered window of actual presented observations with an exact total count.", "verification": ["PH07-T010"]},
+    {"id": "REQ-CORE-PH07-006", "owner": "VoxeliaRendering", "statement": "Derive exact deterministic descriptive cadence statistics from at least seventeen actual presented observations.", "verification": ["PH07-T011", "PH07-T012", "PH07-T013"]},
+    {"id": "REQ-CORE-PH07-007", "owner": "VoxeliaRendering", "statement": "Expose no production pass/fail verdict, mean-cost proxy, display-layer, backend or debug authority.", "verification": ["PH07-T014", "PH07-T015"]},
+    {"id": "REQ-CORE-PH07-008", "owner": "VoxeliaCore", "statement": "Remain free of Metal, QuartzCore, Synchronization, UI, Medical, DICOM, legacy dependencies and patient-derived material.", "verification": ["PH07-T016"]},
+    {"id": "REQ-CORE-PH07-009", "owner": "VoxeliaCore", "statement": "Compile and test PH-07 on ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2 with Xcode 26.2 and Swift 6.2.", "verification": ["PH07-T017"]}
+  ]
+}

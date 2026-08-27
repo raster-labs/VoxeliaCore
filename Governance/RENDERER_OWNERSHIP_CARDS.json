@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "renderer_authority_cards",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-06",
+  "phase": "PH-07",
   "implemented": true,
   "cards": [
     {
@@ -41,7 +41,8 @@
       "contractOwner": "VoxeliaRendering",
       "implementationOwner": "VoxeliaMetal",
       "lifetime": "one authority per live presentation surface",
-      "invariants": ["single live GPU path", "generation revalidation", "readback only by explicit request"]
+      "implementationPhase": "PH-07",
+      "invariants": ["one bounded authority per surface and session", "generation revalidation at admission and actual presentation", "latest wins", "stale and superseded work is named normal suppression", "readback only by explicit request"]
     },
     {
       "authorityId": "RENDER-AUTH-SHADERS",
@@ -57,7 +58,8 @@
       "name": "bounded production telemetry vocabulary",
       "contractOwner": "VoxeliaCore",
       "lifetime": "bounded event stream without patient-derived fields",
-      "invariants": ["PHI-free", "actual presentation observed", "Validation owns verdicts, not production vocabulary"]
+      "implementationPhase": "PH-07",
+      "invariants": ["PHI-free", "bounded retained observations", "actual presented callbacks only", "exact integer cadence statistics", "Validation owns verdicts, not production vocabulary"]
     }
   ]
 }

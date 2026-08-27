@@ -2,9 +2,9 @@
   "schemaVersion": "1.0.0",
   "recordType": "renderer_knowledge_disposition",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-06",
+  "phase": "PH-07",
   "implementationAuthorised": true,
-  "authorisedScope": "PH-06 renderer-neutral quality rung policy, frozen interaction commitments, demotion-only active revisions, post-interaction promotion and damped mode-separated timing evidence only",
+  "authorisedScope": "PH-07 single-surface presentation authority, latest-wins generation revalidation, bounded actual presented-instant evidence and descriptive cadence without verdicts only",
   "controlledSources": [
     {
       "name": "Legacy Voxelia",

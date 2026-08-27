@@ -4,7 +4,7 @@
 set -uo pipefail
 
 repository_root="$(cd "$(dirname "$0")/.." && pwd)"
-result_directory="$repository_root/.build/ph06"
+result_directory="$repository_root/.build/ph07"
 log_file="$result_directory/conformance.log"
 result_file="$result_directory/conformance.json"
 mkdir -p "$result_directory"
@@ -12,7 +12,7 @@ mkdir -p "$result_directory"
 
 exit_code=0
 DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode-26.2.app/Contents/Developer}" \
-    python3 "$repository_root/Tools/ph06_check.py" conformance >>"$log_file" 2>&1 || exit_code=$?
+    python3 "$repository_root/Tools/ph07_check.py" conformance >>"$log_file" 2>&1 || exit_code=$?
 python3 -m unittest discover \
     -s "$repository_root/Tools/Tests" \
     -p "test_*.py" >>"$log_file" 2>&1 || exit_code=$?
@@ -20,7 +20,7 @@ python3 -m unittest discover \
 cat "$log_file"
 python3 "$repository_root/Scripts/write_result.py" \
     --gate conformance \
-    --command "python3 Tools/ph06_check.py conformance && python3 -m unittest discover" \
+    --command "python3 Tools/ph07_check.py conformance && python3 -m unittest discover" \
     --exit-code "$exit_code" \
     --output "$result_file"
 exit "$exit_code"
