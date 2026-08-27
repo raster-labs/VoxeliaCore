@@ -364,6 +364,39 @@
       "disposition": "concepts_reimplemented_after_item_level_review",
       "testsRequired": "PH05-T001 through PH05-T016 as applicable",
       "evidenceState": "implemented_with_fresh_contract"
+    },
+    {
+      "id": "REUSE-CORE-PH06-001",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "bfeaf35e8d0a042753f38b5445f1b4f469530946",
+      "sourcePaths": [
+        "Packages/OneRenderV2/Sources/OneRenderV2/Policy/ScenePolicy.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/ScenePolicyTests.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/PresetRenderQualityTests.swift"
+      ],
+      "sourceBlobSha256": [
+        "5700289cfc7bf8c1ba7a1ab970114d06eb79ccc69960b3c6f3a75f05b732cf8e",
+        "fbe031a5e1527ff81bd015fa2b20f4850afc427943021dfc4bf30844d451fde7",
+        "4aff6c48c2e09a8a822d0383dd7ffc376dac8edb6a58ae1f9834c238a356844a"
+      ],
+      "admittedConcepts": [
+        "one render-policy owner",
+        "immutable interaction commitment with a frozen budget",
+        "demotion-only quality movement during active interaction",
+        "promotion only after sufficient completed-interaction evidence",
+        "damped mode-separated duration estimates"
+      ],
+      "requiredCorrections": [
+        "replace gesture identity with renderer-neutral interaction identity",
+        "replace floating seconds and product constants with exact integer durations and caller-supplied quality offers",
+        "replace product raster, cadence and refresh tables with ordered generic work commitments",
+        "exclude settle scheduling, display footprint, presentation cadence, refinement, medical presets and backend behavior",
+        "use overflow-safe full-width comparison and fresh Voxelia digest domains and VOX-REN refusal codes"
+      ],
+      "sourceCopied": false,
+      "disposition": "concepts_reimplemented_after_item_level_review",
+      "testsRequired": "PH06-T001 through PH06-T016 as applicable",
+      "evidenceState": "implemented_with_fresh_contract"
     }
   ]
 }

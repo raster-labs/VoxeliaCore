@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "stable_refusal_registry",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-06",
+  "legacyCodeReused": false,
+  "reflectionUsed": false,
+  "retiredCodes": [],
+  "entries": [
+    {"case": "invalidPolicyDuration", "code": "VOX-REN-023", "severity": "safety"},
+    {"case": "invalidPolicyConfiguration", "code": "VOX-REN-024", "severity": "safety"},
+    {"case": "invalidPolicyRungOrder", "code": "VOX-REN-025", "severity": "safety"},
+    {"case": "policyInteractionAlreadyActive", "code": "VOX-REN-026", "severity": "operational"},
+    {"case": "policyInteractionNotActive", "code": "VOX-REN-027", "severity": "operational"},
+    {"case": "policyInteractionIdentityMismatch", "code": "VOX-REN-028", "severity": "safety"},
+    {"case": "policyCommitmentMismatch", "code": "VOX-REN-029", "severity": "safety"},
+    {"case": "policyRevisionOverflow", "code": "VOX-REN-030", "severity": "safety"},
+    {"case": "settledObservationDuringInteraction", "code": "VOX-REN-031", "severity": "operational"}
+  ]
+}

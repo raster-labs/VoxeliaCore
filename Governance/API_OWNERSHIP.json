@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "api_disposition_and_ownership_register",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-05",
+  "phase": "PH-06",
   "publicDeclarationsImplemented": true,
   "moduleIdentities": [
     {"id": "API-CORE-MODULE-SPATIAL", "owner": "VoxeliaSpatial", "disposition": "preserve"},
@@ -180,6 +180,28 @@
       "implemented": true,
       "implementationPhase": "PH-05",
       "publicTypes": ["ScheduledRenderRequest", "CompletedRenderExecution"]
+    },
+    {
+      "id": "API-CORE-CANDIDATE-RENDER-POLICY",
+      "owner": "VoxeliaRendering",
+      "source": "fresh renderer-neutral contract after controlled OneRenderV2 policy review",
+      "disposition": "fresh_contract_after_review",
+      "implemented": true,
+      "implementationPhase": "PH-06",
+      "publicTypes": [
+        "RenderPolicyDuration",
+        "RenderPolicyMode",
+        "ModeSeparatedRenderEstimator",
+        "RenderPolicyInteractionIdentity",
+        "RenderPolicyConfiguration",
+        "RenderPolicyCommitment",
+        "RenderPolicyObservationDecision",
+        "RenderPolicyConclusionDisposition",
+        "RenderPolicySettledObservationDecision",
+        "RenderPolicyConclusion",
+        "RenderPolicySnapshot",
+        "RenderPolicy"
+      ]
     },
     {
       "id": "API-CORE-CANDIDATE-NAMED-MEDICAL-PRESET",

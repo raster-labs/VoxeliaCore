@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "renderer_authority_cards",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-04",
+  "phase": "PH-06",
   "implemented": true,
   "cards": [
     {
@@ -10,7 +10,8 @@
       "name": "semantic render policy",
       "contractOwner": "VoxeliaRendering",
       "lifetime": "versioned policy definition",
-      "invariants": ["one owner", "intent-driven", "no application-side policy constants"]
+      "implementationPhase": "PH-06",
+      "invariants": ["one owner", "intent-driven", "frozen interaction budget", "demotion only while active", "promotion only after sufficient evidence", "mode-separated damping", "no application-side policy constants"]
     },
     {
       "authorityId": "RENDER-AUTH-VIEWPORT-SESSION",

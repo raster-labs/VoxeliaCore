@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_requirement_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-06",
+  "releaseTrainId": "PH06-2026-08-27-render-policy-001",
+  "entryGate": {
+    "ph05ReleaseTrainId": "PH05-2026-08-27-generation-cancellation-001",
+    "acceptedRecordSha256": "57ee2feda864c7d15ecd45f0d1e6c341d86c50042c52b9f0ec88a837fc042441",
+    "sealedManifestSha256": "5d8ebd1da93c541a725f45b04641b36f44ca8c5b7d4c484a3527d6df30da4150",
+    "canonicalReplaySha256": "dcb059c1be2623656005e8b9c3e795354c1292c06e73dd3b12749be0a5d4af2b",
+    "coreCommit": "edf7171515c9f6196f983b75aad7ac0994464414",
+    "status": "verified"
+  },
+  "requirements": [
+    {"id": "REQ-CORE-PH06-001", "owner": "VoxeliaRendering", "statement": "Publish positive exact duration values and deterministic ordered quality-policy configurations.", "verification": ["PH06-T001", "PH06-T002", "PH06-T003"]},
+    {"id": "REQ-CORE-PH06-002", "owner": "VoxeliaRendering", "statement": "Latch each renderer-neutral interaction to an immutable digest-bound quality commitment and frozen budget.", "verification": ["PH06-T004", "PH06-T005"]},
+    {"id": "REQ-CORE-PH06-003", "owner": "VoxeliaRendering", "statement": "Permit only retention or one-rung demotion while an interaction is active and surface the quality floor explicitly.", "verification": ["PH06-T006", "PH06-T007"]},
+    {"id": "REQ-CORE-PH06-004", "owner": "VoxeliaRendering", "statement": "Permit at most one-rung promotion after interaction conclusion only when sufficient worst-case evidence predicts that the next rung fits the frozen budget.", "verification": ["PH06-T008", "PH06-T009", "PH06-T010", "PH06-T011"]},
+    {"id": "REQ-CORE-PH06-005", "owner": "VoxeliaRendering", "statement": "Maintain overflow-safe midpoint-damped timing estimates isolated between interactive and settled modes.", "verification": ["PH06-T012", "PH06-T013"]},
+    {"id": "REQ-CORE-PH06-006", "owner": "VoxeliaRendering", "statement": "Classify settled budget evidence outside active interactions without changing interactive quality authority.", "verification": ["PH06-T014"]},
+    {"id": "REQ-CORE-PH06-007", "owner": "VoxeliaRendering", "statement": "Fail closed for overlapping interactions, foreign identities, stale commitments and invalid policy values under appended stable refusal identities.", "verification": ["PH06-T015", "PH06-T016"]},
+    {"id": "REQ-CORE-PH06-008", "owner": "VoxeliaCore", "statement": "Keep policy renderer-neutral and free of UI gesture, cadence, timer, display scheduling, refinement, backend, medical, DICOM, legacy dependencies and patient-derived material.", "verification": ["PH06-T017"]},
+    {"id": "REQ-CORE-PH06-009", "owner": "VoxeliaCore", "statement": "Compile and test PH-06 on ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2 with Xcode 26.2 and Swift 6.2.", "verification": ["PH06-T018"]}
+  ]
+}

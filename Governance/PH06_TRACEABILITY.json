@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_traceability_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-06",
+  "releaseTrainId": "PH06-2026-08-27-render-policy-001",
+  "tests": [
+    {"id": "PH06-T001", "requirement": "REQ-CORE-PH06-001", "test": "PH06RenderPolicyTests exactDamping positive duration refusal"},
+    {"id": "PH06-T002", "requirement": "REQ-CORE-PH06-001", "test": "PH06RenderPolicyTests configurationContract validation"},
+    {"id": "PH06-T003", "requirement": "REQ-CORE-PH06-001", "test": "PH06RenderPolicyTests configurationContract deterministic identity"},
+    {"id": "PH06-T004", "requirement": "REQ-CORE-PH06-002", "test": "PH06RenderPolicyTests frozenCommitment"},
+    {"id": "PH06-T005", "requirement": "REQ-CORE-PH06-002", "test": "PH06 commitment identity static conformance"},
+    {"id": "PH06-T006", "requirement": "REQ-CORE-PH06-003", "test": "PH06RenderPolicyTests demotionOnlyWhileActive"},
+    {"id": "PH06-T007", "requirement": "REQ-CORE-PH06-003", "test": "PH06RenderPolicyTests qualityFloor"},
+    {"id": "PH06-T008", "requirement": "REQ-CORE-PH06-004", "test": "PH06RenderPolicyTests promotionAfterInteraction"},
+    {"id": "PH06-T009", "requirement": "REQ-CORE-PH06-004", "test": "PH06RenderPolicyTests promotionEvidenceGate"},
+    {"id": "PH06-T010", "requirement": "REQ-CORE-PH06-004", "test": "PH06RenderPolicyTests promotionRespectsBudget"},
+    {"id": "PH06-T011", "requirement": "REQ-CORE-PH06-004", "test": "PH06RenderPolicyTests overflowSafePromotionPrediction"},
+    {"id": "PH06-T012", "requirement": "REQ-CORE-PH06-005", "test": "PH06RenderPolicyTests exactDamping"},
+    {"id": "PH06-T013", "requirement": "REQ-CORE-PH06-005", "test": "PH06RenderPolicyTests modeSeparation"},
+    {"id": "PH06-T014", "requirement": "REQ-CORE-PH06-006", "test": "PH06RenderPolicyTests settledEvidence and active overlap"},
+    {"id": "PH06-T015", "requirement": "REQ-CORE-PH06-007", "test": "PH06RenderPolicyTests authorityRefusals"},
+    {"id": "PH06-T016", "requirement": "REQ-CORE-PH06-007", "test": "PH06 refusal registry Swift and governance parity"},
+    {"id": "PH06-T017", "requirement": "REQ-CORE-PH06-008", "test": "PH06 dependencies, source, privacy and controlled-reuse conformance"},
+    {"id": "PH06-T018", "requirement": "REQ-CORE-PH06-009", "test": "four-platform ARM64 compile probe matrix"}
+  ]
+}
