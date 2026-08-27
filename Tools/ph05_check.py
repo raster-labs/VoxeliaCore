@@ -214,6 +214,20 @@ def registry_errors(root: Path) -> list[str]:
         errors.append("PH-05 qualification implementation identity differs")
     if qualification.get("acceptanceClaim") is not False:
         errors.append("PH-05 qualification makes an acceptance claim")
+    if governance.get("localQualificationComplete") is True:
+        gate_rows = qualification.get("gates", [])
+        expected_gates = {"lint", "conformance", "build", "test", "platform-probes", "verify"}
+        if {str(row.get("name")) for row in gate_rows} != expected_gates:
+            errors.append("PH-05 local qualification gate set differs")
+        if any(row.get("result") != "passed" for row in gate_rows):
+            errors.append("PH-05 local qualification contains a failed gate")
+        platform_rows = qualification.get("platforms", [])
+        if {str(row.get("name")) for row in platform_rows} != {"macOS", "iOS", "tvOS", "visionOS"}:
+            errors.append("PH-05 local qualification platform set differs")
+        if any(row.get("result") != "passed" for row in platform_rows):
+            errors.append("PH-05 local qualification contains a failed platform")
+        if qualification.get("sourceStateClean") is not True:
+            errors.append("PH-05 local qualification source state was not clean")
     allowlist = load_json("Governance/DEPENDENCY_ALLOWLIST.json")
     if allowlist.get("phase") != "PH-05" or allowlist.get("externalPackages") != []:
         errors.append("PH-05 dependency allowlist differs")
