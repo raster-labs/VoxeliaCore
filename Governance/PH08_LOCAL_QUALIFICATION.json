@@ -7,23 +7,23 @@
   "implementationCommit": "c5d855e9b7949a92b3a797ee968dc3616b22fecd",
   "implementationTree": "9c0ba1aedacddad2c68a99700b2afcb5e1bdc862",
   "toolchain": {"xcode": "26.2", "swift": "6.2.3"},
-  "qualificationSourceCommit": null,
-  "testSummary": {"swiftTests": 110, "swiftSuites": 23, "staticNegativeTests": null},
+  "qualificationSourceCommit": "2e4b7bdf6e1765fd43952f038fc0b64bd12cfa9e",
+  "testSummary": {"swiftTests": 110, "swiftSuites": 23, "staticNegativeTests": 46},
   "platforms": [
-    {"name": "macOS", "minimum": "15.0", "architecture": "arm64", "result": "pending"},
-    {"name": "iOS", "minimum": "18.0", "architecture": "arm64", "result": "pending"},
-    {"name": "tvOS", "minimum": "18.0", "architecture": "arm64", "result": "pending"},
-    {"name": "visionOS", "minimum": "2.0", "architecture": "arm64", "result": "pending"}
+    {"name": "macOS", "minimum": "15.0", "architecture": "arm64", "result": "passed"},
+    {"name": "iOS", "minimum": "18.0", "architecture": "arm64", "result": "passed"},
+    {"name": "tvOS", "minimum": "18.0", "architecture": "arm64", "result": "passed"},
+    {"name": "visionOS", "minimum": "2.0", "architecture": "arm64", "result": "passed"}
   ],
   "gates": [
-    {"name": "lint", "result": "pending", "resultSha256": null},
-    {"name": "conformance", "result": "pending", "resultSha256": null},
-    {"name": "build", "result": "pending", "resultSha256": null},
-    {"name": "test", "result": "pending", "resultSha256": null},
-    {"name": "platform-probes", "result": "pending", "resultSha256": null},
-    {"name": "verify", "result": "pending", "resultSha256": null}
+    {"name": "lint", "result": "passed", "resultSha256": "1bfb62b3d1c9ebe6500f7d54e1f39a19166d857e53a48b1ef8e53c9491b089f3"},
+    {"name": "conformance", "result": "passed", "resultSha256": "e5ff8dfeb9074ff0903273cb0e330b7613c5cdd6dfa9c5bd7e2d2ac433a9becf"},
+    {"name": "build", "result": "passed", "resultSha256": "51392e58e9c43edd959442f447a52846d47e8ae24f16258d7bf4b15050cc5214"},
+    {"name": "test", "result": "passed", "resultSha256": "6e195f4446442df9b5d0f8ddf881dbab53c65ca6b4d9d83294f233ddf60e0702"},
+    {"name": "platform-probes", "result": "passed", "resultSha256": "1a16d0dda02c5452b3d47ce769c5f90c54927086821f627bb482fbb1a4a5acff"},
+    {"name": "verify", "result": "passed", "resultSha256": "b1ad1f640be6b8d5810fca5411482eaaa77560e188ca1decdec9e982a383ea6a"}
   ],
-  "sourceStateClean": false,
-  "truthState": "implementation_complete_qualification_pending",
+  "sourceStateClean": true,
+  "truthState": "executed_passed_candidate_ready_for_independent_validation",
   "acceptanceClaim": false
 }

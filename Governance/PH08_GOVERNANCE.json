@@ -30,6 +30,6 @@
   "platforms": {"architecture": "arm64", "macOS": "15.0", "iOS": "18.0", "tvOS": "18.0", "visionOS": "2.0"},
   "localEvidenceDirectory": ".build/ph08",
   "localQualificationRecord": "Governance/PH08_LOCAL_QUALIFICATION.json",
-  "localQualificationComplete": false,
+  "localQualificationComplete": true,
   "acceptanceClaim": false
 }
