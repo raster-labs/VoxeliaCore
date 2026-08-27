@@ -31,4 +31,13 @@ public enum RenderingContractError: Error, Equatable, Sendable {
     case accountedSamplesExceeded(required: UInt64, maximum: UInt64)
     case executionTicketWorkloadMismatch
     case executionResultWorkloadMismatch
+    case invalidPolicyDuration
+    case invalidPolicyConfiguration
+    case invalidPolicyRungOrder(index: Int)
+    case policyInteractionAlreadyActive
+    case policyInteractionNotActive
+    case policyInteractionIdentityMismatch
+    case policyCommitmentMismatch
+    case policyRevisionOverflow
+    case settledObservationDuringInteraction
 }

@@ -34,6 +34,15 @@ public enum RenderingRefusalRegistry {
         row("020", .safety, "accountedSamplesExceeded"),
         row("021", .safety, "executionTicketWorkloadMismatch"),
         row("022", .safety, "executionResultWorkloadMismatch"),
+        row("023", .safety, "invalidPolicyDuration"),
+        row("024", .safety, "invalidPolicyConfiguration"),
+        row("025", .safety, "invalidPolicyRungOrder"),
+        row("026", .operational, "policyInteractionAlreadyActive"),
+        row("027", .operational, "policyInteractionNotActive"),
+        row("028", .safety, "policyInteractionIdentityMismatch"),
+        row("029", .safety, "policyCommitmentMismatch"),
+        row("030", .safety, "policyRevisionOverflow"),
+        row("031", .operational, "settledObservationDuringInteraction"),
     ]
 
     public static func identity(for error: RenderingContractError) -> VoxeliaRefusalIdentity {
@@ -60,6 +69,15 @@ public enum RenderingRefusalRegistry {
         case .accountedSamplesExceeded: all[19]
         case .executionTicketWorkloadMismatch: all[20]
         case .executionResultWorkloadMismatch: all[21]
+        case .invalidPolicyDuration: all[22]
+        case .invalidPolicyConfiguration: all[23]
+        case .invalidPolicyRungOrder: all[24]
+        case .policyInteractionAlreadyActive: all[25]
+        case .policyInteractionNotActive: all[26]
+        case .policyInteractionIdentityMismatch: all[27]
+        case .policyCommitmentMismatch: all[28]
+        case .policyRevisionOverflow: all[29]
+        case .settledObservationDuringInteraction: all[30]
         }
     }
 
