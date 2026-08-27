@@ -2,9 +2,9 @@
   "schemaVersion": "1.0.0",
   "recordType": "renderer_knowledge_disposition",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-01",
+  "phase": "PH-02",
   "implementationAuthorised": true,
-  "authorisedScope": "PH-01 generic value, canonical identity and refusal foundations only",
+  "authorisedScope": "PH-02 immutable byte storage, native scalar metadata and generic voxel-centre geometry only",
   "controlledSources": [
     {
       "name": "Legacy Voxelia",

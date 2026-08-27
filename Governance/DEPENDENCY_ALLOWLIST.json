@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "core_dependency_allowlist",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-01",
+  "phase": "PH-02",
   "externalPackages": [],
   "products": {
     "VoxeliaSpatial": ["VoxeliaSpatial"],
@@ -23,7 +23,7 @@
     "VoxeliaCore": ["VoxeliaSpatial"],
     "VoxeliaStorage": ["VoxeliaCore"],
     "VoxeliaExecution": ["VoxeliaStorage"],
-    "VoxeliaImaging": ["VoxeliaExecution"],
+    "VoxeliaImaging": ["VoxeliaExecution", "VoxeliaStorage", "VoxeliaCore", "VoxeliaSpatial"],
     "VoxeliaCompression": ["VoxeliaCore"],
     "VoxeliaGeometry": ["VoxeliaCore", "VoxeliaSpatial"],
     "VoxeliaRendering": ["VoxeliaImaging", "VoxeliaGeometry"],

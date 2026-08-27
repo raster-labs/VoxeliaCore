@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MIT
+
+#if !(os(macOS) || os(iOS) || os(tvOS) || os(visionOS))
+    #error("VoxeliaImaging supports Apple operating systems only.")
+#endif
+
+#if !arch(arm64)
+    #error("VoxeliaImaging requires Apple Silicon ARM64.")
+#endif
+
+public enum VolumeAxis: String, CaseIterable, Hashable, Sendable {
+    case x
+    case y
+    case z
+    case component
+}
+
+public enum VolumeArithmeticField: String, CaseIterable, Hashable, Sendable {
+    case voxelCount
+    case byteCount
+    case byteOffset
+    case worldExtent
+}
+
+public enum ImagingContractError: Error, Equatable, Sendable {
+    case invalidDimension(axis: VolumeAxis, value: Int)
+    case invalidComponentCount(actual: Int)
+    case arithmeticOverflow(field: VolumeArithmeticField)
+    case invalidSignificantBits(bitsStored: Int, highBit: Int, allocatedBits: Int)
+    case significantBitsAllocatedMismatch(expected: Int, actual: Int)
+    case nonFiniteCalibration
+    case zeroCalibrationSlope
+    case nonFiniteCalibratedValue
+    case nonPositiveSpacing(axis: VolumeAxis, value: Double)
+    case geometryDimensionMismatch
+    case storageByteCountMismatch(expected: Int, actual: Int)
+    case indexOutOfBounds(axis: VolumeAxis, index: Int, upperBound: Int)
+}

@@ -5,13 +5,12 @@ four-repository programme.
 
 ## Status
 
-PH-00 release `v0.1.0` is accepted. The
-`codex/ph01-value-error-foundation` branch contains the locally qualified,
-not-yet-accepted candidate for the first bounded public
-contracts: generic finite spatial values, validated affine and Cartesian
-frames, canonical digest and opaque identity values, checked arithmetic, and a
-stable refusal registry. Volume, imaging, rendering, execution, Medical and
-DICOM behaviour remain deferred to their ordered phases.
+PH-00 release `v0.1.0` and the unversioned PH-01 value/error foundation are
+accepted. The `codex/ph02-imaging-volume-contract` branch develops immutable
+bounded storage and renderer-neutral native scalar volumes with exact integer
+representation, component metadata, calibration, polarity, voxel-centre
+geometry and content/source identity. Sampling, rendering, execution, Medical
+and DICOM behaviour remain deferred to their ordered phases.
 
 ## Scope
 
@@ -30,9 +29,9 @@ The legacy umbrella product named `Voxelia` is not part of the PH-00 topology.
 Legacy Voxelia and this new package must not coexist in one SwiftPM consumer
 graph because their module names overlap.
 
-The ten targets outside `VoxeliaSpatial` and `VoxeliaCore` remain bounded
-scaffolds in PH-01. `VoxeliaCompression` remains boundary-only and
-`VoxeliaPhotorealistic` remains deferred.
+The eight targets outside `VoxeliaSpatial`, `VoxeliaCore`, `VoxeliaStorage` and
+`VoxeliaImaging` remain bounded scaffolds in PH-02. `VoxeliaCompression`
+remains boundary-only and `VoxeliaPhotorealistic` remains deferred.
 
 ## Local verification
 
@@ -44,7 +43,7 @@ On an Apple Silicon Mac with the required Apple toolchain:
 
 Individual `build`, `test`, `lint` and `conformance` targets are available in
 the `Makefile`. Machine-readable local results are written beneath
-`.build/ph01` and are not acceptance evidence by themselves.
+`.build/ph02` and are not acceptance evidence by themselves.
 
 ## Controlled input
 

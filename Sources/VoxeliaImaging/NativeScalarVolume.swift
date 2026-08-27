@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: MIT
+
+#if !(os(macOS) || os(iOS) || os(tvOS) || os(visionOS))
+    #error("VoxeliaImaging supports Apple operating systems only.")
+#endif
+
+#if !arch(arm64)
+    #error("VoxeliaImaging requires Apple Silicon ARM64.")
+#endif
+
+import VoxeliaCore
+import VoxeliaSpatial
+import VoxeliaStorage
+
+public struct NativeScalarVolume: Hashable, Sendable {
+    public let storage: ImmutableByteStorage
+    public let layout: ContiguousVolumeLayout
+    public let byteOrder: VoxelByteOrder
+    public let significantBits: SignificantBitLayout
+    public let calibration: LinearCalibration
+    public let polarity: ScalarPolarity
+    public let geometry: VoxelCenterGeometry
+    public let sourceIdentity: VoxeliaOpaqueIdentity
+    public let contentIdentity: VoxeliaDigest
+
+    public init(
+        storage: ImmutableByteStorage,
+        layout: ContiguousVolumeLayout,
+        byteOrder: VoxelByteOrder,
+        significantBits: SignificantBitLayout,
+        calibration: LinearCalibration,
+        polarity: ScalarPolarity,
+        geometry: VoxelCenterGeometry,
+        sourceIdentity: VoxeliaOpaqueIdentity
+    ) throws {
+        guard storage.count == layout.byteCount else {
+            throw ImagingContractError.storageByteCountMismatch(
+                expected: layout.byteCount, actual: storage.count)
+        }
+        guard geometry.dimensions == layout.dimensions else {
+            throw ImagingContractError.geometryDimensionMismatch
+        }
+        guard significantBits.allocatedBits == layout.encoding.allocatedBits else {
+            throw ImagingContractError.significantBitsAllocatedMismatch(
+                expected: layout.encoding.allocatedBits,
+                actual: significantBits.allocatedBits
+            )
+        }
+        self.storage = storage
+        self.layout = layout
+        self.byteOrder = byteOrder
+        self.significantBits = significantBits
+        self.calibration = calibration
+        self.polarity = polarity
+        self.geometry = geometry
+        self.sourceIdentity = sourceIdentity
+        contentIdentity = try Self.makeContentIdentity(
+            storage: storage,
+            layout: layout,
+            byteOrder: byteOrder,
+            significantBits: significantBits,
+            calibration: calibration,
+            polarity: polarity,
+            geometry: geometry
+        )
+    }
+
+    public func storedInteger(x: Int, y: Int, z: Int, component: Int = 0) throws -> Int64 {
+        let offset = try layout.byteOffset(x: x, y: y, z: z, component: component)
+        let raw: UInt16
+        if layout.encoding.bytesPerComponent == 1 {
+            raw = UInt16(try storage.byte(at: offset))
+        } else {
+            let first = UInt16(try storage.byte(at: offset))
+            let second = UInt16(try storage.byte(at: offset + 1))
+            switch byteOrder {
+            case .littleEndian: raw = first | (second << 8)
+            case .bigEndian: raw = (first << 8) | second
+            }
+        }
+        let shifted = raw >> UInt16(significantBits.lowBit)
+        let mask = UInt16((UInt32(1) << UInt32(significantBits.bitsStored)) - 1)
+        let value = shifted & mask
+        guard layout.encoding.isSigned else { return Int64(value) }
+        let signBit = UInt16(1) << UInt16(significantBits.bitsStored - 1)
+        if value & signBit == 0 {
+            return Int64(value)
+        }
+        return Int64(value) - (Int64(1) << Int64(significantBits.bitsStored))
+    }
+
+    public func calibratedValue(x: Int, y: Int, z: Int, component: Int = 0) throws -> Double {
+        try calibration.apply(to: storedInteger(x: x, y: y, z: z, component: component))
+    }
+
+    private static func makeContentIdentity(
+        storage: ImmutableByteStorage,
+        layout: ContiguousVolumeLayout,
+        byteOrder: VoxelByteOrder,
+        significantBits: SignificantBitLayout,
+        calibration: LinearCalibration,
+        polarity: ScalarPolarity,
+        geometry: VoxelCenterGeometry
+    ) throws -> VoxeliaDigest {
+        var encoder = CanonicalDigestEncoder(
+            domain: try VoxeliaDigestDomain("voxelia.imaging.native-scalar-volume.v1")
+        )
+        encoder.append(storage.contentDigest)
+        encoder.append(UInt64(layout.dimensions.x))
+        encoder.append(UInt64(layout.dimensions.y))
+        encoder.append(UInt64(layout.dimensions.z))
+        encoder.append(layout.encoding.rawValue)
+        encoder.append(UInt64(layout.componentCount))
+        for component in layout.components {
+            encoder.append(component.interpretation.rawValue)
+        }
+        encoder.append(byteOrder.rawValue)
+        encoder.append(UInt64(significantBits.bitsStored))
+        encoder.append(UInt64(significantBits.highBit))
+        try encoder.append(calibration.slope)
+        try encoder.append(calibration.intercept)
+        encoder.append(polarity.rawValue)
+        try append(geometry.frame.origin, to: &encoder)
+        try append(geometry.frame.xAxis, to: &encoder)
+        try append(geometry.frame.yAxis, to: &encoder)
+        try append(geometry.frame.zAxis, to: &encoder)
+        try encoder.append(geometry.spacing.x)
+        try encoder.append(geometry.spacing.y)
+        try encoder.append(geometry.spacing.z)
+        return encoder.finalize()
+    }
+
+    private static func append(
+        _ point: FinitePoint3D,
+        to encoder: inout CanonicalDigestEncoder
+    ) throws {
+        try encoder.append(point.x)
+        try encoder.append(point.y)
+        try encoder.append(point.z)
+    }
+
+    private static func append(
+        _ vector: UnitVector3D,
+        to encoder: inout CanonicalDigestEncoder
+    ) throws {
+        try encoder.append(vector.x)
+        try encoder.append(vector.y)
+        try encoder.append(vector.z)
+    }
+}

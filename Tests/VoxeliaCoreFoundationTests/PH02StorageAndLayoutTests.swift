@@ -25,7 +25,8 @@ struct ImmutableByteStorageTests {
         )
         let firstAddress = unsafe storage.withUnsafeBytes { Int(bitPattern: $0.baseAddress) }
         let secondAddress = unsafe storage.withUnsafeBytes { buffer in
-            #expect(Array(buffer) == [4, 5, 6, 7])
+            let observed = unsafe Array(buffer)
+            #expect(observed == [4, 5, 6, 7])
             return Int(bitPattern: buffer.baseAddress)
         }
         #expect(firstAddress == secondAddress)
@@ -66,6 +67,13 @@ struct VolumeLayoutTests {
                 dimensions: VolumeDimensions(x: 1, y: 1, z: 1),
                 encoding: .unsignedInteger8,
                 componentCount: 5
+            )
+        }
+        #expect(throws: ImagingContractError.invalidComponentCount(actual: -1)) {
+            try ContiguousVolumeLayout(
+                dimensions: VolumeDimensions(x: 1, y: 1, z: 1),
+                encoding: .unsignedInteger8,
+                componentCount: -1
             )
         }
         #expect(throws: ImagingContractError.arithmeticOverflow(field: .voxelCount)) {

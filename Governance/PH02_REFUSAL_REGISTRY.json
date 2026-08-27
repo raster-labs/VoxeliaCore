@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "stable_refusal_registry",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-02",
+  "namespace": "VOX",
+  "legacyCodeReused": false,
+  "reflectionUsed": false,
+  "retiredCodes": [],
+  "entries": [
+    {"type": "StorageContractError", "case": "invalidBudget", "code": "VOX-STO-001", "severity": "operational"},
+    {"type": "StorageContractError", "case": "budgetExceeded", "code": "VOX-STO-002", "severity": "operational"},
+    {"type": "StorageContractError", "case": "indexOutOfBounds", "code": "VOX-STO-003", "severity": "operational"},
+    {"type": "ImagingContractError", "case": "invalidDimension", "code": "VOX-IMG-001", "severity": "operational"},
+    {"type": "ImagingContractError", "case": "invalidComponentCount", "code": "VOX-IMG-002", "severity": "operational"},
+    {"type": "ImagingContractError", "case": "arithmeticOverflow", "code": "VOX-IMG-003", "severity": "operational"},
+    {"type": "ImagingContractError", "case": "invalidSignificantBits", "code": "VOX-IMG-004", "severity": "safety"},
+    {"type": "ImagingContractError", "case": "significantBitsAllocatedMismatch", "code": "VOX-IMG-005", "severity": "safety"},
+    {"type": "ImagingContractError", "case": "nonFiniteCalibration", "code": "VOX-IMG-006", "severity": "safety"},
+    {"type": "ImagingContractError", "case": "zeroCalibrationSlope", "code": "VOX-IMG-007", "severity": "safety"},
+    {"type": "ImagingContractError", "case": "nonFiniteCalibratedValue", "code": "VOX-IMG-008", "severity": "safety"},
+    {"type": "ImagingContractError", "case": "nonPositiveSpacing", "code": "VOX-IMG-009", "severity": "safety"},
+    {"type": "ImagingContractError", "case": "geometryDimensionMismatch", "code": "VOX-IMG-010", "severity": "safety"},
+    {"type": "ImagingContractError", "case": "storageByteCountMismatch", "code": "VOX-IMG-011", "severity": "safety"},
+    {"type": "ImagingContractError", "case": "indexOutOfBounds", "code": "VOX-IMG-012", "severity": "operational"}
+  ]
+}

@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "reuse_and_admissibility_ledger",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-01",
+  "phase": "PH-02",
   "sourceCopied": false,
   "entries": [
     {
@@ -117,6 +117,71 @@
       "sourceCopied": false,
       "disposition": "concepts_reimplemented_after_item_level_review",
       "testsRequired": "PH01-T011 and PH01-T012",
+      "evidenceState": "implemented_with_fresh_contract"
+    },
+    {
+      "id": "REUSE-CORE-PH02-001",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "cbb8eaf2b866f75288c89c795dc871a17fa6b94e",
+      "sourcePaths": [
+        "Packages/OneRender/Sources/RasterVizCore/ScalarVolumeStorage.swift",
+        "Packages/OneRender/Sources/RasterVizCore/VolumeSnapshot.swift",
+        "Packages/OneRender/Tests/RasterVizCoreTests/ScalarVolumeStorageTests.swift"
+      ],
+      "sourceBlobSha256": [
+        "bd12595cc44bdef0a82c05448d7b893540f29c9a3acc6a2721daa4fbd2c92231",
+        "80df65be90dc26aaa6fea3e571e367c52b2a943a199e4bd48e135430dae9b608",
+        "9ff498ebc067529a0d985790f95b0011440b9500ab7ab52b415c1a1cff4a3d44"
+      ],
+      "admittedConcepts": [
+        "immutable copy-and-freeze value ownership",
+        "lifetime-bounded no-copy byte access",
+        "checked contiguous interleaved strides",
+        "component interpretation and significant precision metadata",
+        "content identity binds native payload and semantic metadata",
+        "construction validates calibrated scalar range finiteness and physical volume corners"
+      ],
+      "requiredCorrections": [
+        "fresh Voxelia types, domains and refusal identities",
+        "retain exact DICOM-admissible 8-bit and 16-bit native containers rather than renderer storage formats",
+        "make byte order explicit instead of assuming host-native little endian",
+        "separate opaque source identity from content identity",
+        "keep generic world geometry free of patient-coordinate naming"
+      ],
+      "sourceCopied": false,
+      "disposition": "concepts_reimplemented_after_item_level_review",
+      "testsRequired": "PH02-T001 through PH02-T021 as applicable",
+      "evidenceState": "implemented_with_fresh_contract"
+    },
+    {
+      "id": "REUSE-CORE-PH02-002",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "bfeaf35e8d0a042753f38b5445f1b4f469530946",
+      "sourcePaths": [
+        "Packages/OneRenderV2/Sources/OneRenderV2/Scene/ScalarVolume.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Scene/RenderVolumeFrame.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/VolumeFrameTests.swift"
+      ],
+      "sourceBlobSha256": [
+        "ee9ac2c3da50c694d59d707ea4eebe64671e2868557e3e6a10a2433f40bbd2c1",
+        "9931f0a12c6fedadff0f9ad6a6a7014e8846c74783e35705b863e4000f5c727f",
+        "bfc7f93b5495000847897dec7cf1b94635df951fd5d38100105ded263648e904"
+      ],
+      "admittedConcepts": [
+        "voxel zero index denotes a voxel centre",
+        "malformed geometry is refused instead of silently repaired",
+        "handedness and oblique placement require explicit witnesses",
+        "finite scalar output bounds must be checked before later rendering"
+      ],
+      "requiredCorrections": [
+        "remove renderer, patient-space and clinical semantics",
+        "replace unchecked dimension multiplication and indexing with checked operations",
+        "preserve native integers and calibration separately rather than normalizing to Double samples",
+        "validate full physical outer boundaries at construction"
+      ],
+      "sourceCopied": false,
+      "disposition": "concepts_reimplemented_after_item_level_review",
+      "testsRequired": "PH02-T003 through PH02-T020 as applicable",
       "evidenceState": "implemented_with_fresh_contract"
     }
   ]

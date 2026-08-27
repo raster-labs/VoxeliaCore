@@ -50,7 +50,12 @@ let package = Package(
         ),
         .target(
             name: "VoxeliaImaging",
-            dependencies: ["VoxeliaExecution"],
+            dependencies: [
+                "VoxeliaExecution",
+                "VoxeliaStorage",
+                "VoxeliaCore",
+                "VoxeliaSpatial",
+            ],
             swiftSettings: [.strictMemorySafety()]
         ),
         .target(

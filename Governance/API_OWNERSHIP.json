@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "api_disposition_and_ownership_register",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-01",
+  "phase": "PH-02",
   "publicDeclarationsImplemented": true,
   "moduleIdentities": [
     {"id": "API-CORE-MODULE-SPATIAL", "owner": "VoxeliaSpatial", "disposition": "preserve"},
@@ -26,7 +26,7 @@
       "disposition": "port_with_review",
       "implemented": true,
       "implementationPhase": "PH-01",
-      "publicTypes": ["FinitePoint3D", "FiniteVector3D", "UnitVector3D", "AffineTransform3D", "CartesianFrame3D", "FrameHandedness"]
+      "publicTypes": ["FinitePoint3D", "FiniteVector3D", "UnitVector3D", "AffineTransform3D", "CartesianFrame3D", "FrameHandedness", "SpatialField", "SpatialContractError"]
     },
     {
       "id": "API-CORE-CANDIDATE-IDENTITY-PROVENANCE",
@@ -35,14 +35,47 @@
       "disposition": "port_with_review",
       "implemented": true,
       "implementationPhase": "PH-01",
-      "publicTypes": ["VoxeliaDigest", "VoxeliaDigestDomain", "CanonicalDigestEncoder", "VoxeliaOpaqueIdentity", "VoxeliaRefusalRegistry", "VoxeliaCheckedArithmetic"]
+      "publicTypes": ["VoxeliaDigest", "VoxeliaDigestDomain", "CanonicalDigestEncoder", "VoxeliaOpaqueIdentity", "VoxeliaRefusalRegistry", "VoxeliaRefusalSeverity", "VoxeliaRefusalIdentity", "VoxeliaCheckedArithmetic", "CoreContractError"]
     },
     {
       "id": "API-CORE-CANDIDATE-VOLUME-DESCRIPTOR",
       "owner": "VoxeliaImaging",
       "source": "OneRender neutral seam and OneRenderV2 values",
       "disposition": "port_with_review",
-      "implemented": false
+      "implemented": true,
+      "implementationPhase": "PH-02",
+      "publicTypes": [
+        "VolumeAxis",
+        "VolumeArithmeticField",
+        "ImagingContractError",
+        "VolumeDimensions",
+        "NativeScalarEncoding",
+        "VoxelByteOrder",
+        "VolumeComponentInterpretation",
+        "VolumeComponentMetadata",
+        "SignificantBitLayout",
+        "ContiguousVolumeLayout",
+        "LinearCalibration",
+        "ScalarPolarity",
+        "VoxelSpacing3D",
+        "VoxelCenterGeometry",
+        "NativeScalarVolume",
+        "ImagingRefusalRegistry"
+      ]
+    },
+    {
+      "id": "API-CORE-CANDIDATE-IMMUTABLE-BYTES",
+      "owner": "VoxeliaStorage",
+      "source": "OneRender neutral storage seam",
+      "disposition": "port_with_review",
+      "implemented": true,
+      "implementationPhase": "PH-02",
+      "publicTypes": [
+        "StorageContractError",
+        "ByteStorageBudget",
+        "ImmutableByteStorage",
+        "StorageRefusalRegistry"
+      ]
     },
     {
       "id": "API-CORE-CANDIDATE-MESH",

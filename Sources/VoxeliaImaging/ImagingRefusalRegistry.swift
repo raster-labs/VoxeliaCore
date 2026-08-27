@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: MIT
+
+#if !(os(macOS) || os(iOS) || os(tvOS) || os(visionOS))
+    #error("VoxeliaImaging supports Apple operating systems only.")
+#endif
+
+#if !arch(arm64)
+    #error("VoxeliaImaging requires Apple Silicon ARM64.")
+#endif
+
+import VoxeliaCore
+
+public enum ImagingRefusalRegistry {
+    public static let all: [VoxeliaRefusalIdentity] = [
+        row("001", .operational, "invalidDimension"),
+        row("002", .operational, "invalidComponentCount"),
+        row("003", .operational, "arithmeticOverflow"),
+        row("004", .safety, "invalidSignificantBits"),
+        row("005", .safety, "significantBitsAllocatedMismatch"),
+        row("006", .safety, "nonFiniteCalibration"),
+        row("007", .safety, "zeroCalibrationSlope"),
+        row("008", .safety, "nonFiniteCalibratedValue"),
+        row("009", .safety, "nonPositiveSpacing"),
+        row("010", .safety, "geometryDimensionMismatch"),
+        row("011", .safety, "storageByteCountMismatch"),
+        row("012", .operational, "indexOutOfBounds"),
+    ]
+
+    public static func identity(for error: ImagingContractError) -> VoxeliaRefusalIdentity {
+        switch error {
+        case .invalidDimension: all[0]
+        case .invalidComponentCount: all[1]
+        case .arithmeticOverflow: all[2]
+        case .invalidSignificantBits: all[3]
+        case .significantBitsAllocatedMismatch: all[4]
+        case .nonFiniteCalibration: all[5]
+        case .zeroCalibrationSlope: all[6]
+        case .nonFiniteCalibratedValue: all[7]
+        case .nonPositiveSpacing: all[8]
+        case .geometryDimensionMismatch: all[9]
+        case .storageByteCountMismatch: all[10]
+        case .indexOutOfBounds: all[11]
+        }
+    }
+
+    private static func row(
+        _ suffix: String,
+        _ severity: VoxeliaRefusalSeverity,
+        _ caseName: String
+    ) -> VoxeliaRefusalIdentity {
+        VoxeliaRefusalIdentity(
+            code: "VOX-IMG-\(suffix)",
+            severity: severity,
+            typeName: "ImagingContractError",
+            caseName: caseName
+        )
+    }
+}

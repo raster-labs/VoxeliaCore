@@ -19,7 +19,8 @@ struct VoxelCenterGeometryTests {
             spacing: VoxelSpacing3D(x: 0.5, y: 2, z: 3)
         )
         let world = try geometry.worldCenter(x: 2, y: 3, z: 4)
-        #expect(world == FinitePoint3D(x: 11, y: -14, z: 42))
+        let expected = try FinitePoint3D(x: 11, y: -14, z: 42)
+        #expect(world == expected)
         #expect(geometry.frame.handedness == .rightHanded)
     }
 
@@ -121,6 +122,65 @@ struct NativeScalarVolumeTests {
         #expect(try volume.storedInteger(x: 1, y: 0, z: 0) == 20)
     }
 
+    @Test("calibration refuses a non-finite result")
+    func calibrationOverflowRefusal() throws {
+        let volume = try makeVolume(
+            bytes: [255],
+            encoding: .unsignedInteger8,
+            dimensions: VolumeDimensions(x: 1, y: 1, z: 1),
+            calibration: LinearCalibration(
+                slope: Double.greatestFiniteMagnitude,
+                intercept: 0
+            )
+        )
+        #expect(throws: ImagingContractError.nonFiniteCalibratedValue) {
+            try volume.calibratedValue(x: 0, y: 0, z: 0)
+        }
+    }
+
+    @Test("component interpretation participates in content identity")
+    func componentMetadataIdentity() throws {
+        let dimensions = try VolumeDimensions(x: 1, y: 1, z: 1)
+        func volume(_ interpretation: VolumeComponentInterpretation) throws -> NativeScalarVolume {
+            let layout = try ContiguousVolumeLayout(
+                dimensions: dimensions,
+                encoding: .unsignedInteger8,
+                components: [VolumeComponentMetadata(interpretation: interpretation)]
+            )
+            return try NativeScalarVolume(
+                storage: ImmutableByteStorage(
+                    copying: [7], budget: ByteStorageBudget(maximumBytes: 1)),
+                layout: layout,
+                byteOrder: .littleEndian,
+                significantBits: .fullWidth(for: .unsignedInteger8),
+                calibration: .identity,
+                polarity: .lowValuesDark,
+                geometry: identityGeometry(dimensions: dimensions),
+                sourceIdentity: syntheticIdentity([1])
+            )
+        }
+        #expect(try volume(.scalar).contentIdentity != volume(.label).contentIdentity)
+    }
+
+    @Test("construction validates all physical volume boundaries")
+    func physicalExtentOverflowRefusal() throws {
+        #expect(throws: ImagingContractError.arithmeticOverflow(field: .worldExtent)) {
+            try VoxelCenterGeometry(
+                dimensions: VolumeDimensions(x: Int.max, y: 1, z: 1),
+                origin: FinitePoint3D(x: 0, y: 0, z: 0),
+                xDirection: UnitVector3D(x: 1, y: 0, z: 0),
+                yDirection: UnitVector3D(x: 0, y: 1, z: 0),
+                zDirection: UnitVector3D(x: 0, y: 0, z: 1),
+                spacing: VoxelSpacing3D(
+                    x: 1e290,
+                    y: 1e290,
+                    z: 1e290
+                ),
+                requiring: .rightHanded
+            )
+        }
+    }
+
     @Test("construction refuses mismatched storage and geometry transactionally")
     func transactionalConstruction() throws {
         let dimensions = try VolumeDimensions(x: 2, y: 1, z: 1)
@@ -185,7 +245,7 @@ struct NativeScalarVolumeTests {
             ),
             layout: layout,
             byteOrder: byteOrder,
-            significantBits: try significantBits ?? .fullWidth(for: encoding),
+            significantBits: significantBits ?? .fullWidth(for: encoding),
             calibration: calibration,
             polarity: polarity,
             geometry: identityGeometry(dimensions: dimensions),

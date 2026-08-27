@@ -26,20 +26,20 @@
     {
       "id": "REQ-CORE-PH02-003",
       "owner": "VoxeliaImaging",
-      "statement": "Preserve signed and unsigned native 8-bit and 16-bit scalar containers, explicit byte order and validated significant-bit/high-bit metadata without Float normalization.",
-      "verification": ["PH02-T005", "PH02-T006", "PH02-T007"]
+      "statement": "Preserve signed and unsigned native 8-bit and 16-bit scalar containers, explicit byte order, validated significant-bit/high-bit metadata and renderer-neutral component interpretation without Float normalization.",
+      "verification": ["PH02-T005", "PH02-T006", "PH02-T007", "PH02-T019"]
     },
     {
       "id": "REQ-CORE-PH02-004",
       "owner": "VoxeliaImaging",
       "statement": "Keep finite non-zero linear calibration and low-value polarity as separate immutable metadata from native stored values.",
-      "verification": ["PH02-T008"]
+      "verification": ["PH02-T008", "PH02-T018"]
     },
     {
       "id": "REQ-CORE-PH02-005",
       "owner": "VoxeliaImaging",
-      "statement": "Publish voxel-centre index-to-world geometry with positive spacing, orthonormal directions, explicit handedness and exact anisotropic, translated and oblique witnesses.",
-      "verification": ["PH02-T009", "PH02-T010"]
+      "statement": "Publish voxel-centre index-to-world geometry with positive spacing, orthonormal directions, explicit handedness, construction-time physical-boundary validation and exact anisotropic, translated and oblique witnesses.",
+      "verification": ["PH02-T009", "PH02-T010", "PH02-T020"]
     },
     {
       "id": "REQ-CORE-PH02-006",
@@ -70,6 +70,12 @@
       "owner": "VoxeliaCore",
       "statement": "Compile and test PH-02 on ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2 with Xcode 26.2 and Swift 6.2.",
       "verification": ["PH02-T017"]
+    },
+    {
+      "id": "REQ-CORE-PH02-011",
+      "owner": "VoxeliaStorage,VoxeliaImaging",
+      "statement": "Allocate fresh stable refusal identities and prove exhaustive typed mappings for every PH-02 Storage and Imaging error case without reflection or inherited renderer codes.",
+      "verification": ["PH02-T021"]
     }
   ]
 }

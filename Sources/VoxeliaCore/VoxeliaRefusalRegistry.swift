@@ -21,7 +21,7 @@ public struct VoxeliaRefusalIdentity: Hashable, Sendable {
     public let typeName: String
     public let caseName: String
 
-    init(
+    public init(
         code: String,
         severity: VoxeliaRefusalSeverity,
         typeName: String,

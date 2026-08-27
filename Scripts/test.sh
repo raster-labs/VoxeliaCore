@@ -4,20 +4,21 @@
 set -uo pipefail
 
 repository_root="$(cd "$(dirname "$0")/.." && pwd)"
-result_directory="$repository_root/.build/ph01"
+result_directory="$repository_root/.build/ph02"
 log_file="$result_directory/test.log"
 result_file="$result_directory/test.json"
 mkdir -p "$result_directory"
 
 set +e
-swift test --package-path "$repository_root" >"$log_file" 2>&1
+DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode-26.2.app/Contents/Developer}" \
+    swift test --package-path "$repository_root" >"$log_file" 2>&1
 exit_code=$?
 set -e
 
 cat "$log_file"
 python3 "$repository_root/Scripts/write_result.py" \
     --gate test \
-    --command "swift test --package-path <repository>" \
+    --command "Xcode 26.2 swift test --package-path <repository>" \
     --exit-code "$exit_code" \
     --output "$result_file"
 exit "$exit_code"

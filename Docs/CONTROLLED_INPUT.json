@@ -8,13 +8,20 @@
     "sha256": "1d0629b57dadc372406b6b7b38d1abc03057006ee18df71099e2f198f7559c1c",
     "acceptanceRecordSha256": "22399329a81e7a6361db3b36c86ca05b862828cffdeb7fc57430a18f0f54c9ba"
   },
-  "phase": "PH-01",
-  "truthState": "ph01_candidate_ready_for_validation_qualification_not_accepted",
+  "phase": "PH-02",
+  "truthState": "ph02_implementation_in_progress_not_accepted",
   "ph00EntryGate": {
     "releaseTrainId": "PH00-2026-08-26-candidate-004",
     "acceptedAttestationSha256": "e3b1aa78da8ef3b9f116eaab0b8bb6f6dce85914c479701320aef990578323ed",
     "acceptedAttestationSignatureSha256": "c76bd40a8b5b936a4bb45e0e690a9cfef48061924280d4d6d4fe0aea4d4b9de3",
     "canonicalReplaySha256": "38e0f5495fd93e12bc650355a98e2a3c5cfe667ac89bed24c836cb62387f3605",
+    "status": "verified"
+  },
+  "ph01EntryGate": {
+    "releaseTrainId": "PH01-2026-08-27-core-values-001",
+    "acceptedRecordSha256": "27b5863b67cf44acdff038e74b381365e2a4223a9ab02868302e93dc54d570ce",
+    "sealedManifestSha256": "68af052dbd87e2bc22a87fe340c354a453e78e54ccf445429e7fca139b6b1e72",
+    "canonicalReplaySha256": "1c98695b8347e7d55b165ce7416ef31f201ccede3cae0173ee5c3145254c4b35",
     "status": "verified"
   },
   "applicableOwnership": [

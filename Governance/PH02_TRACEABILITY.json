@@ -21,6 +21,10 @@
     {"id": "PH02-T014", "requirement": "REQ-CORE-PH02-008", "test": "PH-02 graph conformance"},
     {"id": "PH02-T015", "requirement": "REQ-CORE-PH02-009", "test": "PH-02 source and import conformance"},
     {"id": "PH02-T016", "requirement": "REQ-CORE-PH02-009", "test": "PH-02 privacy and fixture scan"},
-    {"id": "PH02-T017", "requirement": "REQ-CORE-PH02-010", "test": "four-platform ARM64 compile probe matrix"}
+    {"id": "PH02-T017", "requirement": "REQ-CORE-PH02-010", "test": "four-platform ARM64 compile probe matrix"},
+    {"id": "PH02-T018", "requirement": "REQ-CORE-PH02-004", "test": "NativeScalarVolumeTests.calibrationOverflowRefusal"},
+    {"id": "PH02-T019", "requirement": "REQ-CORE-PH02-003", "test": "NativeScalarVolumeTests.componentMetadataIdentity"},
+    {"id": "PH02-T020", "requirement": "REQ-CORE-PH02-005", "test": "NativeScalarVolumeTests.physicalExtentOverflowRefusal"},
+    {"id": "PH02-T021", "requirement": "REQ-CORE-PH02-011", "test": "PH02RefusalRegistryTests.storageRegistry and imagingRegistry"}
   ]
 }

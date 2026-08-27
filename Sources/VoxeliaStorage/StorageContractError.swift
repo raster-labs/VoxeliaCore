@@ -8,7 +8,8 @@
     #error("VoxeliaStorage requires Apple Silicon ARM64.")
 #endif
 
-enum VoxeliaStoragePH00CompileMarker {
-    static let phase = "PH-00"
-    static let disposition = "compile-marker-only"
+public enum StorageContractError: Error, Equatable, Sendable {
+    case invalidBudget(maximum: Int)
+    case budgetExceeded(requested: Int, maximum: Int)
+    case indexOutOfBounds(index: Int, upperBound: Int)
 }
