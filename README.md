@@ -5,12 +5,11 @@ four-repository programme.
 
 ## Status
 
-PH-00 release `v0.1.0` and the unversioned PH-01 through PH-07 states are
-accepted. The PH-08 renderer-neutral resource and performance-evidence
-candidate is qualified at commit `a2206f6f28237326c4ccfd491f87f1178e220307`.
-The `codex/ph08-metal-device-qualification` branch adds the bounded Metal path
-needed for independent actual-device qualification; it is not an acceptance
-claim.
+PH-00 release `v0.1.0` and the unversioned PH-01 through PH-08 states are
+accepted. PH-09 consolidates that exact accepted Core state, freezes its public
+contract and dependency graph, and qualifies cross-phase composition. It adds
+no Medical, DICOM, application, UI or product-integration behaviour and makes
+no acceptance claim before the programme exit gate.
 
 ## Scope
 
@@ -48,7 +47,7 @@ On an Apple Silicon Mac with the required Apple toolchain:
 
 Individual `build`, `test`, `lint` and `conformance` targets are available in
 the `Makefile`. Machine-readable local results are written beneath
-`.build/ph08` and are not acceptance evidence by themselves.
+`.build/ph09` and are not acceptance evidence by themselves.
 
 ## Controlled input
 

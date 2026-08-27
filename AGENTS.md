@@ -1,4 +1,4 @@
-# VoxeliaCore PH-08 Metal qualification agent instructions
+# VoxeliaCore PH-09 consolidated acceptance agent instructions
 
 ## Authority and phase
 
@@ -14,18 +14,18 @@
 - PH-05 accepted state is bound by `Docs/CONTROLLED_INPUT.json`.
 - PH-06 accepted state is bound by `Docs/CONTROLLED_INPUT.json`.
 - PH-07 accepted state is bound by `Docs/CONTROLLED_INPUT.json`.
-- Work on `codex/...` branches. Do not tag or release PH-08; it is an
+- PH-08 accepted state is bound by `Docs/CONTROLLED_INPUT.json`.
+- Work on `codex/...` branches. Do not tag or release PH-09; it is an
   unversioned programme phase.
 
-## PH-08 boundary
+## PH-09 boundary
 
-- Preserve the qualified renderer-neutral resource and descriptive-duration
-  contracts at candidate `a2206f6f28237326c4ccfd491f87f1178e220307`.
-- `VoxeliaMetal` may now implement the smallest renderer-neutral parallel volume
-  path required for PH-08 actual-device qualification: verified precompiled
-  shaders, exact resource reservation, offscreen linear RGBA64 readback, CPU
-  oracle equivalence and descriptive CPU/GPU timings.
-- Keep Compression, Interaction and Photorealistic at their prior bounded state.
+- Preserve the complete accepted PH-01 through PH-08 Core state at commit
+  `816d49b14ffbbfd386a4d84efd91935d2a07145d`.
+- Freeze and audit the public Core contracts and twelve-product dependency graph.
+- Add only consolidation governance, independent cross-phase witnesses and
+  verification required to demonstrate that the accepted contracts compose.
+- Keep Compression boundary-only and Interaction and Photorealistic deferred.
 - Do not publish task ownership, unbounded event streams, runtime shader
   compilation, display scheduling, performance verdicts, device claims,
   refinement, UI gestures, lighting or medical contracts in Core.
@@ -39,8 +39,9 @@
 - Never add OneRender, OneRenderV2, VTK, legacy Voxelia or Validation as a
   source, manifest or runtime dependency.
 - Reuse requires an item-level ledger row. Concepts may be reimplemented; do
-  not copy source or legacy error codes automatically. PH-08 item-level
-  reviews are recorded in `Governance/REUSE_LEDGER.json`.
+  not copy source or legacy error codes automatically. Prior item-level
+  reviews are recorded in `Governance/REUSE_LEDGER.json`; PH-09 adds no legacy
+  source input.
 - Patient-derived material, including masked or de-identified material, is
   prohibited. Tests use independently generated scalar values only.
 - Every Swift source starts with the MIT SPDX identifier and retains the Apple
@@ -50,4 +51,4 @@
 ## Verification
 
 Run the narrowest gate while editing and `./Scripts/verify.sh` before proposing
-the PH-08 candidate. Evidence is written only beneath ignored `.build/ph08`.
+the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.

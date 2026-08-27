@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "cross_phase_contract_audit",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-09",
+  "auditedPhases": ["PH-01", "PH-02", "PH-03", "PH-04", "PH-05", "PH-06", "PH-07", "PH-08", "PH-08-METAL"],
+  "requirementCount": 86,
+  "traceabilityTestCount": 159,
+  "governedRefusalIdentityCount": 127,
+  "refusalIdentitiesUnique": true,
+  "requirementsFullyCovered": true,
+  "sourceTestsCopied": false,
+  "patientDerivedMaterialUsed": false,
+  "legacyRuntimeDependencyUsed": false,
+  "acceptanceClaim": false
+}

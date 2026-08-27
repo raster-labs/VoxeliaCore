@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_traceability_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-09",
+  "releaseTrainId": "PH09-2026-08-27-consolidated-core-acceptance-001",
+  "tests": [
+    {"id": "PH09-T001", "requirement": "REQ-CORE-PH09-001", "test": "PH09 accepted PH-08 entry-gate static binding"},
+    {"id": "PH09-T002", "requirement": "REQ-CORE-PH09-002", "test": "PH09 source manifest digest freeze"},
+    {"id": "PH09-T003", "requirement": "REQ-CORE-PH09-002", "test": "PH09 public declaration inventory digest freeze"},
+    {"id": "PH09-T004", "requirement": "REQ-CORE-PH09-003", "test": "PH09 twelve-product and production-target graph audit"},
+    {"id": "PH09-T005", "requirement": "REQ-CORE-PH09-003", "test": "PH09 external dependency, Swift 6 and strict-memory-safety audit"},
+    {"id": "PH09-T006", "requirement": "REQ-CORE-PH09-004", "test": "PH09 prior requirement and traceability completeness audit"},
+    {"id": "PH09-T007", "requirement": "REQ-CORE-PH09-004", "test": "PH09ConsolidatedAcceptanceTests refusalRegistryClosure"},
+    {"id": "PH09-T008", "requirement": "REQ-CORE-PH09-005", "test": "PH09ConsolidatedAcceptanceTests crossPhaseTransaction"},
+    {"id": "PH09-T009", "requirement": "REQ-CORE-PH09-005", "test": "PH09ConsolidatedAcceptanceTests performanceAndResourceClosure"},
+    {"id": "PH09-T010", "requirement": "REQ-CORE-PH09-006", "test": "full accepted PH-01 through PH-08 Swift suite replay"},
+    {"id": "PH09-T011", "requirement": "REQ-CORE-PH09-007", "test": "PH09 source, dependency and privacy conformance scan"},
+    {"id": "PH09-T012", "requirement": "REQ-CORE-PH09-007", "test": "PH09 boundary-only and deferred target freeze"},
+    {"id": "PH09-T013", "requirement": "REQ-CORE-PH09-008", "test": "four-platform ARM64 compile probe matrix and Validation-owned device replay"}
+  ]
+}

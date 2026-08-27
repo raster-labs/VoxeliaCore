@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_repository_governance",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-09",
+  "releaseTrainId": "PH09-2026-08-27-consolidated-core-acceptance-001",
+  "truthState": "implementation_in_progress_not_accepted",
+  "implementationBranch": "codex/ph09-consolidated-core-acceptance",
+  "implementationCommit": "_PH09_IMPLEMENTATION_COMMIT_",
+  "implementationTree": "_PH09_IMPLEMENTATION_TREE_",
+  "baseAcceptedState": {
+    "coreCommit": "816d49b14ffbbfd386a4d84efd91935d2a07145d",
+    "validationCommit": "48625eba284b94d0d136f55d0af8ee578a2fae0b",
+    "ph08ReleaseTrainId": "PH08-2026-08-27-resource-performance-001",
+    "ph08AcceptanceRecordSha256": "6030afbbfefd5204c215c49c6641510273b3f21ceb2cf4e53934628c7c88da35",
+    "ph08SealedManifestSha256": "515d6a21f3009a8fd9e654a7cf574949d758bf2b13f6717101f67104495da7b3",
+    "ph08CanonicalReplaySha256": "0b10770f243c8e6c62976afc327592ecd0af854363c1391c0a531f81533ca756",
+    "status": "verified"
+  },
+  "implementationScope": {
+    "activeTargets": ["VoxeliaSpatial", "VoxeliaCore", "VoxeliaStorage", "VoxeliaExecution", "VoxeliaImaging", "VoxeliaGeometry", "VoxeliaRendering", "VoxeliaCPU", "VoxeliaMetal"],
+    "boundaryOnlyTargets": ["VoxeliaCompression"],
+    "deferredTargets": ["VoxeliaInteraction", "VoxeliaPhotorealistic"],
+    "newRuntimeContracts": false,
+    "publicAPIExpansion": false
+  },
+  "consolidationScope": [
+    "accepted-entry binding",
+    "public API and source freeze",
+    "twelve-product dependency graph audit",
+    "cross-phase synthetic composition",
+    "requirements, traceability and refusal-identity completeness",
+    "four-platform ARM64 qualification",
+    "independent Validation replay"
+  ],
+  "excludedScope": ["Compression implementation", "Medical semantics", "DICOM translation", "application UI", "PACS", "product integration", "renderer cutover", "release publication"],
+  "platforms": {"architecture": "arm64", "macOS": "15.0", "iOS": "18.0", "tvOS": "18.0", "visionOS": "2.0"},
+  "localEvidenceDirectory": ".build/ph09",
+  "localQualificationRecord": "Governance/PH09_LOCAL_QUALIFICATION.json",
+  "localQualificationComplete": false,
+  "acceptanceClaim": false
+}

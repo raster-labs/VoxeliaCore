@@ -172,7 +172,7 @@ def registry_errors(root: Path) -> list[str]:
     if ownership.get("phase") != "PH-08" or owned != RESOURCE_PUBLIC_TYPES | PERFORMANCE_PUBLIC_TYPES:
         errors.append("PH-08 API ownership differs")
     controlled = load_json("Docs/CONTROLLED_INPUT.json")
-    if controlled.get("phase") != "PH-08" or controlled.get("ph07EntryGate", {}).get("status") != "verified":
+    if controlled.get("phase") not in {"PH-08", "PH-09"} or controlled.get("ph07EntryGate", {}).get("status") != "verified":
         errors.append("controlled input does not bind accepted PH-07")
     disposition = load_json("Governance/RENDERER_KNOWLEDGE_DISPOSITION.json")
     if disposition.get("phase") != "PH-08" or disposition.get("implementationAuthorised") is not True:

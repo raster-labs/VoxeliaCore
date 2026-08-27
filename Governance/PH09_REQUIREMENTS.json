@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_requirement_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-09",
+  "releaseTrainId": "PH09-2026-08-27-consolidated-core-acceptance-001",
+  "entryGate": {
+    "ph08ReleaseTrainId": "PH08-2026-08-27-resource-performance-001",
+    "acceptedRecordSha256": "6030afbbfefd5204c215c49c6641510273b3f21ceb2cf4e53934628c7c88da35",
+    "sealedManifestSha256": "515d6a21f3009a8fd9e654a7cf574949d758bf2b13f6717101f67104495da7b3",
+    "canonicalReplaySha256": "0b10770f243c8e6c62976afc327592ecd0af854363c1391c0a531f81533ca756",
+    "coreCommit": "816d49b14ffbbfd386a4d84efd91935d2a07145d",
+    "status": "verified"
+  },
+  "requirements": [
+    {"id": "REQ-CORE-PH09-001", "owner": "VoxeliaCore", "statement": "Bind PH-09 fail-closed to the accepted PH-08 Core and Validation commits, acceptance record, sealed manifest and canonical replay.", "verification": ["PH09-T001"]},
+    {"id": "REQ-CORE-PH09-002", "owner": "VoxeliaCore", "statement": "Freeze the complete accepted PH-08 Swift source and public declaration surface without adding or removing a runtime contract.", "verification": ["PH09-T002", "PH09-T003"]},
+    {"id": "REQ-CORE-PH09-003", "owner": "VoxeliaCore", "statement": "Preserve exactly twelve products, the closed production dependency graph, zero external packages and Swift 6 strict memory safety.", "verification": ["PH09-T004", "PH09-T005"]},
+    {"id": "REQ-CORE-PH09-004", "owner": "VoxeliaCore", "statement": "Audit complete, unique and covered PH-01 through PH-08 requirements, traceability and refusal identities including the Metal registry.", "verification": ["PH09-T006", "PH09-T007"]},
+    {"id": "REQ-CORE-PH09-005", "owner": "VoxeliaRendering", "statement": "Demonstrate with independently generated scalar data that identity, volume, rendering, execution, presentation, performance and resource contracts compose without fallback.", "verification": ["PH09-T008", "PH09-T009"]},
+    {"id": "REQ-CORE-PH09-006", "owner": "VoxeliaCPU", "statement": "Retain CPU-oracle, Metal-equivalence, cancellation, resource teardown and presentation invariants from their accepted phase witnesses.", "verification": ["PH09-T010"]},
+    {"id": "REQ-CORE-PH09-007", "owner": "VoxeliaCore", "statement": "Remain renderer-neutral and free of patient-derived material, Medical, DICOM, application, UI, PACS, persistence and legacy-renderer dependencies while keeping bounded and deferred targets unchanged.", "verification": ["PH09-T011", "PH09-T012"]},
+    {"id": "REQ-CORE-PH09-008", "owner": "VoxeliaCore", "statement": "Compile and test the consolidated state for ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2; leave actual-device verdicts and acceptance to Validation and Programme authority.", "verification": ["PH09-T013"]}
+  ]
+}

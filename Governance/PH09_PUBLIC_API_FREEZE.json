@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "public_api_and_source_freeze",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-09",
+  "baseAcceptedCommit": "816d49b14ffbbfd386a4d84efd91935d2a07145d",
+  "baseAcceptedTree": "9a58bb659dffd5ed39511914c4a8ae80b08453e4",
+  "algorithm": "sorted Sources/**/*.swift; source manifest lines are relativePath NUL lowercaseSha256 LF; public inventory lines are relativePath:declarationName LF",
+  "sourceFileCount": 48,
+  "sourceManifestSha256": "0014dc8b586ac42d67e1f269cf01d4c95af8f26b9f3e86554f80471f60fe7790",
+  "publicDeclarationCount": 127,
+  "publicInventorySha256": "acc01c64a63ad2902364c5fcd9627b6a719a343bfd169351ff7a91348d6c2483",
+  "publicDeclarationsByTarget": {
+    "VoxeliaCPU": 12,
+    "VoxeliaCompression": 0,
+    "VoxeliaCore": 9,
+    "VoxeliaExecution": 13,
+    "VoxeliaGeometry": 6,
+    "VoxeliaImaging": 16,
+    "VoxeliaInteraction": 0,
+    "VoxeliaMetal": 6,
+    "VoxeliaPhotorealistic": 0,
+    "VoxeliaRendering": 46,
+    "VoxeliaSpatial": 8,
+    "VoxeliaStorage": 11
+  },
+  "runtimeContractChangePermitted": false,
+  "acceptanceClaim": false
+}
