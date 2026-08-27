@@ -7,11 +7,23 @@
   "implementationCommit": "e248dc47ec8e1320a77025e81520dbdc1a860757",
   "implementationTree": "4009297d64c92985ad221e85445f7947c5a4c477",
   "toolchain": {"xcode": "26.2", "swift": "6.2.3"},
-  "qualificationSourceCommit": null,
-  "testSummary": {"swiftTests": null, "swiftSuites": null, "staticNegativeTests": null},
-  "platforms": [],
-  "gates": [],
-  "sourceStateClean": false,
-  "truthState": "not_yet_executed",
+  "qualificationSourceCommit": "b71afa344e9a69114046f3bffcbbb2d1f5be3e09",
+  "testSummary": {"swiftTests": 91, "swiftSuites": 21, "staticNegativeTests": 34},
+  "platforms": [
+    {"name": "macOS", "minimum": "15.0", "architecture": "arm64", "result": "passed"},
+    {"name": "iOS", "minimum": "18.0", "architecture": "arm64", "result": "passed"},
+    {"name": "tvOS", "minimum": "18.0", "architecture": "arm64", "result": "passed"},
+    {"name": "visionOS", "minimum": "2.0", "architecture": "arm64", "result": "passed"}
+  ],
+  "gates": [
+    {"name": "lint", "result": "passed", "resultSha256": "2f4d3232f4c8fada81bc420dea644917ad0afe0a1190c092eccc88eb7d915cc1"},
+    {"name": "conformance", "result": "passed", "resultSha256": "e6c33aa302a37654fcc96d03ee325e483b021047828d134a25c7d9091b79e5b9"},
+    {"name": "build", "result": "passed", "resultSha256": "c2ae213806a90a4aaed93bad54b06cbb6aa27aadd98b8550ec2b804f98d8fd83"},
+    {"name": "test", "result": "passed", "resultSha256": "1182b95efd556a320586879bb3045c09efcd8c69c08c7d62eaf94a10887096a5"},
+    {"name": "platform-probes", "result": "passed", "resultSha256": "6e0612519b8d797e89fd32153e5af3bd298cd74df1822669b0791d68094534a9"},
+    {"name": "verify", "result": "passed", "resultSha256": "954f9a0692ed7f77935d483beb0414c671660be1954a159b089b3ff10ab70c3b"}
+  ],
+  "sourceStateClean": true,
+  "truthState": "executed_passed_candidate_ready_for_independent_validation",
   "acceptanceClaim": false
 }
