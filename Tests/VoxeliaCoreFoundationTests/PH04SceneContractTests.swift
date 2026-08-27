@@ -193,9 +193,9 @@ struct PH04SceneContractTests {
 
     @Test("refusal identities are stable and exhaustive")
     func refusalRegistry() {
-        #expect(RenderingRefusalRegistry.all.count == 20)
+        #expect(RenderingRefusalRegistry.all.count == 22)
         #expect(RenderingRefusalRegistry.all.first?.code == "VOX-REN-001")
-        #expect(RenderingRefusalRegistry.all.last?.code == "VOX-REN-020")
-        #expect(Set(RenderingRefusalRegistry.all.map(\.code)).count == 20)
+        #expect(RenderingRefusalRegistry.all.last?.code == "VOX-REN-022")
+        #expect(Set(RenderingRefusalRegistry.all.map(\.code)).count == 22)
     }
 }

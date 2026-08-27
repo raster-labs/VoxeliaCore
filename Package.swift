@@ -45,7 +45,7 @@ let package = Package(
         ),
         .target(
             name: "VoxeliaExecution",
-            dependencies: ["VoxeliaStorage"],
+            dependencies: ["VoxeliaStorage", "VoxeliaCore"],
             swiftSettings: [.strictMemorySafety()]
         ),
         .target(
@@ -76,6 +76,7 @@ let package = Package(
                 "VoxeliaStorage",
                 "VoxeliaCore",
                 "VoxeliaSpatial",
+                "VoxeliaExecution",
             ],
             swiftSettings: [.strictMemorySafety()]
         ),

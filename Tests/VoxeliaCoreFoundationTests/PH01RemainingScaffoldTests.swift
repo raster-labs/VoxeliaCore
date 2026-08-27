@@ -10,9 +10,8 @@ import Testing
 @testable import VoxeliaRendering
 @testable import VoxeliaStorage
 
-@Test("Targets outside PH04 remain their prior bounded scaffolds")
-func targetsOutsidePH04RemainBoundedScaffolds() {
-    #expect(VoxeliaExecutionPH00CompileMarker.phase == "PH-00")
+@Test("Targets outside the PH05 active set remain their prior bounded scaffolds")
+func targetsOutsidePH05RemainBoundedScaffolds() {
     #expect(VoxeliaInteractionPH00CompileMarker.phase == "PH-00")
     #expect(VoxeliaMetalPH00CompileMarker.phase == "PH-00")
     #expect(VoxeliaCompressionPH00CompileMarker.disposition == "boundary-only")

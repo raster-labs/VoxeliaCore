@@ -29,4 +29,6 @@ public enum RenderingContractError: Error, Equatable, Sendable {
     case readbackViewportMismatch
     case outputIntentMismatch
     case accountedSamplesExceeded(required: UInt64, maximum: UInt64)
+    case executionTicketWorkloadMismatch
+    case executionResultWorkloadMismatch
 }

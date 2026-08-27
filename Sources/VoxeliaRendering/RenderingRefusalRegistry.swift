@@ -32,6 +32,8 @@ public enum RenderingRefusalRegistry {
         row("018", .safety, "readbackViewportMismatch"),
         row("019", .safety, "outputIntentMismatch"),
         row("020", .safety, "accountedSamplesExceeded"),
+        row("021", .safety, "executionTicketWorkloadMismatch"),
+        row("022", .safety, "executionResultWorkloadMismatch"),
     ]
 
     public static func identity(for error: RenderingContractError) -> VoxeliaRefusalIdentity {
@@ -56,6 +58,8 @@ public enum RenderingRefusalRegistry {
         case .readbackViewportMismatch: all[17]
         case .outputIntentMismatch: all[18]
         case .accountedSamplesExceeded: all[19]
+        case .executionTicketWorkloadMismatch: all[20]
+        case .executionResultWorkloadMismatch: all[21]
         }
     }
 
