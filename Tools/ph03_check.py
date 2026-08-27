@@ -89,6 +89,9 @@ EXPECTED_REFUSALS = {
     "VOX-GEO-001", "VOX-GEO-002", "VOX-GEO-003", "VOX-GEO-004", "VOX-GEO-005",
     *{f"VOX-CPU-{number:03d}" for number in range(1, 16)},
 }
+EXPECTED_IMPLEMENTATION_COMMIT = "91d1e7a02aa3bd22cfea1e2bc8918f788fc99ec1"
+EXPECTED_IMPLEMENTATION_TREE = "43503c592db25080face82aa79ee7bd29fca5fb7"
+EXPECTED_LOCAL_GATES = {"lint", "conformance", "build", "test", "platform-probes", "verify"}
 EXPECTED_REUSE = {
     "REUSE-CORE-PH03-001": {
         "sourceCommit": "cbb8eaf2b866f75288c89c795dc871a17fa6b94e",
@@ -296,6 +299,20 @@ def registry_errors(root: Path) -> list[str]:
     base = governance.get("baseAcceptedState", {})
     if base.get("commit") != EXPECTED_ENTRY_GATE["coreCommit"] or base.get("status") != "verified":
         errors.append("PH-03 accepted base differs")
+    if governance.get("implementationCommit") != EXPECTED_IMPLEMENTATION_COMMIT:
+        errors.append("PH-03 governance implementation commit differs")
+    qualification = load_json("Governance/PH03_LOCAL_QUALIFICATION.json")
+    if qualification.get("implementationCommit") != EXPECTED_IMPLEMENTATION_COMMIT:
+        errors.append("PH-03 local qualification implementation commit differs")
+    if qualification.get("implementationTree") != EXPECTED_IMPLEMENTATION_TREE:
+        errors.append("PH-03 local qualification implementation tree differs")
+    gate_rows = qualification.get("gates", [])
+    if {str(row.get("name")) for row in gate_rows} != EXPECTED_LOCAL_GATES:
+        errors.append("PH-03 local qualification gate set differs")
+    if any(row.get("result") != "passed" for row in gate_rows):
+        errors.append("PH-03 local qualification contains a failed gate")
+    if qualification.get("sourceStateClean") is not True or qualification.get("acceptanceClaim") is not False:
+        errors.append("PH-03 local qualification truth claim differs")
     allowlist = load_json("Governance/DEPENDENCY_ALLOWLIST.json")
     if allowlist.get("phase") != "PH-03" or allowlist.get("externalPackages") != []:
         errors.append("PH-03 dependency allowlist differs")

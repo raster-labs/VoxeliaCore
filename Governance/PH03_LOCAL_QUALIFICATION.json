@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_local_qualification",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-03",
+  "releaseTrainId": "PH03-2026-08-27-cpu-truth-001",
+  "implementationCommit": "91d1e7a02aa3bd22cfea1e2bc8918f788fc99ec1",
+  "implementationTree": "43503c592db25080face82aa79ee7bd29fca5fb7",
+  "executedAtUtc": "2026-08-27T00:38:06.218112Z",
+  "toolchain": {
+    "developerDirectory": "/Applications/Xcode-26.2.app/Contents/Developer",
+    "xcode": "26.2 (17C52)",
+    "swift": "Apple Swift 6.2.3 (swiftlang-6.2.3.3.21 clang-1700.6.3.2)",
+    "hostArchitecture": "arm64"
+  },
+  "gates": [
+    {"name": "lint", "result": "passed", "recordSha256": "ae523d72c0a1280fc08af1742dcd4b65adfe5f38f35ec344bb6fcde033abe2d4"},
+    {"name": "conformance", "result": "passed", "recordSha256": "078eeb8d0918effdcb5e04737b785402cbbfe24a4b4c0953f9c08484565092a9"},
+    {"name": "build", "result": "passed", "recordSha256": "301243b874c4739b7a0bf2ae69f4c46f58ba32a5fc464371a636332bc72f71b7"},
+    {"name": "test", "result": "passed", "recordSha256": "5d927c51f6461cb2e655d48295e3a98629378a05ad5fd4c6c32d2191c57afb60"},
+    {"name": "platform-probes", "result": "passed", "recordSha256": "f26dcfb7862ff77c90aad85bf55b03fc9ce3daa608c561d366cc2df18214c6c2"},
+    {"name": "verify", "result": "passed", "recordSha256": "339d0b3c937a3f18812e7575dce997b320b59b8dcf043308bd26ba7c0c70f6cf"}
+  ],
+  "swiftTests": {
+    "tests": 53,
+    "suites": 16,
+    "failures": 0
+  },
+  "staticNegativeTests": {
+    "tests": 19,
+    "failures": 0
+  },
+  "platformProbes": [
+    {"platform": "macOS", "minimumVersion": "15.0", "triple": "arm64-apple-macosx15.0", "result": "passed"},
+    {"platform": "iOS", "minimumVersion": "18.0", "triple": "arm64-apple-ios18.0", "result": "passed"},
+    {"platform": "tvOS", "minimumVersion": "18.0", "triple": "arm64-apple-tvos18.0", "result": "passed"},
+    {"platform": "visionOS", "minimumVersion": "2.0", "triple": "arm64-apple-xros2.0", "result": "passed"}
+  ],
+  "orientationGolden": {
+    "domain": "voxelia.cpu.reference-image.v1",
+    "sha256": "5953c18610292e52d5b8d326c7861f05a01450ea8de53a712d7c7a8dc4ae0fb0"
+  },
+  "sourceStateClean": true,
+  "eligibleForIndependentValidationQualification": true,
+  "acceptanceClaim": false
+}

@@ -4,9 +4,9 @@
   "repository": "Raster-Lab/VoxeliaCore",
   "phase": "PH-03",
   "releaseTrainId": "PH03-2026-08-27-cpu-truth-001",
-  "truthState": "implementation_under_local_qualification_not_accepted",
+  "truthState": "candidate_ready_for_validation_qualification_not_accepted",
   "implementationBranch": "codex/ph03-deterministic-cpu-truth",
-  "implementationCommit": null,
+  "implementationCommit": "91d1e7a02aa3bd22cfea1e2bc8918f788fc99ec1",
   "baseAcceptedState": {
     "commit": "1b111e55d88d53882e21567375be10f046a39559",
     "ph02ReleaseTrainId": "PH02-2026-08-27-imaging-volume-001",
@@ -28,6 +28,7 @@
     "visionOS": "2.0"
   },
   "localEvidenceDirectory": ".build/ph03",
-  "localQualificationComplete": false,
+  "localQualificationRecord": "Governance/PH03_LOCAL_QUALIFICATION.json",
+  "localQualificationComplete": true,
   "acceptanceClaim": false
 }
