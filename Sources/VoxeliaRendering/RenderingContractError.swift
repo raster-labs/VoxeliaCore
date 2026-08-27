@@ -50,4 +50,8 @@ public enum RenderingContractError: Error, Equatable, Sendable {
     case insufficientPresentedObservations(required: Int, observed: Int)
     case mixedPresentationObservationRun
     case presentationOutputIntentMismatch
+    case invalidPerformanceChronology
+    case insufficientPerformanceSamples(required: Int, observed: Int)
+    case mixedPerformanceRun
+    case missingPresentedPerformanceSample
 }

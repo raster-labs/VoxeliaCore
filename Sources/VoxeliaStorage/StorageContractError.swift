@@ -12,4 +12,13 @@ public enum StorageContractError: Error, Equatable, Sendable {
     case invalidBudget(maximum: Int)
     case budgetExceeded(requested: Int, maximum: Int)
     case indexOutOfBounds(index: Int, upperBound: Int)
+    case invalidResourceBudget
+    case invalidResourceFootprint
+    case resourceFootprintOverflow
+    case resourceBudgetExceeded(requested: UInt64, available: UInt64)
+    case resourceReservationAlreadyActive
+    case resourceLedgerIdentityMismatch
+    case resourcePermitMismatch
+    case resourceReservationNotActive
+    case resourceAccountingOverflow
 }
