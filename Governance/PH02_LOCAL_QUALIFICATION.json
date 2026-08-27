@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_local_qualification",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-02",
+  "releaseTrainId": "PH02-2026-08-27-imaging-volume-001",
+  "implementationCommit": "237044dc4bc9d7b325dc1dd218cd8b6f536bb8d6",
+  "implementationTree": "49edcc686507f83768c8d9a0ab5e641a4c802a84",
+  "executedAtUtc": "2026-08-27T00:03:29.740967Z",
+  "toolchain": {
+    "developerDirectory": "/Applications/Xcode-26.2.app/Contents/Developer",
+    "xcode": "26.2 (17C52)",
+    "swift": "Apple Swift 6.2.3 (swiftlang-6.2.3.3.21 clang-1700.6.3.2)",
+    "hostArchitecture": "arm64"
+  },
+  "gates": [
+    {"name": "lint", "result": "passed", "recordSha256": "ff1d12a034d606ccd3e49c8542e90f83134e33fd3c231ffb5b7b51e998502787"},
+    {"name": "conformance", "result": "passed", "recordSha256": "62a06296b5b5ece82b597d0e5bd5d03b50f9b5def40ba680b32bff9da61a1875"},
+    {"name": "build", "result": "passed", "recordSha256": "38da3b825b41397b9f2cee5ff6de8cb9976dbf589cad63152c4359266fb85444"},
+    {"name": "test", "result": "passed", "recordSha256": "3818618bd5011b786563c61e0ed393f1b2c11aa5569a9c483ef66e94b3e9d565"},
+    {"name": "platform-probes", "result": "passed", "recordSha256": "ca94c3d6fbb1ebbce42476b6f433cbdd27a8d6997d74ad0e583934d918c452ec"},
+    {"name": "verify", "result": "passed", "recordSha256": "f70e2f57f82ad9f933d9ff237a3a5ec7aa5f4e474cd6e279cacd399b3e8a1e79"}
+  ],
+  "swiftTests": {
+    "tests": 33,
+    "suites": 11,
+    "failures": 0
+  },
+  "platformProbes": [
+    {"platform": "macOS", "minimumVersion": "15.0", "triple": "arm64-apple-macosx15.0", "result": "passed"},
+    {"platform": "iOS", "minimumVersion": "18.0", "triple": "arm64-apple-ios18.0", "result": "passed"},
+    {"platform": "tvOS", "minimumVersion": "18.0", "triple": "arm64-apple-tvos18.0", "result": "passed"},
+    {"platform": "visionOS", "minimumVersion": "2.0", "triple": "arm64-apple-xros2.0", "result": "passed"}
+  ],
+  "sourceStateClean": true,
+  "eligibleForIndependentValidationQualification": true,
+  "acceptanceClaim": false
+}

@@ -4,8 +4,9 @@
   "repository": "Raster-Lab/VoxeliaCore",
   "phase": "PH-02",
   "releaseTrainId": "PH02-2026-08-27-imaging-volume-001",
-  "truthState": "implementation_in_progress_not_accepted",
+  "truthState": "candidate_ready_for_validation_qualification_not_accepted",
   "implementationBranch": "codex/ph02-imaging-volume-contract",
+  "implementationCommit": "237044dc4bc9d7b325dc1dd218cd8b6f536bb8d6",
   "baseAcceptedState": {
     "commit": "54a8d6885d01383d84bb282c149753fe27e135a9",
     "ph01ReleaseTrainId": "PH01-2026-08-27-core-values-001",
@@ -44,5 +45,6 @@
   },
   "localEvidenceDirectory": ".build/ph02",
   "localQualificationRecord": "Governance/PH02_LOCAL_QUALIFICATION.json",
+  "localQualificationComplete": true,
   "acceptanceClaim": false
 }

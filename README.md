@@ -6,7 +6,8 @@ four-repository programme.
 ## Status
 
 PH-00 release `v0.1.0` and the unversioned PH-01 value/error foundation are
-accepted. The `codex/ph02-imaging-volume-contract` branch develops immutable
+accepted. The `codex/ph02-imaging-volume-contract` branch contains the locally
+qualified PH-02 candidate: immutable
 bounded storage and renderer-neutral native scalar volumes with exact integer
 representation, component metadata, calibration, polarity, voxel-centre
 geometry and content/source identity. Sampling, rendering, execution, Medical

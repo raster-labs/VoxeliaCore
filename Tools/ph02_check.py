@@ -76,6 +76,9 @@ EXPECTED_ENTRY_GATE = {
     "acceptedRecordSha256": "27b5863b67cf44acdff038e74b381365e2a4223a9ab02868302e93dc54d570ce",
     "sealedManifestSha256": "68af052dbd87e2bc22a87fe340c354a453e78e54ccf445429e7fca139b6b1e72",
 }
+EXPECTED_IMPLEMENTATION_COMMIT = "237044dc4bc9d7b325dc1dd218cd8b6f536bb8d6"
+EXPECTED_IMPLEMENTATION_TREE = "49edcc686507f83768c8d9a0ab5e641a4c802a84"
+EXPECTED_LOCAL_GATES = {"lint", "conformance", "build", "test", "platform-probes", "verify"}
 EXPECTED_REUSE = {
     "REUSE-CORE-PH02-001": {
         "sourceCommit": "cbb8eaf2b866f75288c89c795dc871a17fa6b94e",
@@ -317,6 +320,20 @@ def registry_errors(root: Path) -> list[str]:
     base = governance.get("baseAcceptedState", {})
     if base.get("commit") != "54a8d6885d01383d84bb282c149753fe27e135a9" or base.get("status") != "verified":
         errors.append("PH-02 accepted base state differs")
+    if governance.get("implementationCommit") != EXPECTED_IMPLEMENTATION_COMMIT:
+        errors.append("PH-02 governance implementation commit differs")
+    qualification = load_json("Governance/PH02_LOCAL_QUALIFICATION.json")
+    if qualification.get("implementationCommit") != EXPECTED_IMPLEMENTATION_COMMIT:
+        errors.append("PH-02 local qualification implementation commit differs")
+    if qualification.get("implementationTree") != EXPECTED_IMPLEMENTATION_TREE:
+        errors.append("PH-02 local qualification implementation tree differs")
+    gate_rows = qualification.get("gates", [])
+    if {str(row.get("name")) for row in gate_rows} != EXPECTED_LOCAL_GATES:
+        errors.append("PH-02 local qualification gate set differs")
+    if any(row.get("result") != "passed" for row in gate_rows):
+        errors.append("PH-02 local qualification contains a failed gate")
+    if qualification.get("sourceStateClean") is not True or qualification.get("acceptanceClaim") is not False:
+        errors.append("PH-02 local qualification truth claim differs")
     allowlist = load_json("Governance/DEPENDENCY_ALLOWLIST.json")
     if allowlist.get("phase") != "PH-02" or allowlist.get("externalPackages") != []:
         errors.append("PH-02 dependency allowlist phase or external package list differs")
