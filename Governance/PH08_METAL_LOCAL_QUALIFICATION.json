@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "local_phase_qualification",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-08-METAL",
+  "releaseTrainId": "PH08-2026-08-27-resource-performance-001",
+  "implementationCommit": "fdb50e713987d5cec3d465cf0dd3b31278cd9295",
+  "implementationTree": "eeaa1359d5898b9c940c97964e1a6e2294f19e19",
+  "toolchain": {
+    "xcode": "26.2",
+    "swift": "6.2.3",
+    "metalCompiler": "Apple metal 32023.864 (Metal Toolchain 17C7003j)"
+  },
+  "testSummary": {"swiftTests": 115, "swiftSuites": 24, "staticNegativeTests": 49},
+  "platforms": [
+    {"name": "macOS", "minimum": "15.0", "architecture": "arm64", "artifactTarget": "air64-apple-macos15.0", "result": "passed"},
+    {"name": "iOS", "minimum": "18.0", "architecture": "arm64", "artifactTarget": "air64-apple-ios18.0", "result": "passed"},
+    {"name": "tvOS", "minimum": "18.0", "architecture": "arm64", "artifactTarget": "air64-apple-tvos18.0", "result": "passed"},
+    {"name": "visionOS", "minimum": "2.0", "architecture": "arm64", "artifactTarget": "air64-apple-xros2.0", "result": "passed"}
+  ],
+  "gates": [
+    {"name": "lint", "result": "passed", "resultSha256": "113436415a79ddec80e9e5e2885848b6af8d79bb92625ef1934a3de2d10c0247"},
+    {"name": "conformance", "result": "passed", "resultSha256": "4cba8fdf787da51df3069e4572ca0fcea8ebbf17a3dce52b8051c8cb8295ed43"},
+    {"name": "build", "result": "passed", "resultSha256": "63fdd9f15d9af4c51c7065e8543ed8a22f9e6d3f80e96b519cd257b889c4c83e"},
+    {"name": "test", "result": "passed", "resultSha256": "acff1436c3f2ddc3e0df11244ac929be2057ce9d756c08c40cd051b87680227b"},
+    {"name": "platform-probes", "result": "passed", "resultSha256": "ecfd3585189a5bdc2853d1cff0dae5e80118105883505d2f73e7b8e7838d4e05"},
+    {"name": "verify", "result": "passed", "resultSha256": "529cfd77d0912b7e4f6baf6b2c202faa12bdb9b8e545855b0421d10498e8c574"}
+  ],
+  "sourceStateCleanAtQualification": true,
+  "actualDeviceCorrectness": "executed_passed",
+  "actualDeviceResourceSoak": "executed_passed_100_iterations",
+  "actualDevicePerformanceVerdict": "not_evaluated_validation_owned",
+  "acceptanceClaim": false
+}

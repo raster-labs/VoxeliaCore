@@ -4,10 +4,10 @@
   "repository": "Raster-Lab/VoxeliaCore",
   "phase": "PH-08-METAL",
   "releaseTrainId": "PH08-2026-08-27-resource-performance-001",
-  "truthState": "implementation_under_local_qualification_not_accepted",
+  "truthState": "locally_qualified_candidate_ready_for_independent_validation_not_accepted",
   "implementationBranch": "codex/ph08-metal-device-qualification",
-  "implementationCommit": null,
-  "implementationTree": null,
+  "implementationCommit": "fdb50e713987d5cec3d465cf0dd3b31278cd9295",
+  "implementationTree": "eeaa1359d5898b9c940c97964e1a6e2294f19e19",
   "baseCandidate": "a2206f6f28237326c4ccfd491f87f1178e220307",
   "activeTarget": "VoxeliaMetal",
   "supportedOutput": "offscreen linear premultiplied RGBA64 readback",
@@ -15,5 +15,6 @@
   "runtimeShaderCompilationPermitted": false,
   "corePublishesPerformanceVerdict": false,
   "actualDeviceQualificationOwner": "Raster-Lab/VoxeliaValidation",
+  "localQualificationRecord": "Governance/PH08_METAL_LOCAL_QUALIFICATION.json",
   "acceptanceClaim": false
 }

@@ -13,6 +13,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_SHA256 = "8c1fca0742aa6b233c2e2f81ae78839f8476121ba30ebf0b9d6d8922d94ea7b4"
+IMPLEMENTATION_COMMIT = "fdb50e713987d5cec3d465cf0dd3b31278cd9295"
+IMPLEMENTATION_TREE = "eeaa1359d5898b9c940c97964e1a6e2294f19e19"
 ARTIFACTS = {
     "macos": ("air64-apple-macos15.0", "388be3d92200962e7c6cad95a18e44a208845cdf647faf4ac915878f4c06b08c"),
     "ios": ("air64-apple-ios18.0", "90123f2a4be6af128a1b1c5adf72ecc8ece22ed08ab71f4b5a514c61dde2c4e8"),
@@ -136,12 +138,30 @@ def conformance_errors(root: Path = ROOT) -> list[str]:
     if {str(row.get("requirement")) for row in tests} != EXPECTED_REQUIREMENTS:
         errors.append("PH-08 Metal traceability coverage differs")
     governance = load_json("Governance/PH08_METAL_GOVERNANCE.json")
+    if governance.get("implementationCommit") != IMPLEMENTATION_COMMIT:
+        errors.append("PH-08 Metal governance implementation commit differs")
+    if governance.get("implementationTree") != IMPLEMENTATION_TREE:
+        errors.append("PH-08 Metal governance implementation tree differs")
     if governance.get("acceptanceClaim") is not False:
         errors.append("PH-08 Metal governance makes an acceptance claim")
     if governance.get("runtimeShaderCompilationPermitted") is not False:
         errors.append("PH-08 Metal governance permits runtime shader compilation")
     if governance.get("corePublishesPerformanceVerdict") is not False:
         errors.append("PH-08 Metal governance permits a Core performance verdict")
+    qualification = load_json("Governance/PH08_METAL_LOCAL_QUALIFICATION.json")
+    if qualification.get("implementationCommit") != IMPLEMENTATION_COMMIT:
+        errors.append("PH-08 Metal qualification implementation commit differs")
+    if qualification.get("implementationTree") != IMPLEMENTATION_TREE:
+        errors.append("PH-08 Metal qualification implementation tree differs")
+    if qualification.get("acceptanceClaim") is not False:
+        errors.append("PH-08 Metal qualification makes an acceptance claim")
+    gates = qualification.get("gates", [])
+    if {str(row.get("name")) for row in gates} != {
+        "lint", "conformance", "build", "test", "platform-probes", "verify",
+    } or any(row.get("result") != "passed" for row in gates):
+        errors.append("PH-08 Metal local qualification gate set differs")
+    if qualification.get("actualDevicePerformanceVerdict") != "not_evaluated_validation_owned":
+        errors.append("PH-08 Metal local qualification publishes a performance verdict")
     reuse = {str(row.get("id")): row for row in load_json("Governance/REUSE_LEDGER.json").get("entries", [])}
     reuse_row = reuse.get("REUSE-CORE-PH08-METAL-001")
     if reuse_row is None or reuse_row.get("sourceCopied") is not False:
