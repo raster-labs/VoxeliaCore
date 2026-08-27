@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "api_disposition_and_ownership_register",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-02",
+  "phase": "PH-03",
   "publicDeclarationsImplemented": true,
   "moduleIdentities": [
     {"id": "API-CORE-MODULE-SPATIAL", "owner": "VoxeliaSpatial", "disposition": "preserve"},
@@ -75,6 +75,44 @@
         "ByteStorageBudget",
         "ImmutableByteStorage",
         "StorageRefusalRegistry"
+      ]
+    },
+    {
+      "id": "API-CORE-CANDIDATE-FINITE-RAYS",
+      "owner": "VoxeliaGeometry",
+      "source": "analytic geometry and controlled renderer review",
+      "disposition": "fresh_contract_after_review",
+      "implemented": true,
+      "implementationPhase": "PH-03",
+      "publicTypes": [
+        "GeometryAxis",
+        "GeometryContractError",
+        "GeometryRefusalRegistry",
+        "FiniteRaySegment3D",
+        "ParallelRayBundle",
+        "AxisAlignedBounds3D"
+      ]
+    },
+    {
+      "id": "API-CORE-CANDIDATE-CPU-TRUTH",
+      "owner": "VoxeliaCPU",
+      "source": "analytic laws with controlled OneRender and OneRenderV2 knowledge",
+      "disposition": "fresh_contract_after_review",
+      "implemented": true,
+      "implementationPhase": "PH-03",
+      "publicTypes": [
+        "CPUContractError",
+        "CPURefusalRegistry",
+        "ContinuousVoxelIndex3D",
+        "TrilinearVolumeSampler",
+        "ReferenceRGBA",
+        "ReferenceTransferControlPoint",
+        "ReferenceTransferFunction",
+        "ReferencePremultipliedRGBA",
+        "ReferenceDisplayEncoding",
+        "ReferenceImage",
+        "ReferenceMarchPlan",
+        "ReferenceVolumeRenderer"
       ]
     },
     {

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "stable_refusal_registry",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-03",
+  "namespace": "VOX",
+  "legacyCodeReused": false,
+  "reflectionUsed": false,
+  "retiredCodes": [],
+  "entries": [
+    {"type": "GeometryContractError", "case": "nonPositiveRayLength", "code": "VOX-GEO-001", "severity": "safety"},
+    {"type": "GeometryContractError", "case": "distanceOutsideRay", "code": "VOX-GEO-002", "severity": "operational"},
+    {"type": "GeometryContractError", "case": "invertedBounds", "code": "VOX-GEO-003", "severity": "safety"},
+    {"type": "GeometryContractError", "case": "emptyParallelRayBundle", "code": "VOX-GEO-004", "severity": "operational"},
+    {"type": "GeometryContractError", "case": "rayDirectionMismatch", "code": "VOX-GEO-005", "severity": "safety"},
+    {"type": "CPUContractError", "case": "nonFiniteVoxelCoordinate", "code": "VOX-CPU-001", "severity": "safety"},
+    {"type": "CPUContractError", "case": "componentOutOfBounds", "code": "VOX-CPU-002", "severity": "operational"},
+    {"type": "CPUContractError", "case": "componentInterpretationUnsupported", "code": "VOX-CPU-003", "severity": "safety"},
+    {"type": "CPUContractError", "case": "worldToIndexUnavailable", "code": "VOX-CPU-004", "severity": "safety"},
+    {"type": "CPUContractError", "case": "tooFewTransferControlPoints", "code": "VOX-CPU-005", "severity": "safety"},
+    {"type": "CPUContractError", "case": "nonFiniteTransferControlPoint", "code": "VOX-CPU-006", "severity": "safety"},
+    {"type": "CPUContractError", "case": "transferChannelOutOfRange", "code": "VOX-CPU-007", "severity": "safety"},
+    {"type": "CPUContractError", "case": "transferScalarsNotStrictlyIncreasing", "code": "VOX-CPU-008", "severity": "safety"},
+    {"type": "CPUContractError", "case": "nonFiniteClassificationScalar", "code": "VOX-CPU-009", "severity": "safety"},
+    {"type": "CPUContractError", "case": "nonPositiveMarchStep", "code": "VOX-CPU-010", "severity": "safety"},
+    {"type": "CPUContractError", "case": "invalidMaximumSampleCount", "code": "VOX-CPU-011", "severity": "operational"},
+    {"type": "CPUContractError", "case": "sampleBudgetExceeded", "code": "VOX-CPU-012", "severity": "operational"},
+    {"type": "CPUContractError", "case": "invalidImageDimensions", "code": "VOX-CPU-013", "severity": "operational"},
+    {"type": "CPUContractError", "case": "rayCountMismatch", "code": "VOX-CPU-014", "severity": "operational"},
+    {"type": "CPUContractError", "case": "pixelCountMismatch", "code": "VOX-CPU-015", "severity": "safety"}
+  ]
+}

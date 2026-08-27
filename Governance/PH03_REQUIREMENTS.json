@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_requirement_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-03",
+  "releaseTrainId": "PH03-2026-08-27-cpu-truth-001",
+  "entryGate": {
+    "ph02ReleaseTrainId": "PH02-2026-08-27-imaging-volume-001",
+    "acceptedRecordSha256": "b4af85f21611d581d9c3e144c41580c4c4eda3b5831a4e17c25651b03a0d559b",
+    "sealedManifestSha256": "03142783f2e12454d84b8845cd267263a92c785cfe40fb67c81f76a0d5842afd",
+    "canonicalReplaySha256": "a34ef1669a361dd63d77e1a2d56aafd24969fc941adf869774f4cef4156c858e",
+    "coreCommit": "1b111e55d88d53882e21567375be10f046a39559",
+    "status": "verified"
+  },
+  "requirements": [
+    {
+      "id": "REQ-CORE-PH03-001",
+      "owner": "VoxeliaGeometry",
+      "statement": "Publish finite positive-length directed ray segments, exact bounded point evaluation, closed axis-aligned bounds and non-empty same-direction parallel ray bundles.",
+      "verification": ["PH03-T001", "PH03-T002", "PH03-T003"]
+    },
+    {
+      "id": "REQ-CORE-PH03-002",
+      "owner": "VoxeliaCPU",
+      "statement": "Publish fixed-order trilinear stored-value sampling over the physical half-voxel support with explicit outside results, edge-centre extension and singleton-axis support.",
+      "verification": ["PH03-T004", "PH03-T005", "PH03-T006"]
+    },
+    {
+      "id": "REQ-CORE-PH03-003",
+      "owner": "VoxeliaCPU",
+      "statement": "Map finite world points through the validated inverse voxel-centre transform and preserve calibrated scalar meaning without changing native storage.",
+      "verification": ["PH03-T007", "PH03-T008"]
+    },
+    {
+      "id": "REQ-CORE-PH03-004",
+      "owner": "VoxeliaCPU",
+      "statement": "Publish an oracle-specific immutable piecewise-linear transfer classifier with exact endpoints, strict scalar ordering, finite inputs and bounded linear RGBA channels.",
+      "verification": ["PH03-T009", "PH03-T010"]
+    },
+    {
+      "id": "REQ-CORE-PH03-005",
+      "owner": "VoxeliaCPU",
+      "statement": "Publish deterministic front-to-back premultiplied emission-absorption compositing with opacity correction for each actual sample length.",
+      "verification": ["PH03-T011", "PH03-T012"]
+    },
+    {
+      "id": "REQ-CORE-PH03-006",
+      "owner": "VoxeliaCPU",
+      "statement": "Count finite ray-march work before execution, include a final partial step exactly and refuse non-positive steps or an exceeded explicit sample budget.",
+      "verification": ["PH03-T013", "PH03-T014"]
+    },
+    {
+      "id": "REQ-CORE-PH03-007",
+      "owner": "VoxeliaCPU",
+      "statement": "Render analytic constant, ramp, sphere and slab witnesses without acceleration, early termination, skipping, Metal or an existing renderer oracle.",
+      "verification": ["PH03-T015", "PH03-T016", "PH03-T017"]
+    },
+    {
+      "id": "REQ-CORE-PH03-008",
+      "owner": "VoxeliaCPU",
+      "statement": "Publish validated row-major reference images, domain-separated deterministic image identities and exact IEC sRGB eight-bit display encoding after linear-light compositing.",
+      "verification": ["PH03-T018", "PH03-T019", "PH03-T020"]
+    },
+    {
+      "id": "REQ-CORE-PH03-009",
+      "owner": "VoxeliaGeometry,VoxeliaCPU",
+      "statement": "Allocate fresh stable exhaustive Geometry and CPU refusal identities without reflection or legacy code reuse.",
+      "verification": ["PH03-T021"]
+    },
+    {
+      "id": "REQ-CORE-PH03-010",
+      "owner": "VoxeliaCore",
+      "statement": "Keep PH-03 domain-neutral, dependency-closed and independent of Metal, Rendering policy, Medical, DICOM, VTK, Validation and existing renderers, with generated fixtures only.",
+      "verification": ["PH03-T022", "PH03-T023"]
+    },
+    {
+      "id": "REQ-CORE-PH03-011",
+      "owner": "VoxeliaCore",
+      "statement": "Compile and test PH-03 on ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2 with Xcode 26.2 and Swift 6.2.",
+      "verification": ["PH03-T024"]
+    }
+  ]
+}

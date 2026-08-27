@@ -5,13 +5,13 @@ four-repository programme.
 
 ## Status
 
-PH-00 release `v0.1.0` and the unversioned PH-01 value/error foundation are
-accepted. The `codex/ph02-imaging-volume-contract` branch contains the locally
-qualified PH-02 candidate: immutable
-bounded storage and renderer-neutral native scalar volumes with exact integer
-representation, component metadata, calibration, polarity, voxel-centre
-geometry and content/source identity. Sampling, rendering, execution, Medical
-and DICOM behaviour remain deferred to their ordered phases.
+PH-00 release `v0.1.0` and the unversioned PH-01 and PH-02 states are accepted.
+The `codex/ph03-deterministic-cpu-truth` branch contains the PH-03 candidate:
+finite parallel ray segments plus a deterministic CPU oracle for trilinear
+sampling, exact transfer classification, opacity-corrected front-to-back
+compositing, reference images and sRGB display encoding. Scene, camera,
+execution, Metal, Medical and DICOM behaviour remain deferred to their ordered
+phases.
 
 ## Scope
 
@@ -30,9 +30,10 @@ The legacy umbrella product named `Voxelia` is not part of the PH-00 topology.
 Legacy Voxelia and this new package must not coexist in one SwiftPM consumer
 graph because their module names overlap.
 
-The eight targets outside `VoxeliaSpatial`, `VoxeliaCore`, `VoxeliaStorage` and
-`VoxeliaImaging` remain bounded scaffolds in PH-02. `VoxeliaCompression`
-remains boundary-only and `VoxeliaPhotorealistic` remains deferred.
+The six targets outside `VoxeliaSpatial`, `VoxeliaCore`, `VoxeliaStorage`,
+`VoxeliaImaging`, `VoxeliaGeometry` and `VoxeliaCPU` remain bounded scaffolds
+in PH-03. `VoxeliaCompression` remains boundary-only and
+`VoxeliaPhotorealistic` remains deferred.
 
 ## Local verification
 
@@ -44,7 +45,7 @@ On an Apple Silicon Mac with the required Apple toolchain:
 
 Individual `build`, `test`, `lint` and `conformance` targets are available in
 the `Makefile`. Machine-readable local results are written beneath
-`.build/ph02` and are not acceptance evidence by themselves.
+`.build/ph03` and are not acceptance evidence by themselves.
 
 ## Controlled input
 

@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "reuse_and_admissibility_ledger",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-02",
+  "phase": "PH-03",
   "sourceCopied": false,
   "entries": [
     {
@@ -182,6 +182,81 @@
       "sourceCopied": false,
       "disposition": "concepts_reimplemented_after_item_level_review",
       "testsRequired": "PH02-T003 through PH02-T020 as applicable",
+      "evidenceState": "implemented_with_fresh_contract"
+    },
+    {
+      "id": "REUSE-CORE-PH03-001",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "cbb8eaf2b866f75288c89c795dc871a17fa6b94e",
+      "sourcePaths": [
+        "Packages/OneRender/Sources/OneRender/CPUReferenceRenderPass.swift",
+        "Packages/OneRender/Sources/OneRender/VolumeSampler.swift",
+        "Packages/OneRender/Sources/OneRender/RaycastDisplayEncoding.swift",
+        "Packages/OneRender/Sources/OneRender/TransferFunction.swift",
+        "Packages/OneRender/Tests/OneRenderTests/CPUReferenceRenderPassTests.swift",
+        "Packages/OneRender/Tests/OneRenderTests/RaycastVolumeInterpolationTests.swift"
+      ],
+      "sourceBlobSha256": [
+        "a8d31429538b860b63736579071dc2d90b9cbc52f24f8fe587f9927b9e8c85cb",
+        "ea50ab127317f20b980f7b719656014bbb11cb7674282dbc84f9d8c98a9872ea",
+        "5955a7787bc6b72872baa78e5c8e49527a9238588dbf9cf73e5af9bdf551db2c",
+        "690a1ac02080893474a4358a036ed59e1c685be5714576e7699bd8f4200d313e",
+        "bb2b6218b21194405b45bb5624ec6250514433fb273587b365ead8217620058d",
+        "7260c317be8c1e4af656d66cc3fca2ddac1fb782a391bdb47c2fc3ad54760844"
+      ],
+      "admittedConcepts": [
+        "fixed-order trilinear interpolation",
+        "piecewise-linear endpoint-clamped classification",
+        "linear-light compositing before the display boundary",
+        "repeat-run deterministic witnesses"
+      ],
+      "requiredCorrections": [
+        "replace patient and clinical semantics with generic world and scalar contracts",
+        "extend reconstruction to the full physical half-voxel support instead of a centre-only box",
+        "refuse non-finite classification rather than silently selecting an endpoint",
+        "separate oracle-specific PH-03 values from the PH-04 scene contract",
+        "allocate fresh VOX refusal identities"
+      ],
+      "sourceCopied": false,
+      "disposition": "concepts_reimplemented_after_item_level_review",
+      "testsRequired": "PH03-T001 through PH03-T024 as applicable",
+      "evidenceState": "implemented_with_fresh_contract"
+    },
+    {
+      "id": "REUSE-CORE-PH03-002",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "bfeaf35e8d0a042753f38b5445f1b4f469530946",
+      "sourcePaths": [
+        "Packages/OneRenderV2/Sources/OneRenderV2/Reference/ReferenceVolumeRenderer.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Reference/RenderDisplayEncoding.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Reference/RenderedImage.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Scene/RenderTransferFunction.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/TransferFunctionSafetyTests.swift"
+      ],
+      "sourceBlobSha256": [
+        "21f3f8b5f3e9089505567f3c01eacad247e3efa3c2aee1c3c19d36bb609ddbb8",
+        "90a66232df80bdc4e9e6ae73f96caa1070cffe1d994d07ca5988b08ee5d494e3",
+        "86bf11137b8691dce4e3a95eb6ec9931518317a88a58f5534ad0dc86bcc3cbf8",
+        "4729fbbadab673fa32aa0a78105a184e77c3e4e0668304e43d9f15b32b5c2c97",
+        "e27a0c79ec704ff4e72960e8cbc637f8da1a739415655b608316439d30d5aebc"
+      ],
+      "admittedConcepts": [
+        "Double-precision CPU truth without acceleration",
+        "distance-corrected opacity",
+        "front-to-back premultiplied accumulation",
+        "canonical row-major image identity",
+        "fail-closed transfer construction"
+      ],
+      "requiredCorrections": [
+        "remove simd, Metal, lighting, selection, mask and medical-preset coupling from PH-03",
+        "bound work per finite ray rather than accept a camera depth unchecked",
+        "include the final partial step at its exact physical length",
+        "validate image dimensions and pixel count instead of preconditioning",
+        "use Core's domain-separated digest authority and fresh public contracts"
+      ],
+      "sourceCopied": false,
+      "disposition": "concepts_reimplemented_after_item_level_review",
+      "testsRequired": "PH03-T001 through PH03-T024 as applicable",
       "evidenceState": "implemented_with_fresh_contract"
     }
   ]

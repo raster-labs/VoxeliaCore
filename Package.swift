@@ -84,6 +84,8 @@ let package = Package(
                 "VoxeliaImaging",
                 "VoxeliaGeometry",
                 "VoxeliaExecution",
+                "VoxeliaCore",
+                "VoxeliaSpatial",
             ],
             swiftSettings: [.strictMemorySafety()]
         ),

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_traceability_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-03",
+  "releaseTrainId": "PH03-2026-08-27-cpu-truth-001",
+  "tests": [
+    {"id": "PH03-T001", "requirement": "REQ-CORE-PH03-001", "test": "PH03GeometryTests.finiteRayEndpoints"},
+    {"id": "PH03-T002", "requirement": "REQ-CORE-PH03-001", "test": "PH03GeometryTests.parallelBundleRefusals"},
+    {"id": "PH03-T003", "requirement": "REQ-CORE-PH03-001", "test": "PH03GeometryTests.closedBounds"},
+    {"id": "PH03-T004", "requirement": "REQ-CORE-PH03-002", "test": "PH03SamplingTests.halfVoxelRamp"},
+    {"id": "PH03-T005", "requirement": "REQ-CORE-PH03-002", "test": "PH03SamplingTests.physicalBoundaryPolicy"},
+    {"id": "PH03-T006", "requirement": "REQ-CORE-PH03-002", "test": "PH03SamplingTests singleton-axis assertions"},
+    {"id": "PH03-T007", "requirement": "REQ-CORE-PH03-003", "test": "PH03SamplingTests.worldToIndex"},
+    {"id": "PH03-T008", "requirement": "REQ-CORE-PH03-003", "test": "PH03SamplingTests.samplingRefusals"},
+    {"id": "PH03-T009", "requirement": "REQ-CORE-PH03-004", "test": "PH03TransferAndCompositingTests.exactClassification"},
+    {"id": "PH03-T010", "requirement": "REQ-CORE-PH03-004", "test": "PH03TransferAndCompositingTests.transferRefusals"},
+    {"id": "PH03-T011", "requirement": "REQ-CORE-PH03-005", "test": "PH03TransferAndCompositingTests.constantSlabAnalytic"},
+    {"id": "PH03-T012", "requirement": "REQ-CORE-PH03-005", "test": "PH03ReferenceRendererTests.constantSlab"},
+    {"id": "PH03-T013", "requirement": "REQ-CORE-PH03-006", "test": "PH03ReferenceRendererTests.boundedWorkRefusals"},
+    {"id": "PH03-T014", "requirement": "REQ-CORE-PH03-006", "test": "ReferenceMarchPlan final partial-step contract"},
+    {"id": "PH03-T015", "requirement": "REQ-CORE-PH03-007", "test": "PH03ReferenceRendererTests.constantSlab and rampRay"},
+    {"id": "PH03-T016", "requirement": "REQ-CORE-PH03-007", "test": "PH03ReferenceRendererTests.sphereFixture"},
+    {"id": "PH03-T017", "requirement": "REQ-CORE-PH03-007", "test": "PH-03 source and dependency conformance"},
+    {"id": "PH03-T018", "requirement": "REQ-CORE-PH03-008", "test": "PH03ReferenceRendererTests.orientationWitnessGolden"},
+    {"id": "PH03-T019", "requirement": "REQ-CORE-PH03-008", "test": "PH03TransferAndCompositingTests.displayEncoding"},
+    {"id": "PH03-T020", "requirement": "REQ-CORE-PH03-008", "test": "ReferenceImage transactional count and deterministic identity checks"},
+    {"id": "PH03-T021", "requirement": "REQ-CORE-PH03-009", "test": "PH03RefusalRegistryTests.geometryRegistry and cpuRegistry"},
+    {"id": "PH03-T022", "requirement": "REQ-CORE-PH03-010", "test": "PH-03 dependency, API and prohibited-term conformance"},
+    {"id": "PH03-T023", "requirement": "REQ-CORE-PH03-010", "test": "PH-03 privacy and generated-fixture scan"},
+    {"id": "PH03-T024", "requirement": "REQ-CORE-PH03-011", "test": "four-platform ARM64 compile probe matrix"}
+  ]
+}

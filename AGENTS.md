@@ -1,4 +1,4 @@
-# VoxeliaCore PH-02 agent instructions
+# VoxeliaCore PH-03 agent instructions
 
 ## Authority and phase
 
@@ -8,17 +8,20 @@
   attestation SHA-256
   `e3b1aa78da8ef3b9f116eaab0b8bb6f6dce85914c479701320aef990578323ed`.
 - PH-01 accepted state is bound by `Docs/CONTROLLED_INPUT.json`.
-- Work on `codex/...` branches. Do not tag or release PH-02; it is an
+- PH-02 accepted state is bound by `Docs/CONTROLLED_INPUT.json`.
+- Work on `codex/...` branches. Do not tag or release PH-03; it is an
   unversioned programme phase.
 
-## PH-02 boundary
+## PH-03 boundary
 
-- Public implementation is limited to the accepted PH-01 contracts plus
-  immutable bytes in `VoxeliaStorage` and native scalar volume contracts in
-  `VoxeliaImaging`.
-- Keep the other eight production targets at their prior bounded scaffold state.
-- Do not implement sampling, rendering, execution, Metal, interaction,
-  compression or photorealistic behaviour in PH-02.
+- Public implementation is limited to the accepted PH-02 contracts plus
+  finite directed ray segments in `VoxeliaGeometry` and deterministic analytic
+  sampling, classification, compositing, image and display truth in
+  `VoxeliaCPU`.
+- Keep Execution, Compression, Rendering, Interaction, Metal and
+  Photorealistic at their prior bounded scaffold state.
+- Do not publish the PH-04 scene, camera, backend, session, presentation,
+  scheduling, Metal, interaction or medical contracts in PH-03.
 - Preserve the twelve products, closed target graph, Swift 6 strict settings,
   four Apple platform declarations and zero external package dependencies.
 
@@ -29,7 +32,7 @@
 - Never add OneRender, OneRenderV2, VTK, legacy Voxelia or Validation as a
   source, manifest or runtime dependency.
 - Reuse requires an item-level ledger row. Concepts may be reimplemented; do
-  not copy source or legacy error codes automatically. PH-02 item-level
+  not copy source or legacy error codes automatically. PH-03 item-level
   reviews are recorded in `Governance/REUSE_LEDGER.json`.
 - Patient-derived material, including masked or de-identified material, is
   prohibited. Tests use independently generated scalar values only.
@@ -39,4 +42,4 @@
 ## Verification
 
 Run the narrowest gate while editing and `./Scripts/verify.sh` before proposing
-the PH-02 candidate. Evidence is written only beneath ignored `.build/ph02`.
+the PH-03 candidate. Evidence is written only beneath ignored `.build/ph03`.

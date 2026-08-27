@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Write one machine-readable local PH-02 gate result."""
+"""Write one machine-readable local PH-03 gate result."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def main() -> int:
         "schemaVersion": "1.0.0",
         "recordType": "local_gate_result",
         "repository": "Raster-Lab/VoxeliaCore",
-        "phase": "PH-02",
+        "phase": "PH-03",
         "gate": arguments.gate,
         "command": arguments.command,
         "executedAtUtc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
