@@ -2,9 +2,9 @@
   "schemaVersion": "1.0.0",
   "recordType": "renderer_knowledge_disposition",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-07",
+  "phase": "PH-08",
   "implementationAuthorised": true,
-  "authorisedScope": "PH-07 single-surface presentation authority, latest-wins generation revalidation, bounded actual presented-instant evidence and descriptive cadence without verdicts only",
+  "authorisedScope": "PH-08 exact renderer-neutral resource accounting, bounded reservation authority, allocation and teardown evidence, and descriptive duration distributions without qualification verdicts or device claims only",
   "controlledSources": [
     {
       "name": "Legacy Voxelia",

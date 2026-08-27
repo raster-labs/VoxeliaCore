@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_requirement_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-08",
+  "releaseTrainId": "PH08-2026-08-27-resource-performance-001",
+  "entryGate": {
+    "ph07ReleaseTrainId": "PH07-2026-08-27-presentation-observation-001",
+    "acceptedRecordSha256": "b922067ebaf81c1d1b5893f983cc0a893bc310d5be3f5461f9d50a996c2f1b27",
+    "sealedManifestSha256": "6ea30ec47e934cb4c97da5818bbda3dcf5b21a9ef2286fcf99af72b814c15127",
+    "canonicalReplaySha256": "a4e9ee508cf9327bdf318dabfc95329a6925142c33767dfec31c9be58b366018",
+    "coreCommit": "e79de84537d48a51f14d66aaaecdc42efee47aba",
+    "status": "verified"
+  },
+  "requirements": [
+    {"id": "REQ-CORE-PH08-001", "owner": "VoxeliaStorage", "statement": "Publish caller-supplied positive resident budgets and allocation granularity with exact overflow-safe page-rounded footprints.", "verification": ["PH08-T001", "PH08-T002"]},
+    {"id": "REQ-CORE-PH08-002", "owner": "VoxeliaStorage", "statement": "Admit reservations only within the exact resident budget and refuse overlapping reservation identities without fallback or downsampling.", "verification": ["PH08-T003", "PH08-T004"]},
+    {"id": "REQ-CORE-PH08-003", "owner": "VoxeliaStorage", "statement": "Bind teardown to ledger, reservation, monotonic sequence and footprint so foreign and stale permits cannot release active resources.", "verification": ["PH08-T005", "PH08-T006"]},
+    {"id": "REQ-CORE-PH08-004", "owner": "VoxeliaStorage", "statement": "Expose exact current, high-water, cumulative and lifetime accounting while retaining only active reservations.", "verification": ["PH08-T007"]},
+    {"id": "REQ-CORE-PH08-005", "owner": "VoxeliaRendering", "statement": "Derive exact execution and first-visible durations only from chronologically valid submitted, completed and presented instants.", "verification": ["PH08-T008", "PH08-T009"]},
+    {"id": "REQ-CORE-PH08-006", "owner": "VoxeliaRendering", "statement": "Derive deterministic nearest-rank P50, P95 and P99 duration distributions for one session with ordered generations and complete presentation evidence.", "verification": ["PH08-T010", "PH08-T011"]},
+    {"id": "REQ-CORE-PH08-007", "owner": "VoxeliaCore", "statement": "Expose no pass/fail threshold, debug authority, device provenance claim, backend allocation, GPU counter or CPU/GPU verdict.", "verification": ["PH08-T012", "PH08-T013"]},
+    {"id": "REQ-CORE-PH08-008", "owner": "VoxeliaCore", "statement": "Remain free of Metal, QuartzCore, UI, Medical, DICOM, legacy dependencies and patient-derived material while recording item-level controlled reuse.", "verification": ["PH08-T014", "PH08-T015"]},
+    {"id": "REQ-CORE-PH08-009", "owner": "VoxeliaCore", "statement": "Compile and test PH-08 on ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2 with Xcode 26.2 and Swift 6.2.", "verification": ["PH08-T016"]}
+  ]
+}

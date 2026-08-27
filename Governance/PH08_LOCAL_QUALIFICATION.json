@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "local_phase_qualification",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-08",
+  "releaseTrainId": "PH08-2026-08-27-resource-performance-001",
+  "implementationCommit": "c5d855e9b7949a92b3a797ee968dc3616b22fecd",
+  "implementationTree": "9c0ba1aedacddad2c68a99700b2afcb5e1bdc862",
+  "toolchain": {"xcode": "26.2", "swift": "6.2.3"},
+  "qualificationSourceCommit": null,
+  "testSummary": {"swiftTests": 110, "swiftSuites": 23, "staticNegativeTests": null},
+  "platforms": [
+    {"name": "macOS", "minimum": "15.0", "architecture": "arm64", "result": "pending"},
+    {"name": "iOS", "minimum": "18.0", "architecture": "arm64", "result": "pending"},
+    {"name": "tvOS", "minimum": "18.0", "architecture": "arm64", "result": "pending"},
+    {"name": "visionOS", "minimum": "2.0", "architecture": "arm64", "result": "pending"}
+  ],
+  "gates": [
+    {"name": "lint", "result": "pending", "resultSha256": null},
+    {"name": "conformance", "result": "pending", "resultSha256": null},
+    {"name": "build", "result": "pending", "resultSha256": null},
+    {"name": "test", "result": "pending", "resultSha256": null},
+    {"name": "platform-probes", "result": "pending", "resultSha256": null},
+    {"name": "verify", "result": "pending", "resultSha256": null}
+  ],
+  "sourceStateClean": false,
+  "truthState": "implementation_complete_qualification_pending",
+  "acceptanceClaim": false
+}

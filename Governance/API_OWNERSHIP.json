@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "api_disposition_and_ownership_register",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-07",
+  "phase": "PH-08",
   "publicDeclarationsImplemented": true,
   "moduleIdentities": [
     {"id": "API-CORE-MODULE-SPATIAL", "owner": "VoxeliaSpatial", "disposition": "preserve"},
@@ -222,6 +222,37 @@
         "RenderPresentationSnapshot",
         "RenderPresentationAuthority",
         "RenderCadenceObservation"
+      ]
+    },
+    {
+      "id": "API-CORE-CANDIDATE-RESOURCE-ACCOUNTING",
+      "owner": "VoxeliaStorage",
+      "source": "fresh contract after controlled OneRenderV2 residency review",
+      "disposition": "fresh_contract_after_review",
+      "implemented": true,
+      "implementationPhase": "PH-08",
+      "publicTypes": [
+        "ResourceLedgerIdentity",
+        "ResourceReservationIdentity",
+        "ResourceBudget",
+        "ResourceFootprint",
+        "ResourceReservationPermit",
+        "ResourceLedgerSnapshot",
+        "BoundedResourceLedger"
+      ]
+    },
+    {
+      "id": "API-CORE-CANDIDATE-PERFORMANCE-EVIDENCE",
+      "owner": "VoxeliaRendering",
+      "source": "fresh renderer-neutral contract after controlled OneRenderV2 evidence review",
+      "disposition": "fresh_contract_after_review",
+      "implemented": true,
+      "implementationPhase": "PH-08",
+      "publicTypes": [
+        "RenderObservationInstant",
+        "RenderPerformanceSample",
+        "RenderDurationDistribution",
+        "RenderPerformanceRun"
       ]
     },
     {

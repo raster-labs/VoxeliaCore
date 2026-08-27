@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_traceability_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-08",
+  "releaseTrainId": "PH08-2026-08-27-resource-performance-001",
+  "tests": [
+    {"id": "PH08-T001", "requirement": "REQ-CORE-PH08-001", "test": "PH08ResourcePerformanceTests exactFootprint"},
+    {"id": "PH08-T002", "requirement": "REQ-CORE-PH08-001", "test": "PH08 resource budget and overflow static conformance"},
+    {"id": "PH08-T003", "requirement": "REQ-CORE-PH08-002", "test": "PH08ResourcePerformanceTests exactAdmission"},
+    {"id": "PH08-T004", "requirement": "REQ-CORE-PH08-002", "test": "PH08ResourcePerformanceTests reservationAuthority"},
+    {"id": "PH08-T005", "requirement": "REQ-CORE-PH08-003", "test": "PH08ResourcePerformanceTests reservationAuthority"},
+    {"id": "PH08-T006", "requirement": "REQ-CORE-PH08-003", "test": "PH08ResourcePerformanceTests stalePermit"},
+    {"id": "PH08-T007", "requirement": "REQ-CORE-PH08-004", "test": "PH08ResourcePerformanceTests teardownSoak"},
+    {"id": "PH08-T008", "requirement": "REQ-CORE-PH08-005", "test": "PH08ResourcePerformanceTests exactDurations"},
+    {"id": "PH08-T009", "requirement": "REQ-CORE-PH08-005", "test": "PH08 invalid chronology and missing presentation refusals"},
+    {"id": "PH08-T010", "requirement": "REQ-CORE-PH08-006", "test": "PH08ResourcePerformanceTests exactDistribution"},
+    {"id": "PH08-T011", "requirement": "REQ-CORE-PH08-006", "test": "PH08ResourcePerformanceTests runAuthority"},
+    {"id": "PH08-T012", "requirement": "REQ-CORE-PH08-007", "test": "PH08 public verdict and device claim prohibition"},
+    {"id": "PH08-T013", "requirement": "REQ-CORE-PH08-007", "test": "PH08 backend import and allocation prohibition"},
+    {"id": "PH08-T014", "requirement": "REQ-CORE-PH08-008", "test": "PH08 dependency, source and privacy conformance"},
+    {"id": "PH08-T015", "requirement": "REQ-CORE-PH08-008", "test": "PH08 controlled-reuse identity conformance"},
+    {"id": "PH08-T016", "requirement": "REQ-CORE-PH08-009", "test": "four-platform ARM64 compile probe matrix"}
+  ]
+}

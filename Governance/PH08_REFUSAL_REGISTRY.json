@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "stable_refusal_registry",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-08",
+  "legacyCodeReused": false,
+  "reflectionUsed": false,
+  "retiredCodes": [],
+  "entries": [
+    {"case": "invalidResourceBudget", "code": "VOX-STO-004", "severity": "safety"},
+    {"case": "invalidResourceFootprint", "code": "VOX-STO-005", "severity": "safety"},
+    {"case": "resourceFootprintOverflow", "code": "VOX-STO-006", "severity": "safety"},
+    {"case": "resourceBudgetExceeded", "code": "VOX-STO-007", "severity": "operational"},
+    {"case": "resourceReservationAlreadyActive", "code": "VOX-STO-008", "severity": "operational"},
+    {"case": "resourceLedgerIdentityMismatch", "code": "VOX-STO-009", "severity": "safety"},
+    {"case": "resourcePermitMismatch", "code": "VOX-STO-010", "severity": "safety"},
+    {"case": "resourceReservationNotActive", "code": "VOX-STO-011", "severity": "operational"},
+    {"case": "resourceAccountingOverflow", "code": "VOX-STO-012", "severity": "safety"},
+    {"case": "invalidPerformanceChronology", "code": "VOX-REN-042", "severity": "safety"},
+    {"case": "insufficientPerformanceSamples", "code": "VOX-REN-043", "severity": "operational"},
+    {"case": "mixedPerformanceRun", "code": "VOX-REN-044", "severity": "safety"},
+    {"case": "missingPresentedPerformanceSample", "code": "VOX-REN-045", "severity": "operational"}
+  ]
+}

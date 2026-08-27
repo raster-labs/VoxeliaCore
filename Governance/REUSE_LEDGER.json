@@ -443,6 +443,40 @@
       "disposition": "concepts_reimplemented_after_item_level_review",
       "testsRequired": "PH07-T001 through PH07-T017 as applicable",
       "evidenceState": "implemented_with_fresh_contract"
+    },
+    {
+      "id": "REUSE-CORE-PH08-001",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "bfeaf35e8d0a042753f38b5445f1b4f469530946",
+      "sourcePaths": [
+        "Packages/OneRenderV2/Sources/OneRenderV2/Executor/RenderResidencyBudget.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/ResidencyBudgetTests.swift",
+        "Packages/OneRenderV2/Tests/OneRenderV2Tests/CancelLatencyObservationTests.swift"
+      ],
+      "sourceBlobSha256": [
+        "fb120fee936074601f7bcb18cbfbb436cbc284859c00a61768a6174bd1902a36",
+        "e17f210fbc784f0acdd24c2a89a7690fbd5f4b51db9fb6e36e5bf0793f6c4289",
+        "b115367a9a6f194547738b689c8bcf40fa9111f6e6fd272b74d742326b10faaf"
+      ],
+      "admittedConcepts": [
+        "resource admission is conservative and bounded",
+        "accounted residency is distinct from requested bytes",
+        "over-budget work is refused without downsampling or fallback",
+        "allocation and teardown require repeatable soak evidence",
+        "latency evidence uses distributions rather than debug maxima"
+      ],
+      "requiredCorrections": [
+        "replace product constants with caller-supplied exact UInt64 budget and granularity",
+        "replace unchecked Int arithmetic with overflow-reporting accounting",
+        "separate the resource ledger from backend allocation and Metal",
+        "bind teardown to ledger, reservation, monotonic sequence and exact footprint",
+        "replace development observations with renderer-neutral descriptive P50 P95 and P99 distributions",
+        "reserve all release and actual-device provenance thresholds and verdicts for Validation"
+      ],
+      "sourceCopied": false,
+      "disposition": "concepts_reimplemented_after_item_level_review",
+      "testsRequired": "PH08-T001 through PH08-T016 as applicable",
+      "evidenceState": "implemented_with_fresh_contract"
     }
   ]
 }

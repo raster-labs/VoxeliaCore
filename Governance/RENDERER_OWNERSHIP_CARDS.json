@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "renderer_authority_cards",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-07",
+  "phase": "PH-08",
   "implemented": true,
   "cards": [
     {
@@ -33,7 +33,8 @@
       "contractOwner": "VoxeliaStorage",
       "implementationOwner": "VoxeliaMetal",
       "lifetime": "process, viewport and per-device scopes remain distinct",
-      "invariants": ["bounded allocation", "explicit leases", "device resources are not viewport-owned"]
+      "implementationPhase": "PH-08",
+      "invariants": ["exact page-rounded footprint", "bounded allocation", "permit-bound teardown", "stale permits cannot release later reservations", "device resources are not viewport-owned"]
     },
     {
       "authorityId": "RENDER-AUTH-PRESENTATION",
@@ -58,8 +59,8 @@
       "name": "bounded production telemetry vocabulary",
       "contractOwner": "VoxeliaCore",
       "lifetime": "bounded event stream without patient-derived fields",
-      "implementationPhase": "PH-07",
-      "invariants": ["PHI-free", "bounded retained observations", "actual presented callbacks only", "exact integer cadence statistics", "Validation owns verdicts, not production vocabulary"]
+      "implementationPhase": "PH-08",
+      "invariants": ["PHI-free", "bounded retained observations", "actual presented callbacks only", "exact integer cadence and nearest-rank duration statistics", "release and actual-device provenance required for performance claims", "Validation owns verdicts, not production vocabulary"]
     }
   ]
 }
