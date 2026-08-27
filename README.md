@@ -30,10 +30,11 @@ Legacy Voxelia and this new package must not coexist in one SwiftPM consumer
 graph because their module names overlap.
 
 `VoxeliaMetal` loads one digest-verified precompiled shader artifact for each
-supported destination and exposes a renderer-neutral offscreen parallel-volume
+supported destination and exposes a renderer-neutral readback parallel-volume
 executor. It reserves conservatively through `BoundedResourceLedger`, reports
 descriptive CPU/GPU durations and produces linear premultiplied RGBA64
-readback. Runtime shader compilation, presentation, device verdicts and product
+readback. Core can bind the readback to presentation intent, while actual
+surface presentation, runtime shader compilation, device verdicts and product
 thresholds remain outside Core. `VoxeliaCompression` remains boundary-only and
 `VoxeliaPhotorealistic` remains deferred.
 

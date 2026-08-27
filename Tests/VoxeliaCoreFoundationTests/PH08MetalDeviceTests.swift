@@ -147,6 +147,23 @@ struct PH08MetalDeviceTests {
     #expect(snapshot.residentBytes == 0)
   }
 
+  @Test("presentation-with-readback remains bound to the exact request")
+  func presentationReadbackBinding() async throws {
+    let fixture = try makeFixture(outputIntent: .presentationAndReadback)
+    let ledger = try makeLedger()
+    let observation = try await MetalVolumeExecutor().execute(
+      request: fixture.request,
+      ledger: ledger,
+      reservationIdentity: try reservation(204)
+    )
+    guard case .presentationAndReadback = observation.result.output else {
+      Issue.record("Metal execution must retain presentation-with-readback intent")
+      return
+    }
+    #expect(observation.result.requestIdentity == fixture.request.contentIdentity)
+    #expect(try components(from: observation.result).count == fixture.reference.pixels.count * 4)
+  }
+
   private func makeFixture(
     size: Int = 8,
     outputProfile: RenderOutputProfile = .linearPremultipliedRGBA64,
@@ -265,8 +282,12 @@ struct PH08MetalDeviceTests {
   }
 
   private func components(from result: RenderResult) throws -> [Double] {
-    guard case .offscreenReadback(let readback) = result.output else {
-      Issue.record("Metal execution must return its requested offscreen readback")
+    let readback: RenderReadback
+    switch result.output {
+    case .offscreenReadback(let value), .presentationAndReadback(let value):
+      readback = value
+    case .presentationCompleted:
+      Issue.record("Metal execution must return its requested readback")
       return []
     }
     var result = [Double]()

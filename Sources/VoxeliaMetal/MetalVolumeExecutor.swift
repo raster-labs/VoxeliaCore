@@ -95,7 +95,9 @@ public actor MetalVolumeExecutor {
     guard request.outputProfile == .linearPremultipliedRGBA64 else {
       throw MetalContractError.unsupportedOutputProfile
     }
-    guard request.outputIntent == .offscreenReadback else {
+    guard request.outputIntent == .offscreenReadback
+      || request.outputIntent == .presentationAndReadback
+    else {
       throw MetalContractError.unsupportedOutputIntent
     }
   }
@@ -114,6 +116,7 @@ public actor MetalVolumeExecutor {
     var samples = [Float]()
     samples.reserveCapacity(dimensions.voxelCount)
     for z in 0..<dimensions.z {
+      try Task.checkCancellation()
       for y in 0..<dimensions.y {
         for x in 0..<dimensions.x {
           samples.append(Float(try volume.calibratedValue(x: x, y: y, z: z)))
@@ -271,9 +274,14 @@ public actor MetalVolumeExecutor {
         budget: ByteStorageBudget(maximumBytes: readbackBytes.count)
       )
     )
+    let output: RenderOutput = switch request.outputIntent {
+    case .offscreenReadback: .offscreenReadback(readback)
+    case .presentationAndReadback: .presentationAndReadback(readback)
+    case .presentationOnly: throw MetalContractError.unsupportedOutputIntent
+    }
     let result = try RenderResult(
       request: request,
-      output: .offscreenReadback(readback),
+      output: output,
       accountedSamples: request.maximumAdmittedSamples
     )
     return MetalExecutionObservation(

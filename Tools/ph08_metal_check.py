@@ -111,7 +111,7 @@ def conformance_errors(root: Path = ROOT) -> list[str]:
     for required in (
         "MetalShaderAuthority.stagedArtifact()", "BoundedResourceLedger",
         "heapBufferSizeAndAlign", "actualAllocatedBytes", "try? await ledger.release(permit)",
-        "unsupportedOutputProfile", "unsupportedOutputIntent",
+        "unsupportedOutputProfile", "unsupportedOutputIntent", "Task.checkCancellation()",
     ):
         if required not in combined:
             errors.append(f"PH-08 Metal source is missing governed contract: {required}")

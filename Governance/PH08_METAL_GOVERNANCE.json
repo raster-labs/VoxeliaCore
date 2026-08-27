@@ -10,7 +10,7 @@
   "implementationTree": "eeaa1359d5898b9c940c97964e1a6e2294f19e19",
   "baseCandidate": "a2206f6f28237326c4ccfd491f87f1178e220307",
   "activeTarget": "VoxeliaMetal",
-  "supportedOutput": "offscreen linear premultiplied RGBA64 readback",
+  "supportedOutput": "offscreen or presentation-with-readback linear premultiplied RGBA64 readback",
   "shaderSourceSha256": "8c1fca0742aa6b233c2e2f81ae78839f8476121ba30ebf0b9d6d8922d94ea7b4",
   "runtimeShaderCompilationPermitted": false,
   "corePublishesPerformanceVerdict": false,
