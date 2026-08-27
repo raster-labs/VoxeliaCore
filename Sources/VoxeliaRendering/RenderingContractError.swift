@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: MIT
+
+#if !(os(macOS) || os(iOS) || os(tvOS) || os(visionOS))
+    #error("VoxeliaRendering supports Apple operating systems only.")
+#endif
+
+#if !arch(arm64)
+    #error("VoxeliaRendering requires Apple Silicon ARM64.")
+#endif
+
+public enum RenderingContractError: Error, Equatable, Sendable {
+    case invalidViewportDimensions(columns: Int, rows: Int)
+    case viewportPixelCountOverflow
+    case nonPositiveCameraExtent
+    case nonOrthonormalCameraFrame
+    case rasterCoordinateOutOfBounds
+    case cameraArithmeticOverflow
+    case tooFewTransferControlPoints(observed: Int)
+    case nonFiniteTransferControlPoint(index: Int)
+    case transferChannelOutOfRange(index: Int)
+    case transferScalarsNotStrictlyIncreasing(index: Int)
+    case nonFiniteClassificationScalar
+    case invalidQualityCommitment
+    case pixelBudgetExceeded(required: UInt64, maximum: UInt64)
+    case samplesPerRayExceeded(required: UInt64, maximum: UInt64)
+    case totalSampleBudgetExceeded(required: UInt64, maximum: UInt64)
+    case readbackByteCountMismatch(expected: Int, actual: Int)
+    case readbackProfileMismatch
+    case readbackViewportMismatch
+    case outputIntentMismatch
+    case accountedSamplesExceeded(required: UInt64, maximum: UInt64)
+}

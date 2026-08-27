@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "api_disposition_and_ownership_register",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-03",
+  "phase": "PH-04",
   "publicDeclarationsImplemented": true,
   "moduleIdentities": [
     {"id": "API-CORE-MODULE-SPATIAL", "owner": "VoxeliaSpatial", "disposition": "preserve"},
@@ -126,8 +126,28 @@
       "id": "API-CORE-CANDIDATE-SCENE-CAMERA-TRANSFER",
       "owner": "VoxeliaRendering",
       "source": "OneRender and OneRenderV2",
-      "disposition": "port_with_review",
-      "implemented": false
+      "disposition": "fresh_contract_after_review",
+      "implemented": true,
+      "implementationPhase": "PH-04",
+      "publicTypes": [
+        "RenderingContractError",
+        "RenderingRefusalRegistry",
+        "RenderViewport",
+        "ParallelRenderCamera",
+        "RenderLinearRGBA",
+        "RenderTransferControlPoint",
+        "RenderTransferFunction",
+        "RenderScene",
+        "RenderQualityCommitment",
+        "RenderColorEncoding",
+        "RenderComponentEncoding",
+        "RenderOutputProfile",
+        "RenderOutputIntent",
+        "RenderRequest",
+        "RenderReadback",
+        "RenderOutput",
+        "RenderResult"
+      ]
     },
     {
       "id": "API-CORE-CANDIDATE-GENERATION-CANCELLATION",

@@ -4,7 +4,7 @@
 set -uo pipefail
 
 repository_root="$(cd "$(dirname "$0")/.." && pwd)"
-result_directory="$repository_root/.build/ph03"
+result_directory="$repository_root/.build/ph04"
 log_file="$result_directory/test.log"
 result_file="$result_directory/test.json"
 mkdir -p "$result_directory"

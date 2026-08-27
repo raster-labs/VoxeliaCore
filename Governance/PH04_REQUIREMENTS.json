@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_requirement_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-04",
+  "releaseTrainId": "PH04-2026-08-27-render-scene-001",
+  "entryGate": {
+    "ph03ReleaseTrainId": "PH03-2026-08-27-cpu-truth-001",
+    "acceptedRecordSha256": "4eaa6c518810da840170308652ce922039cab54eadfdce2b18bd3546708b5928",
+    "sealedManifestSha256": "d2d5119363a0a9322c05fb737d28d2ab21756b699a303de23c8180b6decd5222",
+    "canonicalReplaySha256": "9a05330bf136c56b7480acc19de0f2c66217eb56825101a9ab8717941b81d71f",
+    "coreCommit": "0d93faed8f3971dfb6e13a8800e1f2fb20983d1b",
+    "status": "verified"
+  },
+  "requirements": [
+    {"id": "REQ-CORE-PH04-001", "owner": "VoxeliaRendering", "statement": "Publish positive checked render viewports with exact row-major pixel count.", "verification": ["PH04-T001", "PH04-T002"]},
+    {"id": "REQ-CORE-PH04-002", "owner": "VoxeliaRendering", "statement": "Publish a finite orthonormal parallel camera with explicit column, row and view directions and exact finite ray construction.", "verification": ["PH04-T003", "PH04-T004", "PH04-T005"]},
+    {"id": "REQ-CORE-PH04-003", "owner": "VoxeliaRendering", "statement": "Publish a generic immutable endpoint-clamped piecewise-linear transfer function with bounded linear RGBA and deterministic identity.", "verification": ["PH04-T006", "PH04-T007", "PH04-T008"]},
+    {"id": "REQ-CORE-PH04-004", "owner": "VoxeliaRendering", "statement": "Bind every pixel-affecting PH-04 scene input into an immutable domain-separated scene identity.", "verification": ["PH04-T009", "PH04-T010"]},
+    {"id": "REQ-CORE-PH04-005", "owner": "VoxeliaRendering", "statement": "Publish an immutable quality commitment that bounds pixels, samples per ray and total samples before rendering.", "verification": ["PH04-T011", "PH04-T012", "PH04-T013", "PH04-T014"]},
+    {"id": "REQ-CORE-PH04-006", "owner": "VoxeliaRendering", "statement": "Publish output profiles and explicit presentation-only, offscreen-readback and combined intents without backend selection.", "verification": ["PH04-T015", "PH04-T016"]},
+    {"id": "REQ-CORE-PH04-007", "owner": "VoxeliaRendering", "statement": "Validate immutable readback storage and result transactions against the exact request viewport, profile, intent and work admission.", "verification": ["PH04-T017", "PH04-T018", "PH04-T019"]},
+    {"id": "REQ-CORE-PH04-008", "owner": "VoxeliaRendering", "statement": "Allocate fresh stable exhaustive rendering refusal identities without reflection or legacy code reuse.", "verification": ["PH04-T020"]},
+    {"id": "REQ-CORE-PH04-009", "owner": "VoxeliaCore", "statement": "Keep PH-04 renderer-neutral and free of backend choices, medical presets, DICOM, VTK, existing renderer dependencies and patient-derived material.", "verification": ["PH04-T021"]},
+    {"id": "REQ-CORE-PH04-010", "owner": "VoxeliaCore", "statement": "Compile and test PH-04 on ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2 with Xcode 26.2 and Swift 6.2.", "verification": ["PH04-T022"]}
+  ]
+}

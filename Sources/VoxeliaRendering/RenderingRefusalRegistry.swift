@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: MIT
+
+#if !(os(macOS) || os(iOS) || os(tvOS) || os(visionOS))
+    #error("VoxeliaRendering supports Apple operating systems only.")
+#endif
+
+#if !arch(arm64)
+    #error("VoxeliaRendering requires Apple Silicon ARM64.")
+#endif
+
+import VoxeliaCore
+
+public enum RenderingRefusalRegistry {
+    public static let all: [VoxeliaRefusalIdentity] = [
+        row("001", .operational, "invalidViewportDimensions"),
+        row("002", .safety, "viewportPixelCountOverflow"),
+        row("003", .safety, "nonPositiveCameraExtent"),
+        row("004", .safety, "nonOrthonormalCameraFrame"),
+        row("005", .operational, "rasterCoordinateOutOfBounds"),
+        row("006", .safety, "cameraArithmeticOverflow"),
+        row("007", .safety, "tooFewTransferControlPoints"),
+        row("008", .safety, "nonFiniteTransferControlPoint"),
+        row("009", .safety, "transferChannelOutOfRange"),
+        row("010", .safety, "transferScalarsNotStrictlyIncreasing"),
+        row("011", .safety, "nonFiniteClassificationScalar"),
+        row("012", .safety, "invalidQualityCommitment"),
+        row("013", .operational, "pixelBudgetExceeded"),
+        row("014", .operational, "samplesPerRayExceeded"),
+        row("015", .operational, "totalSampleBudgetExceeded"),
+        row("016", .safety, "readbackByteCountMismatch"),
+        row("017", .safety, "readbackProfileMismatch"),
+        row("018", .safety, "readbackViewportMismatch"),
+        row("019", .safety, "outputIntentMismatch"),
+        row("020", .safety, "accountedSamplesExceeded"),
+    ]
+
+    public static func identity(for error: RenderingContractError) -> VoxeliaRefusalIdentity {
+        switch error {
+        case .invalidViewportDimensions: all[0]
+        case .viewportPixelCountOverflow: all[1]
+        case .nonPositiveCameraExtent: all[2]
+        case .nonOrthonormalCameraFrame: all[3]
+        case .rasterCoordinateOutOfBounds: all[4]
+        case .cameraArithmeticOverflow: all[5]
+        case .tooFewTransferControlPoints: all[6]
+        case .nonFiniteTransferControlPoint: all[7]
+        case .transferChannelOutOfRange: all[8]
+        case .transferScalarsNotStrictlyIncreasing: all[9]
+        case .nonFiniteClassificationScalar: all[10]
+        case .invalidQualityCommitment: all[11]
+        case .pixelBudgetExceeded: all[12]
+        case .samplesPerRayExceeded: all[13]
+        case .totalSampleBudgetExceeded: all[14]
+        case .readbackByteCountMismatch: all[15]
+        case .readbackProfileMismatch: all[16]
+        case .readbackViewportMismatch: all[17]
+        case .outputIntentMismatch: all[18]
+        case .accountedSamplesExceeded: all[19]
+        }
+    }
+
+    private static func row(
+        _ suffix: String,
+        _ severity: VoxeliaRefusalSeverity,
+        _ caseName: String
+    ) -> VoxeliaRefusalIdentity {
+        VoxeliaRefusalIdentity(
+            code: "VOX-REN-\(suffix)",
+            severity: severity,
+            typeName: "RenderingContractError",
+            caseName: caseName
+        )
+    }
+}

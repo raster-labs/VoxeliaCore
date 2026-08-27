@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "stable_refusal_registry",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-04",
+  "namespace": "VOX-REN",
+  "legacyCodeReused": false,
+  "reflectionUsed": false,
+  "retiredCodes": [],
+  "entries": [
+    {"case": "invalidViewportDimensions", "code": "VOX-REN-001", "severity": "operational"},
+    {"case": "viewportPixelCountOverflow", "code": "VOX-REN-002", "severity": "safety"},
+    {"case": "nonPositiveCameraExtent", "code": "VOX-REN-003", "severity": "safety"},
+    {"case": "nonOrthonormalCameraFrame", "code": "VOX-REN-004", "severity": "safety"},
+    {"case": "rasterCoordinateOutOfBounds", "code": "VOX-REN-005", "severity": "operational"},
+    {"case": "cameraArithmeticOverflow", "code": "VOX-REN-006", "severity": "safety"},
+    {"case": "tooFewTransferControlPoints", "code": "VOX-REN-007", "severity": "safety"},
+    {"case": "nonFiniteTransferControlPoint", "code": "VOX-REN-008", "severity": "safety"},
+    {"case": "transferChannelOutOfRange", "code": "VOX-REN-009", "severity": "safety"},
+    {"case": "transferScalarsNotStrictlyIncreasing", "code": "VOX-REN-010", "severity": "safety"},
+    {"case": "nonFiniteClassificationScalar", "code": "VOX-REN-011", "severity": "safety"},
+    {"case": "invalidQualityCommitment", "code": "VOX-REN-012", "severity": "safety"},
+    {"case": "pixelBudgetExceeded", "code": "VOX-REN-013", "severity": "operational"},
+    {"case": "samplesPerRayExceeded", "code": "VOX-REN-014", "severity": "operational"},
+    {"case": "totalSampleBudgetExceeded", "code": "VOX-REN-015", "severity": "operational"},
+    {"case": "readbackByteCountMismatch", "code": "VOX-REN-016", "severity": "safety"},
+    {"case": "readbackProfileMismatch", "code": "VOX-REN-017", "severity": "safety"},
+    {"case": "readbackViewportMismatch", "code": "VOX-REN-018", "severity": "safety"},
+    {"case": "outputIntentMismatch", "code": "VOX-REN-019", "severity": "safety"},
+    {"case": "accountedSamplesExceeded", "code": "VOX-REN-020", "severity": "safety"}
+  ]
+}

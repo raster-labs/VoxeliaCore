@@ -70,7 +70,13 @@ let package = Package(
         ),
         .target(
             name: "VoxeliaRendering",
-            dependencies: ["VoxeliaImaging", "VoxeliaGeometry"],
+            dependencies: [
+                "VoxeliaImaging",
+                "VoxeliaGeometry",
+                "VoxeliaStorage",
+                "VoxeliaCore",
+                "VoxeliaSpatial",
+            ],
             swiftSettings: [.strictMemorySafety()]
         ),
         .target(

@@ -28,6 +28,11 @@ capabilities.
 No unlisted production edge, external dependency or umbrella `Voxelia` product
 is admitted during PH-00.
 
+The historical PH-00 table records the initial graph. PH-04 ADR-0005 adds
+explicit `VoxeliaRendering` edges to `VoxeliaCore`, `VoxeliaSpatial`, and
+`VoxeliaStorage`; the current machine-readable allowlist is authoritative for
+the accepted phase lineage.
+
 ## Layer boundaries
 
 Core is domain-neutral. Generic affine frames and handedness belong to

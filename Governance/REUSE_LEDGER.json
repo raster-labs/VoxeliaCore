@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "reuse_and_admissibility_ledger",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-03",
+  "phase": "PH-04",
   "sourceCopied": false,
   "entries": [
     {
@@ -257,6 +257,72 @@
       "sourceCopied": false,
       "disposition": "concepts_reimplemented_after_item_level_review",
       "testsRequired": "PH03-T001 through PH03-T024 as applicable",
+      "evidenceState": "implemented_with_fresh_contract"
+    },
+    {
+      "id": "REUSE-CORE-PH04-001",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "cbb8eaf2b866f75288c89c795dc871a17fa6b94e",
+      "sourcePaths": [
+        "Packages/OneRender/Sources/RasterVizCore/CameraSnapshot.swift",
+        "Packages/OneRender/Sources/RasterVizCore/SceneSnapshot.swift",
+        "Packages/OneRender/Sources/RasterVizCore/RenderQualityProfileSnapshot.swift",
+        "Packages/OneRender/Sources/OneRender/RaycastResult.swift"
+      ],
+      "sourceBlobSha256": [
+        "91f4c8d0fa8ea8d19cb2c7ac6c3e54b445f013be68c60ee1fed50c3c6d685802",
+        "0d8bf427527900ead926f759302f024a5c5c37c18be4747bf2e9adbe02a54231",
+        "df10e946f6c2df361b62bb7307b32877c0feb4872cb58b48f7f3c884b76f42a3",
+        "6c983023ae6e65c5420eb5f619695ddb49b91d59091ba06d0f0df64b4098295c"
+      ],
+      "admittedConcepts": [
+        "immutable scene identity binds every pixel-affecting input",
+        "validated camera owns a finite ray grid",
+        "sample ceilings admit work and never silently truncate it",
+        "readback pixels use explicit row-major output semantics"
+      ],
+      "requiredCorrections": [
+        "replace patient-space naming with generic world-space values",
+        "limit PH-04 to parallel projection and defer perspective",
+        "remove lighting, surface, acceleration and backend choices",
+        "make pixel and total-sample budgets explicit in addition to per-ray work",
+        "use fresh Core digest domains, public types and VOX-REN refusal codes"
+      ],
+      "sourceCopied": false,
+      "disposition": "concepts_reimplemented_after_item_level_review",
+      "testsRequired": "PH04-T001 through PH04-T022 as applicable",
+      "evidenceState": "implemented_with_fresh_contract"
+    },
+    {
+      "id": "REUSE-CORE-PH04-002",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "bfeaf35e8d0a042753f38b5445f1b4f469530946",
+      "sourcePaths": [
+        "Packages/OneRenderV2/Sources/OneRenderV2/Scene/RenderCamera.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Session/RenderSessionTypes.swift",
+        "Packages/OneRenderV2/Sources/OneRenderV2/Executor/RenderAdmission.swift"
+      ],
+      "sourceBlobSha256": [
+        "803e95af424ab8428e8565179d6f96a6ba477786d93a37c86c30c451a033534f",
+        "2855db86f5b562415f65aa249277fd4a5bb5f50875f31883ddd01359027a4a44",
+        "cae336b450900a6dcc0745c232216fadbff5f75223d2985cc74c26777987dd6f"
+      ],
+      "admittedConcepts": [
+        "explicit parallel-camera axis semantics",
+        "immutable render request transaction",
+        "quality is a commitment rather than an implementation hint",
+        "offscreen readback intent must be explicit"
+      ],
+      "requiredCorrections": [
+        "remove simd and adopt VoxeliaSpatial values",
+        "separate PH-04 immutable transaction from PH-05 generation and cancellation",
+        "exclude gesture cadence constants and backend admission",
+        "exclude named medical presets, masks, selection and lighting",
+        "do not infer readback from presentation"
+      ],
+      "sourceCopied": false,
+      "disposition": "concepts_reimplemented_after_item_level_review",
+      "testsRequired": "PH04-T001 through PH04-T022 as applicable",
       "evidenceState": "implemented_with_fresh_contract"
     }
   ]

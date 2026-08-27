@@ -2,9 +2,9 @@
   "schemaVersion": "1.0.0",
   "recordType": "renderer_knowledge_disposition",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-03",
+  "phase": "PH-04",
   "implementationAuthorised": true,
-  "authorisedScope": "PH-03 finite parallel rays and deterministic analytic CPU sampling, classification, compositing, image and display truth only",
+  "authorisedScope": "PH-04 renderer-neutral immutable scene, camera, viewport, transfer, quality, request, result, output profile and explicit readback intent only",
   "controlledSources": [
     {
       "name": "Legacy Voxelia",

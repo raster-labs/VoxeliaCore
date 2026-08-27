@@ -2,8 +2,8 @@
   "schemaVersion": "1.0.0",
   "recordType": "renderer_authority_cards",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-00",
-  "implemented": false,
+  "phase": "PH-04",
+  "implemented": true,
   "cards": [
     {
       "authorityId": "RENDER-AUTH-POLICY",

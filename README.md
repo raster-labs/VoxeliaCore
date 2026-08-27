@@ -5,13 +5,13 @@ four-repository programme.
 
 ## Status
 
-PH-00 release `v0.1.0` and the unversioned PH-01 and PH-02 states are accepted.
-The `codex/ph03-deterministic-cpu-truth` branch contains the PH-03 candidate:
-finite parallel ray segments plus a deterministic CPU oracle for trilinear
-sampling, exact transfer classification, opacity-corrected front-to-back
-compositing, reference images and sRGB display encoding. Scene, camera,
-execution, Metal, Medical and DICOM behaviour remain deferred to their ordered
-phases.
+PH-00 release `v0.1.0` and the unversioned PH-01 through PH-03 states are
+accepted. The `codex/ph04-renderer-neutral-scene` branch contains the PH-04
+candidate: immutable renderer-neutral scene, parallel camera, viewport,
+transfer, quality/work admission, request/result, output profile and explicit
+readback intent contracts. Backend selection, session execution, live
+presentation scheduling, Metal, Medical and DICOM behaviour remain deferred to
+their ordered phases.
 
 ## Scope
 
@@ -30,9 +30,9 @@ The legacy umbrella product named `Voxelia` is not part of the PH-00 topology.
 Legacy Voxelia and this new package must not coexist in one SwiftPM consumer
 graph because their module names overlap.
 
-The six targets outside `VoxeliaSpatial`, `VoxeliaCore`, `VoxeliaStorage`,
-`VoxeliaImaging`, `VoxeliaGeometry` and `VoxeliaCPU` remain bounded scaffolds
-in PH-03. `VoxeliaCompression` remains boundary-only and
+The five targets outside `VoxeliaSpatial`, `VoxeliaCore`, `VoxeliaStorage`,
+`VoxeliaImaging`, `VoxeliaGeometry`, `VoxeliaCPU` and `VoxeliaRendering` remain
+bounded scaffolds in PH-04. `VoxeliaCompression` remains boundary-only and
 `VoxeliaPhotorealistic` remains deferred.
 
 ## Local verification
@@ -45,7 +45,7 @@ On an Apple Silicon Mac with the required Apple toolchain:
 
 Individual `build`, `test`, `lint` and `conformance` targets are available in
 the `Makefile`. Machine-readable local results are written beneath
-`.build/ph03` and are not acceptance evidence by themselves.
+`.build/ph04` and are not acceptance evidence by themselves.
 
 ## Controlled input
 

@@ -8,8 +8,8 @@
     "sha256": "1d0629b57dadc372406b6b7b38d1abc03057006ee18df71099e2f198f7559c1c",
     "acceptanceRecordSha256": "22399329a81e7a6361db3b36c86ca05b862828cffdeb7fc57430a18f0f54c9ba"
   },
-  "phase": "PH-03",
-  "truthState": "ph03_candidate_ready_for_validation_qualification_not_accepted",
+  "phase": "PH-04",
+  "truthState": "ph04_implementation_in_progress_not_accepted",
   "ph00EntryGate": {
     "releaseTrainId": "PH00-2026-08-26-candidate-004",
     "acceptedAttestationSha256": "e3b1aa78da8ef3b9f116eaab0b8bb6f6dce85914c479701320aef990578323ed",
@@ -30,6 +30,14 @@
     "sealedManifestSha256": "03142783f2e12454d84b8845cd267263a92c785cfe40fb67c81f76a0d5842afd",
     "canonicalReplaySha256": "a34ef1669a361dd63d77e1a2d56aafd24969fc941adf869774f4cef4156c858e",
     "coreCommit": "1b111e55d88d53882e21567375be10f046a39559",
+    "status": "verified"
+  },
+  "ph03EntryGate": {
+    "releaseTrainId": "PH03-2026-08-27-cpu-truth-001",
+    "acceptedRecordSha256": "4eaa6c518810da840170308652ce922039cab54eadfdce2b18bd3546708b5928",
+    "sealedManifestSha256": "d2d5119363a0a9322c05fb737d28d2ab21756b699a303de23c8180b6decd5222",
+    "canonicalReplaySha256": "9a05330bf136c56b7480acc19de0f2c66217eb56825101a9ab8717941b81d71f",
+    "coreCommit": "0d93faed8f3971dfb6e13a8800e1f2fb20983d1b",
     "status": "verified"
   },
   "applicableOwnership": [

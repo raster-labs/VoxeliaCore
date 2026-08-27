@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_repository_governance",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-04",
+  "releaseTrainId": "PH04-2026-08-27-render-scene-001",
+  "truthState": "implementation_in_progress_not_accepted",
+  "implementationBranch": "codex/ph04-renderer-neutral-scene",
+  "implementationCommit": null,
+  "baseAcceptedState": {
+    "commit": "0d93faed8f3971dfb6e13a8800e1f2fb20983d1b",
+    "ph03ReleaseTrainId": "PH03-2026-08-27-cpu-truth-001",
+    "ph03AcceptanceRecordSha256": "4eaa6c518810da840170308652ce922039cab54eadfdce2b18bd3546708b5928",
+    "ph03SealedManifestSha256": "d2d5119363a0a9322c05fb737d28d2ab21756b699a303de23c8180b6decd5222",
+    "ph03CanonicalReplaySha256": "9a05330bf136c56b7480acc19de0f2c66217eb56825101a9ab8717941b81d71f",
+    "status": "verified"
+  },
+  "implementationScope": {
+    "activeTargets": ["VoxeliaSpatial", "VoxeliaCore", "VoxeliaStorage", "VoxeliaImaging", "VoxeliaGeometry", "VoxeliaCPU", "VoxeliaRendering"],
+    "remainingScaffoldTargets": ["VoxeliaExecution", "VoxeliaCompression", "VoxeliaInteraction", "VoxeliaMetal", "VoxeliaPhotorealistic"],
+    "deferred": ["session generation and cancellation", "presentation scheduling", "Metal rendering", "Medical semantics", "DICOM translation"]
+  },
+  "platforms": {"architecture": "arm64", "macOS": "15.0", "iOS": "18.0", "tvOS": "18.0", "visionOS": "2.0"},
+  "localEvidenceDirectory": ".build/ph04",
+  "localQualificationRecord": "Governance/PH04_LOCAL_QUALIFICATION.json",
+  "localQualificationComplete": false,
+  "acceptanceClaim": false
+}

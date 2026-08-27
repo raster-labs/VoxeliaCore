@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "phase_traceability_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "phase": "PH-04",
+  "releaseTrainId": "PH04-2026-08-27-render-scene-001",
+  "tests": [
+    {"id": "PH04-T001", "requirement": "REQ-CORE-PH04-001", "test": "PH04SceneContractTests cameraRays viewport count"},
+    {"id": "PH04-T002", "requirement": "REQ-CORE-PH04-001", "test": "PH04AdditionalContractTests viewport refusals"},
+    {"id": "PH04-T003", "requirement": "REQ-CORE-PH04-002", "test": "PH04SceneContractTests cameraRays"},
+    {"id": "PH04-T004", "requirement": "REQ-CORE-PH04-002", "test": "PH04SceneContractTests cameraRefusals"},
+    {"id": "PH04-T005", "requirement": "REQ-CORE-PH04-002", "test": "PH04AdditionalContractTests camera identity and arithmetic"},
+    {"id": "PH04-T006", "requirement": "REQ-CORE-PH04-003", "test": "PH04SceneContractTests transferIdentity"},
+    {"id": "PH04-T007", "requirement": "REQ-CORE-PH04-003", "test": "PH04AdditionalContractTests transfer refusals"},
+    {"id": "PH04-T008", "requirement": "REQ-CORE-PH04-003", "test": "PH04AdditionalContractTests deterministic transfer identity"},
+    {"id": "PH04-T009", "requirement": "REQ-CORE-PH04-004", "test": "PH04SceneContractTests immutableSceneIdentity"},
+    {"id": "PH04-T010", "requirement": "REQ-CORE-PH04-004", "test": "PH04AdditionalContractTests scene identity mutation matrix"},
+    {"id": "PH04-T011", "requirement": "REQ-CORE-PH04-005", "test": "PH04SceneContractTests boundedRequest"},
+    {"id": "PH04-T012", "requirement": "REQ-CORE-PH04-005", "test": "PH04AdditionalContractTests pixel budget"},
+    {"id": "PH04-T013", "requirement": "REQ-CORE-PH04-005", "test": "PH04AdditionalContractTests per-ray budget"},
+    {"id": "PH04-T014", "requirement": "REQ-CORE-PH04-005", "test": "PH04AdditionalContractTests quality and total-work refusals"},
+    {"id": "PH04-T015", "requirement": "REQ-CORE-PH04-006", "test": "PH04AdditionalContractTests output profile semantics"},
+    {"id": "PH04-T016", "requirement": "REQ-CORE-PH04-006", "test": "PH-04 source/API prohibited-choice conformance"},
+    {"id": "PH04-T017", "requirement": "REQ-CORE-PH04-007", "test": "PH04SceneContractTests resultTransaction"},
+    {"id": "PH04-T018", "requirement": "REQ-CORE-PH04-007", "test": "PH04AdditionalContractTests readback mismatches"},
+    {"id": "PH04-T019", "requirement": "REQ-CORE-PH04-007", "test": "PH04AdditionalContractTests result intent and work matrix"},
+    {"id": "PH04-T020", "requirement": "REQ-CORE-PH04-008", "test": "PH04SceneContractTests refusalRegistry and static registry parity"},
+    {"id": "PH04-T021", "requirement": "REQ-CORE-PH04-009", "test": "PH-04 dependencies, privacy, domain and controlled-reuse conformance"},
+    {"id": "PH04-T022", "requirement": "REQ-CORE-PH04-010", "test": "four-platform ARM64 compile probe matrix"}
+  ]
+}
