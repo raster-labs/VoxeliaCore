@@ -6,16 +6,18 @@
   "entryRequestSha256": "a2bfb4370ab4bee2a4d14fda7a13835423849a61c0a1cb4a57ee24c92f473658",
   "implementationCommit": "53a3a75c292dd6bb87149e969f5b386aa3ec6f54",
   "implementationTree": "39ae397b81d8d8feb2573849d506d4b4d8ed2d55",
+  "qualificationSourceCommit": "b5692ec567109901ef962147f982b67444e2616a",
+  "qualificationSourceTree": "5ea1f40a7762ef9a61183d719831d856f032cd2d",
   "qualificationMethod": "fresh_single_branch_clone_of_pushed_candidate",
   "sourceStateCleanAtQualification": true,
   "gates": [
-    {"name":"lint","result":"passed","resultSha256":"505cca61f23e68f838e176c99f1c874ea2d5269ba26e1a5c3e3d4c3dac1fe2d6"},
-    {"name":"conformance","result":"passed","resultSha256":"bc0d2fb4f8e287b2e4a47802b012882d45b7d206ac7bd9c52ed1a45a1820abee"},
-    {"name":"build","result":"passed","resultSha256":"4b693c737f8a4866811aadc33a9f186538b90af090021ab15a424867cdb67cdd"},
-    {"name":"test","result":"passed","resultSha256":"5335aa5b13a593016656076bc4955bc4aba73552afec77004cbff626b72ea1db"},
-    {"name":"platform-probes","result":"passed","resultSha256":"22b9882323a5463d6295091012836cb6b9d24999454905e2ed346e9662d03689"},
-    {"name":"metal-artifact-replay","result":"passed","resultSha256":"41381b724d58315b811ac66d849f54be5683cb9c4ff71b085ee56760c91e9b3f"},
-    {"name":"verify","result":"passed","resultSha256":"537bce932fbd52e0f91eb648f10560d48423c4e803232efe0e7c85174a6b8234"}
+    {"name":"lint","result":"passed","resultSha256":"024c2f0d9826bc2da0c89cb73e1d91dfbbf2cfd85199100001bb802e78784af2"},
+    {"name":"conformance","result":"passed","resultSha256":"4b14ef7a85abc176d3af6608cb55d9e1dff6059bce7ea81236a8daba135a1cd0"},
+    {"name":"build","result":"passed","resultSha256":"d6693b3bab11447684c421a112b557103abf527e054f0866fe32f4f7d925b5db"},
+    {"name":"test","result":"passed","resultSha256":"88526d3392d87ed17a96c8e71d1401617157be18f0e6a039021fd2b9e12f9c9b"},
+    {"name":"platform-probes","result":"passed","resultSha256":"f14ee80d08cd4ba85c169398bf21690b9361123cb3782b143e3c18d003eca951"},
+    {"name":"metal-artifact-replay","result":"passed","resultSha256":"e09f706f08c2c3a9c9f9815b684e12fb24f452777908e829bd2e0af9516925bf"},
+    {"name":"verify","result":"passed","resultSha256":"beadbe21ab81dfb1c101d401ca28f4533626da461724c3cc1cd1449428043de2"}
   ],
   "platforms": [
     {"name":"macOS","minimum":"15.0","architecture":"arm64","result":"passed"},

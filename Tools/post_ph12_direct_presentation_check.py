@@ -157,6 +157,14 @@ def governance_errors(root: Path = ROOT) -> list[str]:
         errors.append("post-PH12 qualification implementation commit differs")
     if qualification.get("implementationTree") != expected["implementationTree"]:
         errors.append("post-PH12 qualification implementation tree differs")
+    if qualification.get("qualificationSourceCommit") != (
+        "b5692ec567109901ef962147f982b67444e2616a"
+    ):
+        errors.append("post-PH12 qualification source commit differs")
+    if qualification.get("qualificationSourceTree") != (
+        "5ea1f40a7762ef9a61183d719831d856f032cd2d"
+    ):
+        errors.append("post-PH12 qualification source tree differs")
     if qualification.get("sourceStateCleanAtQualification") is not True:
         errors.append("post-PH12 qualification was not replayed from clean source")
     if qualification.get("actualVisibleCompositorCallbackQualification") != (
