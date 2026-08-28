@@ -221,7 +221,8 @@ public actor MetalVolumeExecutor {
     let prepared = try prepare(request)
     let requestedBytes = try modeledResourceBytes(
       for: prepared,
-      outputOptions: .storageModePrivate
+      outputOptions: .storageModePrivate,
+      perAllocationGranularityBytes: ledger.budget.allocationGranularityBytes
     )
     let resourcePermit = try await ledger.reserve(
       reservationIdentity,
@@ -451,7 +452,8 @@ public actor MetalVolumeExecutor {
 
   private func modeledResourceBytes(
     for prepared: PreparedExecution,
-    outputOptions: MTLResourceOptions
+    outputOptions: MTLResourceOptions,
+    perAllocationGranularityBytes: UInt64? = nil
   ) throws -> UInt64 {
     let allocations: [(length: Int, options: MTLResourceOptions)] = [
       (try checkedByteCount(
@@ -481,11 +483,42 @@ public actor MetalVolumeExecutor {
       guard let size = UInt64(exactly: modeled.size) else {
         throw MetalContractError.resourceSizeOverflow
       }
-      let (next, overflow) = total.addingReportingOverflow(size)
+      let reservedSize: UInt64
+      if let granularity = perAllocationGranularityBytes {
+        reservedSize = try Self.roundedAllocationBytes(
+          size,
+          granularity: granularity
+        )
+      } else {
+        reservedSize = size
+      }
+      let (next, overflow) = total.addingReportingOverflow(reservedSize)
       guard !overflow else { throw MetalContractError.resourceSizeOverflow }
       total = next
     }
     return total
+  }
+
+  /// Standalone private Metal buffers may consume a full VM allocation unit
+  /// even when `heapBufferSizeAndAlign` reports their logical byte length.
+  /// Direct presentation allocates each buffer independently, so reserve each
+  /// modeled allocation independently before summing. Rounding only the final
+  /// sum can under-account fragmentation and reject an otherwise admitted
+  /// frame after allocation.
+  nonisolated static func roundedAllocationBytes(
+    _ bytes: UInt64,
+    granularity: UInt64
+  ) throws -> UInt64 {
+    guard bytes > 0, granularity > 0 else {
+      throw MetalContractError.resourceSizeOverflow
+    }
+    let adjustment = granularity - 1
+    let (adjusted, overflow) = bytes.addingReportingOverflow(adjustment)
+    guard !overflow else { throw MetalContractError.resourceSizeOverflow }
+    let units = adjusted / granularity
+    let (rounded, productOverflow) = units.multipliedReportingOverflow(by: granularity)
+    guard !productOverflow else { throw MetalContractError.resourceSizeOverflow }
+    return rounded
   }
 
   @unsafe

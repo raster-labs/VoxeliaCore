@@ -8,13 +8,42 @@ import AppKit
 @unsafe @preconcurrency import QuartzCore
 import VoxeliaCore
 import VoxeliaExecution
-import VoxeliaMetal
+@testable import VoxeliaMetal
 import VoxeliaRendering
 import VoxeliaSpatial
 import VoxeliaStorage
 
 @Suite("Post-PH12 direct-presentation target contract", .serialized)
 struct PostPH12PresentationTargetTests {
+    @Test("standalone buffer reservations round each allocation independently")
+    func standaloneBufferReservationRounding() throws {
+        let granularity: UInt64 = 16 * 1_024
+        #expect(
+            try MetalVolumeExecutor.roundedAllocationBytes(
+                1,
+                granularity: granularity
+            ) == granularity
+        )
+        #expect(
+            try MetalVolumeExecutor.roundedAllocationBytes(
+                granularity,
+                granularity: granularity
+            ) == granularity
+        )
+        #expect(
+            try MetalVolumeExecutor.roundedAllocationBytes(
+                granularity + 1,
+                granularity: granularity
+            ) == 2 * granularity
+        )
+        #expect(throws: MetalContractError.resourceSizeOverflow) {
+            try MetalVolumeExecutor.roundedAllocationBytes(0, granularity: granularity)
+        }
+        #expect(throws: MetalContractError.resourceSizeOverflow) {
+            try MetalVolumeExecutor.roundedAllocationBytes(UInt64.max, granularity: granularity)
+        }
+    }
+
     private func opaque(_ domain: String, _ byte: UInt8) throws -> VoxeliaOpaqueIdentity {
         VoxeliaOpaqueIdentity(
             domain: try VoxeliaDigestDomain(domain),
@@ -541,7 +570,11 @@ struct PostPH12PresentationTargetTests {
             Issue.record("A physical Metal device is required")
             return
         }
-        let request = try request()
+        // This non-page-aligned viewport reproduces the standalone private
+        // buffer fragmentation observed by the product's coronal interaction.
+        let request = try request(
+            viewport: RenderViewport(columns: 228, rows: 216)
+        )
         let session = try ExecutionSessionIdentity(
             opaqueIdentity: opaque("voxelia.tests.post-ph12.direct-session.v1", 1)
         )
@@ -565,7 +598,7 @@ struct PostPH12PresentationTargetTests {
             device: device
         )
         let window = NSWindow(
-            contentRect: NSRect(x: 80, y: 80, width: 64, height: 64),
+            contentRect: NSRect(x: 80, y: 80, width: 228, height: 216),
             styleMask: [.borderless],
             backing: .buffered,
             defer: false
