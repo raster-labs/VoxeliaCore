@@ -24,4 +24,16 @@ public enum MetalContractError: Error, Equatable, Sendable {
   case commandExecutionFailed
   case gpuTimingUnavailable
   case readbackValueInvalid
+  case presentationPipelineUnavailable
+  case presentationTargetInactive
+  case presentationTargetBusy
+  case presentationTargetDescriptorMismatch
+  case presentationDeviceMismatch
+  case drawableUnavailable
+  case drawableIdentifierOverflow
+  case drawableTextureMismatch
+  case drawableLeaseMismatch
+  case presentationCommandEncodingFailed
+  case presentedTimeUnavailable
+  case presentationTimeout
 }

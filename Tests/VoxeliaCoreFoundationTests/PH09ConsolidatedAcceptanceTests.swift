@@ -60,7 +60,7 @@ struct PH09ConsolidatedAcceptanceTests {
     )
   }
 
-  @Test("all accepted refusal identities remain unique and closed")
+  @Test("accepted and post-PH12 refusal identities remain unique and closed")
   func refusalRegistryClosure() {
     let rows = [
       VoxeliaRefusalRegistry.all,
@@ -72,7 +72,7 @@ struct PH09ConsolidatedAcceptanceTests {
       RenderingRefusalRegistry.all,
       MetalRefusalRegistry.all,
     ].flatMap { $0 }
-    #expect(rows.count == 127)
+    #expect(rows.count == 144)
     #expect(Set(rows.map(\.code)).count == rows.count)
   }
 

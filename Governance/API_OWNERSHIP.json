@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "recordType": "api_disposition_and_ownership_register",
   "repository": "Raster-Lab/VoxeliaCore",
-  "phase": "PH-08",
+  "phase": "POST-PH12-PA-01",
   "publicDeclarationsImplemented": true,
   "moduleIdentities": [
     {"id": "API-CORE-MODULE-SPATIAL", "owner": "VoxeliaSpatial", "disposition": "preserve"},
@@ -269,6 +269,32 @@
         "MetalShaderAuthority",
         "MetalExecutionObservation",
         "MetalVolumeExecutor"
+      ]
+    },
+    {
+      "id": "API-CORE-CANDIDATE-DIRECT-PRESENTATION-TARGET",
+      "owner": "VoxeliaRendering",
+      "source": "fresh backend-neutral contract after controlled RasterOneImage adoption review",
+      "disposition": "fresh_contract_after_review",
+      "implemented": true,
+      "implementationPhase": "POST-PH12-PA-01",
+      "publicTypes": [
+        "RenderPresentationCommitDecision",
+        "RenderPresentationTargetDescriptor",
+        "RenderPresentationTargetLeaseDescriptor"
+      ]
+    },
+    {
+      "id": "API-CORE-CANDIDATE-METAL-DIRECT-PRESENTATION",
+      "owner": "VoxeliaMetal",
+      "source": "fresh implementation after controlled RasterOneImage presentation-path review",
+      "disposition": "fresh_contract_after_review",
+      "implemented": true,
+      "implementationPhase": "POST-PH12-PA-01",
+      "publicTypes": [
+        "MetalDirectPresentationObservation",
+        "MetalDirectPresentationDecision",
+        "MetalLayerPresentationTarget"
       ]
     },
     {

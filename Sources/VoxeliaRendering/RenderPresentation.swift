@@ -84,6 +84,11 @@ public enum RenderPresentationAdmissionDecision: Hashable, Sendable {
     case suppressed(RenderPresentationSuppressionReason)
 }
 
+public enum RenderPresentationCommitDecision: Hashable, Sendable {
+    case committed(RenderPresentationPermit)
+    case suppressed(RenderPresentationSuppressionReason)
+}
+
 public struct RenderPresentedObservation: Hashable, Sendable {
     public let authorityIdentity: RenderPresentationAuthorityIdentity
     public let surfaceIdentity: RenderPresentationSurfaceIdentity
@@ -124,6 +129,7 @@ public struct RenderPresentationSnapshot: Hashable, Sendable {
     public let capacity: Int
     public let presentationFloor: ExecutionGeneration?
     public let newestAdmittedGeneration: ExecutionGeneration?
+    public let committedGeneration: ExecutionGeneration?
     public let retainedObservations: [RenderPresentedObservation]
     public let recordedTotal: UInt64
 }
@@ -137,6 +143,7 @@ public actor RenderPresentationAuthority {
 
     private var floor: ExecutionGeneration?
     private var newestPermit: RenderPresentationPermit?
+    private var committedPermit: RenderPresentationPermit?
     private var recordedPermitIdentity: VoxeliaDigest?
     private var observations: [RenderPresentedObservation] = []
     private var recordedTotal: UInt64 = 0
@@ -215,12 +222,15 @@ public actor RenderPresentationAuthority {
             throw RenderingContractError.presentationPermitMismatch
         }
         let generation = permit.completion.permit.ticket.generation
-        let newest = newestPermit.completion.permit.ticket.generation
-        if let floor, generation <= floor {
-            return .suppressed(.belowFloor(generation: generation, floor: floor))
-        }
-        guard permit == newestPermit else {
-            return .suppressed(.superseded(generation: generation, newest: newest))
+        let wasCommitted = committedPermit == permit
+        if !wasCommitted {
+            let newest = newestPermit.completion.permit.ticket.generation
+            if let floor, generation <= floor {
+                return .suppressed(.belowFloor(generation: generation, floor: floor))
+            }
+            guard permit == newestPermit else {
+                return .suppressed(.superseded(generation: generation, newest: newest))
+            }
         }
         guard recordedPermitIdentity != permit.contentIdentity else {
             throw RenderingContractError.presentationAlreadyRecorded
@@ -233,10 +243,56 @@ public actor RenderPresentationAuthority {
             presentedInstant: instant
         )
         recordedPermitIdentity = permit.contentIdentity
+        if wasCommitted { committedPermit = nil }
         if recordedTotal < UInt64.max { recordedTotal += 1 }
         observations.append(observation)
         if observations.count > capacity { observations.removeFirst() }
         return .recorded(observation)
+    }
+
+    /// Atomically commits the newest admitted permit to physical scheduling.
+    /// Once committed, its actual callback is recorded even if a newer
+    /// generation is admitted while the display system holds the drawable.
+    public func commitForPresentation(
+        _ permit: RenderPresentationPermit
+    ) throws -> RenderPresentationCommitDecision {
+        guard permit.authorityIdentity == authorityIdentity else {
+            throw RenderingContractError.presentationAuthorityMismatch
+        }
+        guard permit.surfaceIdentity == surfaceIdentity else {
+            throw RenderingContractError.presentationSurfaceMismatch
+        }
+        guard permit.completion.permit.ticket.sessionIdentity == sessionIdentity else {
+            throw RenderingContractError.presentationSessionMismatch
+        }
+        guard let newestPermit else {
+            throw RenderingContractError.presentationPermitMismatch
+        }
+        let generation = permit.completion.permit.ticket.generation
+        let newest = newestPermit.completion.permit.ticket.generation
+        if let floor, generation <= floor {
+            return .suppressed(.belowFloor(generation: generation, floor: floor))
+        }
+        guard permit == newestPermit else {
+            return .suppressed(.superseded(generation: generation, newest: newest))
+        }
+        guard committedPermit == nil else {
+            throw RenderingContractError.presentationAlreadyCommitted
+        }
+        guard recordedPermitIdentity != permit.contentIdentity else {
+            throw RenderingContractError.presentationAlreadyRecorded
+        }
+        committedPermit = permit
+        return .committed(permit)
+    }
+
+    /// Clears a physical scheduling commit after a backend failure before an
+    /// actual presented callback. A foreign or stale permit cannot clear it.
+    public func abandonPresentationCommit(_ permit: RenderPresentationPermit) throws {
+        guard committedPermit == permit else {
+            throw RenderingContractError.presentationCommitMismatch
+        }
+        committedPermit = nil
     }
 
     public func snapshot() -> RenderPresentationSnapshot {
@@ -247,6 +303,7 @@ public actor RenderPresentationAuthority {
             capacity: capacity,
             presentationFloor: floor,
             newestAdmittedGeneration: newestPermit?.completion.permit.ticket.generation,
+            committedGeneration: committedPermit?.completion.permit.ticket.generation,
             retainedObservations: observations,
             recordedTotal: recordedTotal
         )

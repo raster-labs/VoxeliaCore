@@ -4,6 +4,7 @@ import Dispatch
 import Foundation
 @unsafe @preconcurrency import Metal
 import VoxeliaCore
+import VoxeliaExecution
 import VoxeliaImaging
 import VoxeliaRendering
 import VoxeliaSpatial
@@ -27,10 +28,29 @@ public struct MetalExecutionObservation: Sendable {
   public let shaderManifest: MetalShaderArtifactManifest
 }
 
+public struct MetalDirectPresentationObservation: Sendable {
+  public let result: RenderResult
+  public let presented: RenderPresentedObservation
+  public let cpuEncodingDuration: RenderPolicyDuration
+  public let gpuRenderDuration: RenderPolicyDuration
+  public let gpuPresentationDuration: RenderPolicyDuration
+  public let requestedResourceBytes: UInt64
+  public let accountedResourceBytes: UInt64
+  public let actualAllocatedBytes: UInt64
+  public let shaderManifest: MetalShaderArtifactManifest
+}
+
+public enum MetalDirectPresentationDecision: Sendable {
+  case presented(MetalDirectPresentationObservation)
+  case executionSuppressed(ExecutionSuppressionReason)
+  case presentationSuppressed(RenderPresentationSuppressionReason)
+}
+
 public actor MetalVolumeExecutor {
   private let device: any MTLDevice
   private let commandQueue: any MTLCommandQueue
   private let pipeline: any MTLComputePipelineState
+  private let presentationPipeline: any MTLRenderPipelineState
   private let shaderManifest: MetalShaderArtifactManifest
 
   public init() throws {
@@ -50,10 +70,31 @@ public actor MetalVolumeExecutor {
     guard let function = library.makeFunction(name: MetalShaderAuthority.requiredEntryPoint) else {
       throw MetalContractError.shaderEntryPointMissing
     }
+    guard
+      let presentationVertex = library.makeFunction(
+        name: MetalShaderAuthority.presentationVertexEntryPoint
+      ),
+      let presentationFragment = library.makeFunction(
+        name: MetalShaderAuthority.presentationFragmentEntryPoint
+      )
+    else {
+      throw MetalContractError.shaderEntryPointMissing
+    }
     do {
       pipeline = try device.makeComputePipelineState(function: function)
     } catch {
       throw MetalContractError.shaderEntryPointMissing
+    }
+    let presentationDescriptor = MTLRenderPipelineDescriptor()
+    presentationDescriptor.vertexFunction = presentationVertex
+    presentationDescriptor.fragmentFunction = presentationFragment
+    presentationDescriptor.colorAttachments[0].pixelFormat = .bgra8Unorm_srgb
+    do {
+      presentationPipeline = try device.makeRenderPipelineState(
+        descriptor: presentationDescriptor
+      )
+    } catch {
+      throw MetalContractError.presentationPipelineUnavailable
     }
     self.device = device
     self.commandQueue = commandQueue
@@ -68,7 +109,10 @@ public actor MetalVolumeExecutor {
     try Task.checkCancellation()
     try validate(request)
     let prepared = try prepare(request)
-    let requestedBytes = try modeledResourceBytes(for: prepared)
+    let requestedBytes = try modeledResourceBytes(
+      for: prepared,
+      outputOptions: .storageModeShared
+    )
     let permit = try await ledger.reserve(
       reservationIdentity,
       requestedBytes: requestedBytes
@@ -83,6 +127,139 @@ public actor MetalVolumeExecutor {
       return observation
     } catch {
       try? await ledger.release(permit)
+      throw error
+    }
+  }
+
+  public func executePresentation(
+    scheduled: ScheduledRenderRequest,
+    executionGate: LatestWinsExecutionGate,
+    presentationAuthority: RenderPresentationAuthority,
+    target: MetalLayerPresentationTarget,
+    ledger: BoundedResourceLedger,
+    reservationIdentity: ResourceReservationIdentity
+  ) async throws -> MetalDirectPresentationDecision {
+    try Task.checkCancellation()
+    let request = scheduled.request
+    try validatePresentation(request)
+    switch try await executionGate.admissionDecision(for: scheduled.ticket) {
+    case .suppressed(let reason):
+      return .executionSuppressed(reason)
+    case .admitted:
+      break
+    }
+    let targetDescriptor = await target.descriptor
+    let prepared = try prepare(request)
+    let requestedBytes = try modeledResourceBytes(
+      for: prepared,
+      outputOptions: .storageModePrivate
+    )
+    let resourcePermit = try await ledger.reserve(
+      reservationIdentity,
+      requestedBytes: requestedBytes
+    )
+    var drawableLease: MetalPresentationDrawableLease?
+    var committedPermit: RenderPresentationPermit?
+    do {
+      let frame = try unsafe renderPreparedForPresentation(
+        request: request,
+        prepared: prepared,
+        permit: resourcePermit
+      )
+      let completionPermit: ExecutionCompletionPermit
+      switch try await executionGate.completionDecision(for: scheduled.ticket) {
+      case .suppressed(let reason):
+        try await ledger.release(resourcePermit)
+        return .executionSuppressed(reason)
+      case .completed(let value):
+        completionPermit = value
+      }
+      let result = try RenderResult(
+        request: request,
+        output: .presentationCompleted,
+        accountedSamples: request.maximumAdmittedSamples
+      )
+      let completion = try CompletedRenderExecution(
+        permit: completionPermit,
+        result: result
+      )
+      switch try await executionGate.outputDecision(for: completionPermit) {
+      case .suppressed(let reason):
+        try await ledger.release(resourcePermit)
+        return .executionSuppressed(reason)
+      case .authorized:
+        break
+      }
+      let presentationPermit: RenderPresentationPermit
+      switch try await presentationAuthority.admit(
+        completion,
+        on: targetDescriptor.surfaceIdentity
+      ) {
+      case .suppressed(let reason):
+        try await ledger.release(resourcePermit)
+        return .presentationSuppressed(reason)
+      case .admitted(let value):
+        presentationPermit = value
+      }
+      let semanticLease = try RenderPresentationTargetLeaseDescriptor(
+        target: targetDescriptor,
+        permit: presentationPermit
+      )
+      let acquired = try await target.acquire(
+        semantic: semanticLease,
+        expectedDeviceRegistryID: device.registryID
+      )
+      drawableLease = acquired
+      switch try await presentationAuthority.commitForPresentation(presentationPermit) {
+      case .suppressed(let reason):
+        try await target.finish(drawableID: acquired.drawableID)
+        drawableLease = nil
+        try await ledger.release(resourcePermit)
+        return .presentationSuppressed(reason)
+      case .committed(let value):
+        committedPermit = value
+      }
+      try Task.checkCancellation()
+      let presentation = try await unsafe present(
+        frame: frame,
+        lease: acquired
+      )
+      let presented: RenderPresentedObservation
+      switch try await presentationAuthority.recordPresented(
+        presentationPermit,
+        at: presentation.instant
+      ) {
+      case .suppressed:
+        throw MetalContractError.drawableLeaseMismatch
+      case .recorded(let value):
+        presented = value
+      }
+      committedPermit = nil
+      try await target.finish(drawableID: acquired.drawableID)
+      drawableLease = nil
+      try await ledger.release(resourcePermit)
+      return .presented(
+        MetalDirectPresentationObservation(
+          result: result,
+          presented: presented,
+          cpuEncodingDuration: frame.cpuEncodingDuration,
+          gpuRenderDuration: frame.gpuRenderDuration,
+          gpuPresentationDuration: presentation.gpuDuration,
+          requestedResourceBytes: resourcePermit.footprint.requestedBytes,
+          accountedResourceBytes: resourcePermit.footprint.accountedBytes,
+          actualAllocatedBytes: frame.actualAllocatedBytes,
+          shaderManifest: shaderManifest
+        )
+      )
+    } catch {
+      if let committedPermit {
+        try? await presentationAuthority.abandonPresentationCommit(committedPermit)
+        await target.invalidate()
+      }
+      if let drawableLease {
+        try? await target.finish(drawableID: drawableLease.drawableID)
+      }
+      try? await ledger.release(resourcePermit)
       throw error
     }
   }
@@ -102,12 +279,38 @@ public actor MetalVolumeExecutor {
     }
   }
 
+  private func validatePresentation(_ request: RenderRequest) throws {
+    let dimensions = request.scene.volume.layout.dimensions
+    guard dimensions.x >= 2, dimensions.y >= 2, dimensions.z >= 2 else {
+      throw MetalContractError.unsupportedVolumeDimensions
+    }
+    guard request.outputProfile == .displayPremultipliedRGBA8 else {
+      throw MetalContractError.unsupportedOutputProfile
+    }
+    guard request.outputIntent == .presentationOnly else {
+      throw MetalContractError.unsupportedOutputIntent
+    }
+  }
+
   private struct PreparedExecution {
     let samples: [Float]
     let controlRows: [SIMD4<Float>]
     let vectors: [SIMD4<Float>]
     let counts: [SIMD4<UInt32>]
     let outputByteCount: Int
+  }
+
+  private struct PreparedPresentationFrame {
+    let outputBuffer: any MTLBuffer
+    let countBuffer: any MTLBuffer
+    let cpuEncodingDuration: RenderPolicyDuration
+    let gpuRenderDuration: RenderPolicyDuration
+    let actualAllocatedBytes: UInt64
+  }
+
+  private struct PresentedFrame {
+    let instant: RenderPresentedInstant
+    let gpuDuration: RenderPolicyDuration
   }
 
   private func prepare(_ request: RenderRequest) throws -> PreparedExecution {
@@ -177,26 +380,35 @@ public actor MetalVolumeExecutor {
     )
   }
 
-  private func modeledResourceBytes(for prepared: PreparedExecution) throws -> UInt64 {
-    let lengths = [
-      try checkedByteCount(count: prepared.samples.count, stride: MemoryLayout<Float>.stride),
-      try checkedByteCount(
+  private func modeledResourceBytes(
+    for prepared: PreparedExecution,
+    outputOptions: MTLResourceOptions
+  ) throws -> UInt64 {
+    let allocations: [(length: Int, options: MTLResourceOptions)] = [
+      (try checkedByteCount(
+        count: prepared.samples.count,
+        stride: MemoryLayout<Float>.stride
+      ), .storageModeShared),
+      (try checkedByteCount(
         count: prepared.controlRows.count,
         stride: MemoryLayout<SIMD4<Float>>.stride
-      ),
-      try checkedByteCount(
+      ), .storageModeShared),
+      (try checkedByteCount(
         count: prepared.vectors.count,
         stride: MemoryLayout<SIMD4<Float>>.stride
-      ),
-      try checkedByteCount(
+      ), .storageModeShared),
+      (try checkedByteCount(
         count: prepared.counts.count,
         stride: MemoryLayout<SIMD4<UInt32>>.stride
-      ),
-      prepared.outputByteCount,
+      ), .storageModeShared),
+      (prepared.outputByteCount, outputOptions),
     ]
     var total: UInt64 = 0
-    for length in lengths {
-      let modeled = device.heapBufferSizeAndAlign(length: length, options: .storageModeShared)
+    for allocation in allocations {
+      let modeled = device.heapBufferSizeAndAlign(
+        length: allocation.length,
+        options: allocation.options
+      )
       guard let size = UInt64(exactly: modeled.size) else {
         throw MetalContractError.resourceSizeOverflow
       }
@@ -296,6 +508,167 @@ public actor MetalVolumeExecutor {
       accountedResourceBytes: permit.footprint.accountedBytes,
       actualAllocatedBytes: actualAllocated,
       shaderManifest: shaderManifest
+    )
+  }
+
+  @unsafe
+  private func renderPreparedForPresentation(
+    request: RenderRequest,
+    prepared: PreparedExecution,
+    permit: ResourceReservationPermit
+  ) throws -> PreparedPresentationFrame {
+    let started = DispatchTime.now().uptimeNanoseconds
+    guard
+      let sampleBuffer = unsafe makeBuffer(prepared.samples),
+      let controlBuffer = unsafe makeBuffer(prepared.controlRows),
+      let vectorBuffer = unsafe makeBuffer(prepared.vectors),
+      let countBuffer = unsafe makeBuffer(prepared.counts),
+      let outputBuffer = device.makeBuffer(
+        length: prepared.outputByteCount,
+        options: .storageModePrivate
+      )
+    else {
+      throw MetalContractError.resourceAllocationFailed
+    }
+    let actualAllocated = try allocatedBytes([
+      sampleBuffer, controlBuffer, vectorBuffer, countBuffer, outputBuffer,
+    ])
+    guard actualAllocated <= permit.footprint.accountedBytes else {
+      throw MetalContractError.resourceAllocationFailed
+    }
+    guard let commandBuffer = commandQueue.makeCommandBuffer(),
+          let encoder = commandBuffer.makeComputeCommandEncoder()
+    else {
+      throw MetalContractError.commandEncodingFailed
+    }
+    encoder.setComputePipelineState(pipeline)
+    encoder.setBuffer(sampleBuffer, offset: 0, index: 0)
+    encoder.setBuffer(controlBuffer, offset: 0, index: 1)
+    encoder.setBuffer(vectorBuffer, offset: 0, index: 2)
+    encoder.setBuffer(countBuffer, offset: 0, index: 3)
+    encoder.setBuffer(outputBuffer, offset: 0, index: 4)
+    let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
+    let threadHeight = max(
+      1,
+      min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, request.viewport.rows)
+    )
+    encoder.dispatchThreads(
+      MTLSize(width: request.viewport.columns, height: request.viewport.rows, depth: 1),
+      threadsPerThreadgroup: MTLSize(width: threadWidth, height: threadHeight, depth: 1)
+    )
+    encoder.endEncoding()
+    let committed = DispatchTime.now().uptimeNanoseconds
+    commandBuffer.commit()
+    commandBuffer.waitUntilCompleted()
+    guard commandBuffer.status == .completed else {
+      throw MetalContractError.commandExecutionFailed
+    }
+    return PreparedPresentationFrame(
+      outputBuffer: outputBuffer,
+      countBuffer: countBuffer,
+      cpuEncodingDuration: try RenderPolicyDuration(
+        nanoseconds: max(1, committed - started)
+      ),
+      gpuRenderDuration: try gpuDuration(commandBuffer),
+      actualAllocatedBytes: actualAllocated
+    )
+  }
+
+  @unsafe
+  private func present(
+    frame: PreparedPresentationFrame,
+    lease: MetalPresentationDrawableLease
+  ) async throws -> PresentedFrame {
+    let pass = MTLRenderPassDescriptor()
+    pass.colorAttachments[0].texture = lease.drawable.texture
+    pass.colorAttachments[0].loadAction = .clear
+    pass.colorAttachments[0].storeAction = .store
+    pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1)
+    guard let commandBuffer = commandQueue.makeCommandBuffer(),
+          let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass)
+    else {
+      throw MetalContractError.presentationCommandEncodingFailed
+    }
+    encoder.setRenderPipelineState(presentationPipeline)
+    encoder.setFragmentBuffer(frame.outputBuffer, offset: 0, index: 0)
+    encoder.setFragmentBuffer(frame.countBuffer, offset: 0, index: 1)
+    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+    encoder.endEncoding()
+
+    let stream = AsyncStream<MetalPresentationEvent>(bufferingPolicy: .bufferingNewest(2)) {
+      continuation in
+      commandBuffer.addCompletedHandler { completed in
+        continuation.yield(.commandCompleted(completed.status == .completed))
+      }
+      lease.drawable.addPresentedHandler { drawable in
+        continuation.yield(.presented(drawable.presentedTime))
+      }
+    }
+    commandBuffer.present(lease.drawable)
+    commandBuffer.commit()
+    let instant = try await withThrowingTaskGroup(of: RenderPresentedInstant.self) { group in
+      group.addTask {
+        var commandCompleted = false
+        var presented: RenderPresentedInstant?
+        for await event in stream {
+          try Task.checkCancellation()
+          switch event {
+          case .commandCompleted(false):
+            throw MetalContractError.commandExecutionFailed
+          case .commandCompleted(true):
+            commandCompleted = true
+          case .presented(let seconds):
+            presented = try Self.presentedInstant(from: seconds)
+          }
+          if commandCompleted, let presented { return presented }
+        }
+        throw MetalContractError.presentedTimeUnavailable
+      }
+      group.addTask {
+        try await Task.sleep(for: .seconds(2))
+        throw MetalContractError.presentationTimeout
+      }
+      guard let first = try await group.next() else {
+        throw MetalContractError.presentedTimeUnavailable
+      }
+      group.cancelAll()
+      return first
+    }
+    return PresentedFrame(
+      instant: instant,
+      gpuDuration: try gpuDuration(commandBuffer)
+    )
+  }
+
+  private enum MetalPresentationEvent: Sendable {
+    case commandCompleted(Bool)
+    case presented(Double)
+  }
+
+  private func gpuDuration(_ commandBuffer: any MTLCommandBuffer) throws
+    -> RenderPolicyDuration
+  {
+    let nanoseconds = (commandBuffer.gpuEndTime - commandBuffer.gpuStartTime)
+      * 1_000_000_000
+    guard nanoseconds.isFinite, nanoseconds > 0, nanoseconds < Double(UInt64.max) else {
+      throw MetalContractError.gpuTimingUnavailable
+    }
+    return try RenderPolicyDuration(
+      nanoseconds: max(1, UInt64(nanoseconds.rounded(.toNearestOrEven)))
+    )
+  }
+
+  nonisolated private static func presentedInstant(from seconds: Double) throws
+    -> RenderPresentedInstant
+  {
+    let nanoseconds = seconds * 1_000_000_000
+    guard seconds.isFinite, seconds > 0,
+          nanoseconds.isFinite, nanoseconds < Double(UInt64.max)
+    else {
+      throw MetalContractError.presentedTimeUnavailable
+    }
+    return RenderPresentedInstant(
+      nanoseconds: max(1, UInt64(nanoseconds.rounded(.toNearestOrEven)))
     )
   }
 

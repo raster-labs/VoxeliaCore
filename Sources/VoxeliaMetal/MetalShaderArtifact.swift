@@ -23,8 +23,15 @@ public struct MetalShaderArtifactManifest: Codable, Equatable, Sendable {
 
 public enum MetalShaderAuthority {
   public static let sourceSha256 =
-    "8c1fca0742aa6b233c2e2f81ae78839f8476121ba30ebf0b9d6d8922d94ea7b4"
+    "140ec99d8458390c1acf8e8673ad4b28e89d5b1fef3f4a079759d395c4d06400"
   public static let requiredEntryPoint = "voxeliaVolumeRaycast"
+  public static let presentationVertexEntryPoint = "voxeliaPresentationVertex"
+  public static let presentationFragmentEntryPoint = "voxeliaPresentationFragment"
+  public static let requiredEntryPoints = [
+    requiredEntryPoint,
+    presentationVertexEntryPoint,
+    presentationFragmentEntryPoint,
+  ]
 
   public static func stagedArtifact() throws -> (
     manifest: MetalShaderArtifactManifest,
@@ -54,7 +61,7 @@ public enum MetalShaderAuthority {
       ),
       manifest.schemaVersion == "1.0.0",
       manifest.sourceSha256 == sourceSha256,
-      manifest.entryPoints == [requiredEntryPoint]
+      manifest.entryPoints == requiredEntryPoints
     else {
       throw MetalContractError.shaderManifestInvalid
     }

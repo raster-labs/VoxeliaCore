@@ -126,3 +126,34 @@ kernel void voxeliaVolumeRaycast(
     }
     output[position.x + position.y * columns] = accumulated;
 }
+
+struct VoxeliaPresentationVertex {
+    float4 position [[position]];
+};
+
+vertex VoxeliaPresentationVertex voxeliaPresentationVertex(
+    uint vertexID [[vertex_id]]
+) {
+    constexpr float2 positions[3] = {
+        float2(-1.0f, -1.0f),
+        float2(3.0f, -1.0f),
+        float2(-1.0f, 3.0f),
+    };
+    VoxeliaPresentationVertex output;
+    output.position = float4(positions[vertexID], 0.0f, 1.0f);
+    return output;
+}
+
+fragment half4 voxeliaPresentationFragment(
+    VoxeliaPresentationVertex input [[stage_in]],
+    const device float4 *pixels [[buffer(0)]],
+    const device uint4 *counts [[buffer(1)]]
+) {
+    const uint columns = counts[1].x;
+    const uint rows = counts[1].y;
+    const uint2 position = uint2(input.position.xy);
+    if (position.x >= columns || position.y >= rows) {
+        return half4(0.0h);
+    }
+    return half4(clamp(pixels[position.x + position.y * columns], 0.0f, 1.0f));
+}

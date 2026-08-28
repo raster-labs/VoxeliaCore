@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0.0",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "entryRequestSha256": "a2bfb4370ab4bee2a4d14fda7a13835423849a61c0a1cb4a57ee24c92f473658",
+  "baseAcceptedCommit": "8a7844864709b02219db86b994a5eaf99c1d38fa",
+  "acceptanceClaim": false,
+  "requirements": [
+    {"id":"REQ-CORE-POST-PH12-DP-001","owner":"VoxeliaRendering","statement":"Bind one exact presentation surface, viewport and output profile into a backend-neutral target identity.","verification":["POST-PH12-DP-T001"]},
+    {"id":"REQ-CORE-POST-PH12-DP-002","owner":"VoxeliaRendering","statement":"Create a presentation target lease only from an authority-admitted presentation-only completion with an exactly matching surface, viewport and output profile.","verification":["POST-PH12-DP-T001","POST-PH12-DP-T002"]},
+    {"id":"REQ-CORE-POST-PH12-DP-003","owner":"VoxeliaMetal","statement":"Render live output on GPU and schedule one exact admitted CAMetalDrawable without CPU readback or image-object conversion.","verification":["POST-PH12-DP-T003","POST-PH12-DP-T004"]},
+    {"id":"REQ-CORE-POST-PH12-DP-004","owner":"VoxeliaMetal","statement":"Refuse device, drawable, texture, profile, dimensions, lifecycle and identity mismatches before presentation without fallback.","verification":["POST-PH12-DP-T002","POST-PH12-DP-T006","POST-PH12-DP-T011"]},
+    {"id":"REQ-CORE-POST-PH12-DP-005","owner":"VoxeliaExecution","statement":"Revalidate latest generation and cancellation before physical presentation and suppress stale completion without publication.","verification":["POST-PH12-DP-T005","POST-PH12-DP-T007"]},
+    {"id":"REQ-CORE-POST-PH12-DP-006","owner":"VoxeliaStorage","statement":"Account and release every Core-owned buffer reservation and single-use drawable lease on success, refusal, cancellation and failure.","verification":["POST-PH12-DP-T004","POST-PH12-DP-T005","POST-PH12-DP-T006","POST-PH12-DP-T008"]},
+    {"id":"REQ-CORE-POST-PH12-DP-007","owner":"VoxeliaRendering","statement":"Record actual presented callbacks and cadence from the exact leased generation without publishing a performance verdict.","verification":["POST-PH12-DP-T004","POST-PH12-DP-T007","POST-PH12-DP-T010"]},
+    {"id":"REQ-CORE-POST-PH12-DP-008","owner":"VoxeliaMetal","statement":"Preserve the accepted explicit offscreen readback path as a separate intent and prohibit live readback fallback.","verification":["POST-PH12-DP-T003","POST-PH12-DP-T009"]},
+    {"id":"REQ-CORE-POST-PH12-DP-009","owner":"VoxeliaCore","statement":"Retain the twelve explicit products, zero external dependencies, four-platform declarations, strict Swift 6 memory safety and accepted repository boundaries.","verification":["POST-PH12-DP-T012","POST-PH12-DP-T013","POST-PH12-DP-T014","POST-PH12-DP-T015"]}
+  ]
+}

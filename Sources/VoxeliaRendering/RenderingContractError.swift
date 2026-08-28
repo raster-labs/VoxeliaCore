@@ -54,4 +54,9 @@ public enum RenderingContractError: Error, Equatable, Sendable {
     case insufficientPerformanceSamples(required: Int, observed: Int)
     case mixedPerformanceRun
     case missingPresentedPerformanceSample
+    case presentationTargetViewportMismatch
+    case presentationTargetProfileMismatch
+    case presentationTargetRequiresPresentationOnly
+    case presentationAlreadyCommitted
+    case presentationCommitMismatch
 }

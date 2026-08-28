@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_phase_refusal_registry",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "entries": [
+    {"code":"VOX-REN-046","case":"presentationTargetViewportMismatch"},
+    {"code":"VOX-REN-047","case":"presentationTargetProfileMismatch"},
+    {"code":"VOX-REN-048","case":"presentationTargetRequiresPresentationOnly"},
+    {"code":"VOX-REN-049","case":"presentationAlreadyCommitted"},
+    {"code":"VOX-REN-050","case":"presentationCommitMismatch"},
+    {"code":"VOX-MTL-016","case":"presentationPipelineUnavailable"},
+    {"code":"VOX-MTL-017","case":"presentationTargetInactive"},
+    {"code":"VOX-MTL-018","case":"presentationTargetBusy"},
+    {"code":"VOX-MTL-019","case":"presentationTargetDescriptorMismatch"},
+    {"code":"VOX-MTL-020","case":"presentationDeviceMismatch"},
+    {"code":"VOX-MTL-021","case":"drawableUnavailable"},
+    {"code":"VOX-MTL-022","case":"drawableIdentifierOverflow"},
+    {"code":"VOX-MTL-023","case":"drawableTextureMismatch"},
+    {"code":"VOX-MTL-024","case":"drawableLeaseMismatch"},
+    {"code":"VOX-MTL-025","case":"presentationCommandEncodingFailed"},
+    {"code":"VOX-MTL-026","case":"presentedTimeUnavailable"},
+    {"code":"VOX-MTL-027","case":"presentationTimeout"}
+  ]
+}

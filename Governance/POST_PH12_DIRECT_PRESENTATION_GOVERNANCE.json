@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_phase_repository_governance",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "entryRequestSha256": "a2bfb4370ab4bee2a4d14fda7a13835423849a61c0a1cb4a57ee24c92f473658",
+  "baseAcceptedCommit": "8a7844864709b02219db86b994a5eaf99c1d38fa",
+  "implementationBranch": "codex/post-ph12-direct-presentation",
+  "truthState": "implementation_in_progress_not_accepted",
+  "runtimeShaderCompilationPermitted": false,
+  "directPresentationCPUReadbackPermitted": false,
+  "offscreenReadbackRemainsExplicitAndSeparate": true,
+  "performanceVerdictOwner": "Raster-Lab/VoxeliaValidation",
+  "sourceRepositoriesUsedAsRuntimeDependencies": [],
+  "patientDerivedMaterialUsed": false,
+  "shaderSourceSha256": "140ec99d8458390c1acf8e8673ad4b28e89d5b1fef3f4a079759d395c4d06400",
+  "artifactSha256": {
+    "macos": "4d436b15f8b71cda23643110b77b78dd62a4732875567b15b0a6aadd3eefb14b",
+    "ios": "8645ee6108b17f8b3c83ab128479b3b07a0767a7dbd9de597178883dc129098b",
+    "tvos": "9b417e9f978df50ce24cc0c4b87dd918b37c2eecf9dc5f47112247aecdc5591e",
+    "visionos": "5c34d39d899436b709b28a6ba0917c99be5dcc563c6395dee462468ca569e64e"
+  },
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

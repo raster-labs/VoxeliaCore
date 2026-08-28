@@ -27,6 +27,18 @@ public enum MetalRefusalRegistry {
     row("013", .operational, "commandExecutionFailed"),
     row("014", .operational, "gpuTimingUnavailable"),
     row("015", .safety, "readbackValueInvalid"),
+    row("016", .safety, "presentationPipelineUnavailable"),
+    row("017", .operational, "presentationTargetInactive"),
+    row("018", .operational, "presentationTargetBusy"),
+    row("019", .safety, "presentationTargetDescriptorMismatch"),
+    row("020", .safety, "presentationDeviceMismatch"),
+    row("021", .operational, "drawableUnavailable"),
+    row("022", .safety, "drawableIdentifierOverflow"),
+    row("023", .safety, "drawableTextureMismatch"),
+    row("024", .safety, "drawableLeaseMismatch"),
+    row("025", .operational, "presentationCommandEncodingFailed"),
+    row("026", .operational, "presentedTimeUnavailable"),
+    row("027", .operational, "presentationTimeout"),
   ]
 
   public static func identity(for error: MetalContractError) -> VoxeliaRefusalIdentity {
@@ -46,6 +58,18 @@ public enum MetalRefusalRegistry {
     case .commandExecutionFailed: all[12]
     case .gpuTimingUnavailable: all[13]
     case .readbackValueInvalid: all[14]
+    case .presentationPipelineUnavailable: all[15]
+    case .presentationTargetInactive: all[16]
+    case .presentationTargetBusy: all[17]
+    case .presentationTargetDescriptorMismatch: all[18]
+    case .presentationDeviceMismatch: all[19]
+    case .drawableUnavailable: all[20]
+    case .drawableIdentifierOverflow: all[21]
+    case .drawableTextureMismatch: all[22]
+    case .drawableLeaseMismatch: all[23]
+    case .presentationCommandEncodingFailed: all[24]
+    case .presentedTimeUnavailable: all[25]
+    case .presentationTimeout: all[26]
     }
   }
 

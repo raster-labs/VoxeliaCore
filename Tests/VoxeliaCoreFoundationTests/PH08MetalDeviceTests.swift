@@ -21,7 +21,7 @@ struct PH08MetalDeviceTests {
     let artifact = try MetalShaderAuthority.stagedArtifact()
     #expect(artifact.manifest.schemaVersion == "1.0.0")
     #expect(artifact.manifest.sourceSha256 == MetalShaderAuthority.sourceSha256)
-    #expect(artifact.manifest.entryPoints == [MetalShaderAuthority.requiredEntryPoint])
+    #expect(artifact.manifest.entryPoints == MetalShaderAuthority.requiredEntryPoints)
     #expect(!artifact.bytes.isEmpty)
     #if os(macOS)
       #expect(artifact.manifest.target == "air64-apple-macos15.0")
@@ -46,6 +46,18 @@ struct PH08MetalDeviceTests {
       .commandExecutionFailed,
       .gpuTimingUnavailable,
       .readbackValueInvalid,
+      .presentationPipelineUnavailable,
+      .presentationTargetInactive,
+      .presentationTargetBusy,
+      .presentationTargetDescriptorMismatch,
+      .presentationDeviceMismatch,
+      .drawableUnavailable,
+      .drawableIdentifierOverflow,
+      .drawableTextureMismatch,
+      .drawableLeaseMismatch,
+      .presentationCommandEncodingFailed,
+      .presentedTimeUnavailable,
+      .presentationTimeout,
     ]
     #expect(MetalRefusalRegistry.all.count == errors.count)
     #expect(Set(MetalRefusalRegistry.all.map(\.code)).count == errors.count)
@@ -53,6 +65,9 @@ struct PH08MetalDeviceTests {
       "VOX-MTL-001", "VOX-MTL-002", "VOX-MTL-003", "VOX-MTL-004", "VOX-MTL-005",
       "VOX-MTL-006", "VOX-MTL-007", "VOX-MTL-008", "VOX-MTL-009", "VOX-MTL-010",
       "VOX-MTL-011", "VOX-MTL-012", "VOX-MTL-013", "VOX-MTL-014", "VOX-MTL-015",
+      "VOX-MTL-016", "VOX-MTL-017", "VOX-MTL-018", "VOX-MTL-019", "VOX-MTL-020",
+      "VOX-MTL-021", "VOX-MTL-022", "VOX-MTL-023", "VOX-MTL-024", "VOX-MTL-025",
+      "VOX-MTL-026", "VOX-MTL-027",
     ])
   }
 

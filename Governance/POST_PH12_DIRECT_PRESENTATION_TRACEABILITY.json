@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_phase_traceability_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "tests": [
+    {"id":"POST-PH12-DP-T001","requirements":["REQ-CORE-POST-PH12-DP-001","REQ-CORE-POST-PH12-DP-002"],"test":"PostPH12PresentationTargetTests exactLeaseBinding"},
+    {"id":"POST-PH12-DP-T002","requirements":["REQ-CORE-POST-PH12-DP-002","REQ-CORE-POST-PH12-DP-004"],"test":"PostPH12PresentationTargetTests leaseRefusals"},
+    {"id":"POST-PH12-DP-T003","requirements":["REQ-CORE-POST-PH12-DP-003","REQ-CORE-POST-PH12-DP-008"],"test":"post-PH12 shader and no-readback static conformance"},
+    {"id":"POST-PH12-DP-T004","requirements":["REQ-CORE-POST-PH12-DP-003","REQ-CORE-POST-PH12-DP-006","REQ-CORE-POST-PH12-DP-007"],"test":"PostPH12PresentationTargetTests physicalDirectPresentation"},
+    {"id":"POST-PH12-DP-T005","requirements":["REQ-CORE-POST-PH12-DP-005","REQ-CORE-POST-PH12-DP-006"],"test":"PostPH12PresentationTargetTests preAdmissionSuppression"},
+    {"id":"POST-PH12-DP-T006","requirements":["REQ-CORE-POST-PH12-DP-004","REQ-CORE-POST-PH12-DP-006"],"test":"PostPH12PresentationTargetTests targetLifecycleRefusals"},
+    {"id":"POST-PH12-DP-T007","requirements":["REQ-CORE-POST-PH12-DP-005","REQ-CORE-POST-PH12-DP-007"],"test":"PostPH12PresentationTargetTests committedPresentationLifecycle"},
+    {"id":"POST-PH12-DP-T008","requirements":["REQ-CORE-POST-PH12-DP-006"],"test":"PH08MetalDeviceTests deviceResourceSoak plus post-PH12 failure snapshots"},
+    {"id":"POST-PH12-DP-T009","requirements":["REQ-CORE-POST-PH12-DP-008"],"test":"PostPH12PresentationTargetTests directOutputBoundary plus PH08 readback oracle"},
+    {"id":"POST-PH12-DP-T010","requirements":["REQ-CORE-POST-PH12-DP-007"],"test":"PH07PresentationObservationTests cadenceFromPresentedCallbacks"},
+    {"id":"POST-PH12-DP-T011","requirements":["REQ-CORE-POST-PH12-DP-004"],"test":"post-PH12 refusal registry and append-only source tests"},
+    {"id":"POST-PH12-DP-T012","requirements":["REQ-CORE-POST-PH12-DP-009"],"test":"four-platform ARM64 compile probe matrix"},
+    {"id":"POST-PH12-DP-T013","requirements":["REQ-CORE-POST-PH12-DP-009"],"test":"accepted commit PH-09 canonical conformance replay"},
+    {"id":"POST-PH12-DP-T014","requirements":["REQ-CORE-POST-PH12-DP-009"],"test":"post-PH12 product dependency API and provenance static conformance"},
+    {"id":"POST-PH12-DP-T015","requirements":["REQ-CORE-POST-PH12-DP-009"],"test":"complete Swift package test suite"}
+  ]
+}

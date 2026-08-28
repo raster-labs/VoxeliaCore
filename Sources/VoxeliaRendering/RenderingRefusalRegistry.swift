@@ -57,6 +57,11 @@ public enum RenderingRefusalRegistry {
         row("043", .operational, "insufficientPerformanceSamples"),
         row("044", .safety, "mixedPerformanceRun"),
         row("045", .operational, "missingPresentedPerformanceSample"),
+        row("046", .safety, "presentationTargetViewportMismatch"),
+        row("047", .safety, "presentationTargetProfileMismatch"),
+        row("048", .safety, "presentationTargetRequiresPresentationOnly"),
+        row("049", .safety, "presentationAlreadyCommitted"),
+        row("050", .safety, "presentationCommitMismatch"),
     ]
 
     public static func identity(for error: RenderingContractError) -> VoxeliaRefusalIdentity {
@@ -106,6 +111,11 @@ public enum RenderingRefusalRegistry {
         case .insufficientPerformanceSamples: all[42]
         case .mixedPerformanceRun: all[43]
         case .missingPresentedPerformanceSample: all[44]
+        case .presentationTargetViewportMismatch: all[45]
+        case .presentationTargetProfileMismatch: all[46]
+        case .presentationTargetRequiresPresentationOnly: all[47]
+        case .presentationAlreadyCommitted: all[48]
+        case .presentationCommitMismatch: all[49]
         }
     }
 

@@ -1,4 +1,4 @@
-# VoxeliaCore PH-09 consolidated acceptance agent instructions
+# VoxeliaCore post-PH12 direct-presentation agent instructions
 
 ## Authority and phase
 
@@ -17,6 +17,22 @@
 - PH-08 accepted state is bound by `Docs/CONTROLLED_INPUT.json`.
 - Work on `codex/...` branches. Do not tag or release PH-09; it is an
   unversioned programme phase.
+
+## Post-PH12 supersession
+
+- The accepted PH12 programme state and the explicit product-adoption entry
+  authorization bound to SHA-256
+  `a2bfb4370ab4bee2a4d14fda7a13835423849a61c0a1cb4a57ee24c92f473658`
+  supersede only the PH-09 prohibition on new runtime contracts, public API
+  expansion and display scheduling for branch
+  `codex/post-ph12-direct-presentation`.
+- PA-01 is limited to the smallest Core-owned physically direct Metal
+  presentation target/lease and executor needed before RasterOneImage
+  adoption. Preserve every other architecture, safety, privacy, dependency,
+  shader-authority, platform, evidence and no-release rule in this file.
+- The accepted PH12 Core commit is
+  `8a7844864709b02219db86b994a5eaf99c1d38fa`. New work must remain a
+  candidate derived from that commit; it is not an accepted state or release.
 
 ## PH-09 boundary
 
