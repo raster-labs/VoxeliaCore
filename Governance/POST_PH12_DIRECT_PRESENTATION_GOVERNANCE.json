@@ -6,7 +6,9 @@
   "entryRequestSha256": "a2bfb4370ab4bee2a4d14fda7a13835423849a61c0a1cb4a57ee24c92f473658",
   "baseAcceptedCommit": "8a7844864709b02219db86b994a5eaf99c1d38fa",
   "implementationBranch": "codex/post-ph12-direct-presentation",
-  "truthState": "implementation_in_progress_not_accepted",
+  "truthState": "locally_qualified_candidate_ready_for_validation_not_accepted",
+  "implementationCommit": "74abf8d66a21a17aa99e6ea5049ec3da4f27963f",
+  "implementationTree": "81b00271053525dae5f0cdf5abfc221edbd36fd5",
   "runtimeShaderCompilationPermitted": false,
   "directPresentationCPUReadbackPermitted": false,
   "offscreenReadbackRemainsExplicitAndSeparate": true,
@@ -20,6 +22,7 @@
     "tvos": "9b417e9f978df50ce24cc0c4b87dd918b37c2eecf9dc5f47112247aecdc5591e",
     "visionos": "5c34d39d899436b709b28a6ba0917c99be5dcc563c6395dee462468ca569e64e"
   },
+  "localQualificationRecord": "Governance/POST_PH12_DIRECT_PRESENTATION_LOCAL_QUALIFICATION.json",
   "acceptanceClaim": false,
   "releaseClaim": false
 }

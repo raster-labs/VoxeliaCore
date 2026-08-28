@@ -118,6 +118,9 @@ def governance_errors(root: Path = ROOT) -> list[str]:
         "entryRequestSha256": ENTRY_REQUEST_SHA256,
         "baseAcceptedCommit": BASE_ACCEPTED_COMMIT,
         "implementationBranch": "codex/post-ph12-direct-presentation",
+        "truthState": "locally_qualified_candidate_ready_for_validation_not_accepted",
+        "implementationCommit": "74abf8d66a21a17aa99e6ea5049ec3da4f27963f",
+        "implementationTree": "81b00271053525dae5f0cdf5abfc221edbd36fd5",
         "runtimeShaderCompilationPermitted": False,
         "directPresentationCPUReadbackPermitted": False,
         "offscreenReadbackRemainsExplicitAndSeparate": True,
@@ -125,6 +128,7 @@ def governance_errors(root: Path = ROOT) -> list[str]:
         "patientDerivedMaterialUsed": False,
         "shaderSourceSha256": SOURCE_SHA256,
         "artifactSha256": {name: value[0] for name, value in ARTIFACTS.items()},
+        "localQualificationRecord": "Governance/POST_PH12_DIRECT_PRESENTATION_LOCAL_QUALIFICATION.json",
         "acceptanceClaim": False,
         "releaseClaim": False,
     }
@@ -146,6 +150,21 @@ def governance_errors(root: Path = ROOT) -> list[str]:
     }
     if not NEW_PUBLIC_TYPES.issubset(owned):
         errors.append("post-PH12 public types are not fully owned")
+    qualification = load_json(
+        "Governance/POST_PH12_DIRECT_PRESENTATION_LOCAL_QUALIFICATION.json", root
+    )
+    if qualification.get("implementationCommit") != expected["implementationCommit"]:
+        errors.append("post-PH12 qualification implementation commit differs")
+    if qualification.get("implementationTree") != expected["implementationTree"]:
+        errors.append("post-PH12 qualification implementation tree differs")
+    if qualification.get("sourceStateCleanAtQualification") is not True:
+        errors.append("post-PH12 qualification was not replayed from clean source")
+    if qualification.get("actualVisibleCompositorCallbackQualification") != (
+        "pending_voxelia_validation_application_host"
+    ):
+        errors.append("post-PH12 Core makes an invalid visible-compositor claim")
+    if qualification.get("acceptanceClaim") is not False:
+        errors.append("post-PH12 qualification makes an acceptance claim")
     return errors
 
 

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_phase_local_qualification",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "entryRequestSha256": "a2bfb4370ab4bee2a4d14fda7a13835423849a61c0a1cb4a57ee24c92f473658",
+  "implementationCommit": "74abf8d66a21a17aa99e6ea5049ec3da4f27963f",
+  "implementationTree": "81b00271053525dae5f0cdf5abfc221edbd36fd5",
+  "qualificationMethod": "fresh_single_branch_clone_of_pushed_candidate",
+  "sourceStateCleanAtQualification": true,
+  "gates": [
+    {"name":"lint","result":"passed","resultSha256":"505cca61f23e68f838e176c99f1c874ea2d5269ba26e1a5c3e3d4c3dac1fe2d6"},
+    {"name":"conformance","result":"passed","resultSha256":"bc0d2fb4f8e287b2e4a47802b012882d45b7d206ac7bd9c52ed1a45a1820abee"},
+    {"name":"build","result":"passed","resultSha256":"4b693c737f8a4866811aadc33a9f186538b90af090021ab15a424867cdb67cdd"},
+    {"name":"test","result":"passed","resultSha256":"5335aa5b13a593016656076bc4955bc4aba73552afec77004cbff626b72ea1db"},
+    {"name":"platform-probes","result":"passed","resultSha256":"22b9882323a5463d6295091012836cb6b9d24999454905e2ed346e9662d03689"},
+    {"name":"metal-artifact-replay","result":"passed","resultSha256":"41381b724d58315b811ac66d849f54be5683cb9c4ff71b085ee56760c91e9b3f"},
+    {"name":"verify","result":"passed","resultSha256":"537bce932fbd52e0f91eb648f10560d48423c4e803232efe0e7c85174a6b8234"}
+  ],
+  "platforms": [
+    {"name":"macOS","minimum":"15.0","architecture":"arm64","result":"passed"},
+    {"name":"iOS","minimum":"18.0","architecture":"arm64","result":"passed"},
+    {"name":"tvOS","minimum":"18.0","architecture":"arm64","result":"passed"},
+    {"name":"visionOS","minimum":"2.0","architecture":"arm64","result":"passed"}
+  ],
+  "testSummary": {"swiftTests":127,"swiftSuites":26,"newDirectPresentationTests":8},
+  "acceptedBaselineReplay": "passed",
+  "actualVisibleCompositorCallbackQualification": "pending_voxelia_validation_application_host",
+  "commandLineHostWithoutVisibleCompositor": "typed_presented_time_unavailable_refusal_and_zero_resource_residue_verified",
+  "patientDerivedMaterialUsed": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}
