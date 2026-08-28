@@ -46,6 +46,75 @@ public enum MetalDirectPresentationDecision: Sendable {
   case presentationSuppressed(RenderPresentationSuppressionReason)
 }
 
+private final class MetalCallbackBox<Value: Sendable>: @unchecked Sendable {
+  private enum State {
+    case awaiting
+    case recorded(Value)
+    case waiting(CheckedContinuation<Value?, Never>)
+    case finished
+  }
+
+  private let lock = NSLock()
+  private var state = State.awaiting
+
+  func record(_ value: Value) {
+    var continuation: CheckedContinuation<Value?, Never>?
+    lock.lock()
+    switch state {
+    case .awaiting:
+      state = .recorded(value)
+    case .waiting(let waiting):
+      state = .finished
+      continuation = waiting
+    case .recorded, .finished:
+      break
+    }
+    lock.unlock()
+    continuation?.resume(returning: value)
+  }
+
+  func wait() async -> Value? {
+    await withCheckedContinuation { continuation in
+      var immediate: Value?
+      var shouldResume = false
+      var shouldStartTimeout = false
+      lock.lock()
+      switch state {
+      case .awaiting:
+        state = .waiting(continuation)
+        shouldStartTimeout = true
+      case .recorded(let value):
+        state = .finished
+        immediate = value
+        shouldResume = true
+      case .waiting, .finished:
+        state = .finished
+        shouldResume = true
+      }
+      lock.unlock()
+      if shouldResume {
+        continuation.resume(returning: immediate)
+      } else if shouldStartTimeout {
+        Task.detached { [weak self] in
+          try? await Task.sleep(for: .seconds(2))
+          self?.timeout()
+        }
+      }
+    }
+  }
+
+  private func timeout() {
+    var continuation: CheckedContinuation<Value?, Never>?
+    lock.lock()
+    if case .waiting(let waiting) = state {
+      state = .finished
+      continuation = waiting
+    }
+    lock.unlock()
+    continuation?.resume(returning: nil)
+  }
+}
+
 public actor MetalVolumeExecutor {
   private let device: any MTLDevice
   private let commandQueue: any MTLCommandQueue
@@ -595,54 +664,29 @@ public actor MetalVolumeExecutor {
     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
     encoder.endEncoding()
 
-    let stream = AsyncStream<MetalPresentationEvent>(bufferingPolicy: .bufferingNewest(2)) {
-      continuation in
-      commandBuffer.addCompletedHandler { completed in
-        continuation.yield(.commandCompleted(completed.status == .completed))
-      }
-      lease.drawable.addPresentedHandler { drawable in
-        continuation.yield(.presented(drawable.presentedTime))
-      }
+    let commandCallback = MetalCallbackBox<Bool>()
+    let presentedCallback = MetalCallbackBox<Double>()
+    commandBuffer.addCompletedHandler { completed in
+      commandCallback.record(completed.status == .completed)
+    }
+    lease.drawable.addPresentedHandler { drawable in
+      presentedCallback.record(drawable.presentedTime)
     }
     commandBuffer.present(lease.drawable)
     commandBuffer.commit()
-    let instant = try await withThrowingTaskGroup(of: RenderPresentedInstant.self) { group in
-      group.addTask {
-        var commandCompleted = false
-        var presented: RenderPresentedInstant?
-        for await event in stream {
-          try Task.checkCancellation()
-          switch event {
-          case .commandCompleted(false):
-            throw MetalContractError.commandExecutionFailed
-          case .commandCompleted(true):
-            commandCompleted = true
-          case .presented(let seconds):
-            presented = try Self.presentedInstant(from: seconds)
-          }
-          if commandCompleted, let presented { return presented }
-        }
-        throw MetalContractError.presentedTimeUnavailable
-      }
-      group.addTask {
-        try await Task.sleep(for: .seconds(2))
-        throw MetalContractError.presentationTimeout
-      }
-      guard let first = try await group.next() else {
-        throw MetalContractError.presentedTimeUnavailable
-      }
-      group.cancelAll()
-      return first
+    async let commandCompleted = commandCallback.wait()
+    async let presentedSeconds = presentedCallback.wait()
+    guard let commandSucceeded = await commandCompleted,
+      let seconds = await presentedSeconds
+    else {
+      throw MetalContractError.presentationTimeout
     }
+    guard commandSucceeded else { throw MetalContractError.commandExecutionFailed }
+    let instant = try Self.presentedInstant(from: seconds)
     return PresentedFrame(
       instant: instant,
       gpuDuration: try gpuDuration(commandBuffer)
     )
-  }
-
-  private enum MetalPresentationEvent: Sendable {
-    case commandCompleted(Bool)
-    case presented(Double)
   }
 
   private func gpuDuration(_ commandBuffer: any MTLCommandBuffer) throws
