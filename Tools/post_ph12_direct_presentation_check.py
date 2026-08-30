@@ -301,7 +301,8 @@ def implementation_errors(root: Path = ROOT) -> list[str]:
         errors.append("candidate change inventory could not be read")
     else:
         allowed = (
-            "AGENTS.md", "Shaders/", "Sources/VoxeliaMetal/", "Sources/VoxeliaRendering/",
+            "AGENTS.md", "Package.swift", "Shaders/", "Sources/VoxeliaInteraction/",
+            "Sources/VoxeliaMetal/", "Sources/VoxeliaRendering/",
             "Tests/", "Governance/API_OWNERSHIP.json", "Governance/POST_PH12_", "Scripts/",
             "Tools/post_ph12_", "Tools/Tests/test_post_ph12_",
         )

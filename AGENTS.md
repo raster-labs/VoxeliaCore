@@ -34,6 +34,28 @@
   `8a7844864709b02219db86b994a5eaf99c1d38fa`. New work must remain a
   candidate derived from that commit; it is not an accepted state or release.
 
+## PA-04 interaction-transaction supersession
+
+- The later final-architecture entry
+  `POST-PH12-PA04-FINAL-ARCHITECTURE-ENTRY-001.json`, sealed at SHA-256
+  `12aea35ac764a797085125d88f863303e1a4fbe5b1bb5c6bca1c53cbedaad174`,
+  supersedes only the PH-09 deferral of Core-owned interaction contracts for
+  branch `codex/pa04-interaction-intents` from exact Core baseline
+  `dd1e0b70961d8d6fb546a600b3b8e812e1badc44`.
+- This increment is limited to renderer-neutral, bounded interaction
+  transactions: opaque session and gesture identity; monotonic epoch and
+  revision; immutable camera, viewport and transfer-function state;
+  begin/update/end/cancel; stale suppression; exact settled handoff; terminal
+  close; stable payload-free refusals; and a deterministic bridge to the
+  existing render-policy interaction identity.
+- UI gesture recognition, application and product policy, Medical and DICOM
+  meaning, persistent Metal residency, render-session execution, renderer
+  selection and runtime fallback remain outside this increment.
+- Preserve the deleted `Raster-Lab/Voxelia` repository as provenance-only; it
+  is prohibited as source, dependency, fallback, mirror, or rollback input.
+- This candidate does not change a renderer default, authorize patient use,
+  create a clinical claim, tag, release, or external distribution.
+
 ## PH-09 boundary
 
 - Preserve the complete accepted PH-01 through PH-08 Core state at commit

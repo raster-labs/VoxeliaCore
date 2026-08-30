@@ -82,7 +82,7 @@ let package = Package(
         ),
         .target(
             name: "VoxeliaInteraction",
-            dependencies: ["VoxeliaRendering"],
+            dependencies: ["VoxeliaCore", "VoxeliaRendering"],
             swiftSettings: [.strictMemorySafety()]
         ),
         .target(
