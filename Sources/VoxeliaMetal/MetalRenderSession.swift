@@ -1,0 +1,451 @@
+// SPDX-License-Identifier: MIT
+
+import VoxeliaCore
+import VoxeliaExecution
+import VoxeliaImaging
+import VoxeliaRendering
+import VoxeliaStorage
+
+#if !(os(macOS) || os(iOS) || os(tvOS) || os(visionOS))
+  #error("VoxeliaMetal supports Apple operating systems only.")
+#endif
+
+#if !arch(arm64)
+  #error("VoxeliaMetal requires Apple Silicon ARM64.")
+#endif
+
+public enum MetalRenderSessionState: String, Hashable, Sendable {
+  case open
+  case closing
+  case closed
+}
+
+public struct MetalRenderSessionTimingObservation: Hashable, Sendable {
+  public let generation: ExecutionGeneration
+  public let mode: RenderPolicyMode
+  public let totalDuration: RenderPolicyDuration
+  public let presentedInstant: RenderPresentedInstant
+}
+
+public struct MetalRenderSessionFrameObservation: Sendable {
+  public let mode: RenderPolicyMode
+  public let timing: MetalRenderSessionTimingObservation
+  public let presentation: MetalResidentDirectPresentationObservation
+}
+
+public enum MetalRenderSessionFrameDecision: Sendable {
+  case presented(MetalRenderSessionFrameObservation)
+  case executionSuppressed(ExecutionSuppressionReason)
+  case presentationSuppressed(RenderPresentationSuppressionReason)
+}
+
+/// A bounded, payload-free view of session lifecycle, pacing, presentation,
+/// residency, and resource facts.
+public struct MetalRenderSessionSnapshot: Sendable {
+  public let sessionIdentity: ExecutionSessionIdentity
+  public let state: MetalRenderSessionState
+  public let target: RenderPresentationTargetDescriptor
+  public let inFlightOperationCount: Int
+  public let submittedFrameTotal: UInt64
+  public let presentedFrameTotal: UInt64
+  public let suppressedFrameTotal: UInt64
+  /// Failures after a frame received an execution ticket. Policy, request,
+  /// missing-residency, and closed-session refusals occur before submission.
+  public let failedSubmittedFrameTotal: UInt64
+  public let retainedTimingObservations: [MetalRenderSessionTimingObservation]
+  public let pacingEstimator: ModeSeparatedRenderEstimator
+  public let policy: RenderPolicySnapshot
+  public let execution: LatestWinsExecutionSnapshot
+  public let presentation: RenderPresentationSnapshot
+  public let resources: ResourceLedgerSnapshot
+  public let residency: MetalVolumeResidencySnapshot
+}
+
+/// Core-owned direct-presentation facade for one target and one resident
+/// scalar volume. Product gesture recognition, workflow, and domain meaning
+/// remain outside this type.
+@MainActor
+public final class MetalRenderSession {
+  public nonisolated let sessionIdentity: ExecutionSessionIdentity
+
+  private let target: MetalLayerPresentationTarget
+  private let executor: MetalVolumeExecutor
+  private let executionGate: LatestWinsExecutionGate
+  private let presentationAuthority: RenderPresentationAuthority
+  private let ledger: BoundedResourceLedger
+  private let residency: MetalVolumeResidency
+  private let timingCapacity: Int
+  private var policy: RenderPolicy
+  private var pacingEstimator = ModeSeparatedRenderEstimator()
+  private var currentResidentVolume: MetalResidentVolumeHandle?
+  private var state: MetalRenderSessionState = .open
+  private var inFlightOperationCount = 0
+  private var drainWaiters: [CheckedContinuation<Void, Never>] = []
+  private var closeWaiters: [
+    CheckedContinuation<Result<Void, MetalContractError>, Never>
+  ] = []
+  private var terminalCloseResult: Result<Void, MetalContractError>?
+  private var timingObservations: [MetalRenderSessionTimingObservation] = []
+  private var submittedFrameTotal: UInt64 = 0
+  private var presentedFrameTotal: UInt64 = 0
+  private var suppressedFrameTotal: UInt64 = 0
+  private var failedSubmittedFrameTotal: UInt64 = 0
+
+  public init(
+    target: MetalLayerPresentationTarget,
+    sessionIdentity: ExecutionSessionIdentity,
+    residencyIdentity: MetalVolumeResidencyIdentity,
+    ledgerIdentity: ResourceLedgerIdentity,
+    resourceBudget: ResourceBudget,
+    presentationAuthorityIdentity: RenderPresentationAuthorityIdentity,
+    policyConfiguration: RenderPolicyConfiguration,
+    observationCapacity: Int = 64
+  ) async throws {
+    let executor = try MetalVolumeExecutor()
+    guard target.deviceRegistryID == executor.deviceRegistryID else {
+      throw MetalContractError.residentVolumeDeviceMismatch
+    }
+    let ledger = BoundedResourceLedger(
+      ledgerIdentity: ledgerIdentity,
+      budget: resourceBudget
+    )
+    let residency = await executor.makeVolumeResidency(
+      identity: residencyIdentity,
+      ledger: ledger
+    )
+    let descriptor = target.descriptor
+    let executionGate = LatestWinsExecutionGate(sessionIdentity: sessionIdentity)
+    let presentationAuthority = try RenderPresentationAuthority(
+      authorityIdentity: presentationAuthorityIdentity,
+      surfaceIdentity: descriptor.surfaceIdentity,
+      sessionIdentity: sessionIdentity,
+      capacity: observationCapacity
+    )
+    self.target = target
+    self.executor = executor
+    self.executionGate = executionGate
+    self.presentationAuthority = presentationAuthority
+    self.ledger = ledger
+    self.residency = residency
+    self.sessionIdentity = sessionIdentity
+    timingCapacity = observationCapacity
+    policy = RenderPolicy(configuration: policyConfiguration)
+  }
+
+  public func publish(
+    _ volume: NativeScalarVolume,
+    replacementPolicy: MetalResidentVolumeReplacementPolicy = .refuseExisting
+  ) async throws -> MetalResidentVolumeHandle {
+    try beginOperation()
+    defer { finishOperation() }
+    let handle: MetalResidentVolumeHandle
+    do {
+      handle = try await residency.publish(
+        volume,
+        replacementPolicy: replacementPolicy
+      )
+    } catch {
+      if replacementPolicy == .replaceExisting,
+         (await residency.snapshot()).state != .resident {
+        currentResidentVolume = nil
+      }
+      throw error
+    }
+    guard state == .open else {
+      _ = try? await residency.clear(handle)
+      throw MetalContractError.residentVolumeSessionClosed
+    }
+    currentResidentVolume = handle
+    return handle
+  }
+
+  public func clearResidentVolume() async throws -> MetalVolumeEvictionObservation {
+    try beginOperation()
+    defer { finishOperation() }
+    guard let handle = currentResidentVolume else {
+      throw MetalContractError.residentVolumeMissing
+    }
+    let observation = try await residency.clear(handle)
+    if currentResidentVolume == handle { currentResidentVolume = nil }
+    return observation
+  }
+
+  public func handleMemoryPressure() async throws -> MetalVolumeEvictionObservation? {
+    try beginOperation()
+    defer { finishOperation() }
+    let handleBeforeEviction = currentResidentVolume
+    let observation = try await residency.evictForMemoryPressure()
+    if observation != nil, currentResidentVolume == handleBeforeEviction {
+      currentResidentVolume = nil
+    }
+    return observation
+  }
+
+  public func resize(to viewport: RenderViewport) throws {
+    try requireOpen()
+    try target.resize(to: viewport)
+  }
+
+  public func beginInteraction(
+    _ identity: RenderPolicyInteractionIdentity
+  ) throws -> RenderPolicyCommitment {
+    try requireOpen()
+    return try policy.beginInteraction(identity)
+  }
+
+  public func concludeInteraction(
+    _ identity: RenderPolicyInteractionIdentity
+  ) throws -> RenderPolicyConclusion {
+    try requireOpen()
+    return try policy.concludeInteraction(identity)
+  }
+
+  @discardableResult
+  public func cancelCurrentFrame() async throws -> ExecutionCancellation? {
+    try requireOpen()
+    return await executionGate.cancelCurrent()
+  }
+
+  public func submit(
+    scene: RenderScene,
+    mode: RenderPolicyMode
+  ) async throws -> MetalRenderSessionFrameDecision {
+    try beginOperation()
+    defer { finishOperation() }
+    guard let residentVolume = currentResidentVolume else {
+      throw MetalContractError.residentVolumeMissing
+    }
+    let policySnapshot = policy.snapshot()
+    let commitment: RenderPolicyCommitment?
+    let quality: RenderQualityCommitment
+    switch mode {
+    case .interactive:
+      guard let active = policySnapshot.activeCommitment else {
+        throw RenderingContractError.policyInteractionNotActive
+      }
+      commitment = active
+      quality = active.quality
+    case .settled:
+      guard policySnapshot.activeCommitment == nil else {
+        throw RenderingContractError.settledObservationDuringInteraction
+      }
+      commitment = nil
+      quality = policy.configuration.qualityRungs[policySnapshot.nextRungIndex]
+    }
+    let descriptor = target.descriptor
+    let request = try RenderRequest(
+      scene: scene,
+      viewport: descriptor.viewport,
+      quality: quality,
+      outputProfile: .displayPremultipliedRGBA8,
+      outputIntent: .presentationOnly
+    )
+    let ticket = try await executionGate.submit(
+      workloadIdentity: request.contentIdentity
+    )
+    increment(&submittedFrameTotal)
+    do {
+      let scheduled = try ScheduledRenderRequest(ticket: ticket, request: request)
+      let reservationIdentity = try frameReservationIdentity(
+        ticket: ticket,
+        requestIdentity: request.contentIdentity
+      )
+      let decision = try await executor.executeResidentPresentation(
+        scheduled: scheduled,
+        residentVolume: residentVolume,
+        residency: residency,
+        executionGate: executionGate,
+        presentationAuthority: presentationAuthority,
+        target: target,
+        ledger: ledger,
+        reservationIdentity: reservationIdentity
+      )
+      switch decision {
+      case .executionSuppressed(let reason):
+        increment(&suppressedFrameTotal)
+        return .executionSuppressed(reason)
+      case .presentationSuppressed(let reason):
+        increment(&suppressedFrameTotal)
+        return .presentationSuppressed(reason)
+      case .presented(let observation):
+        let duration = try totalDuration(observation)
+        switch mode {
+        case .interactive:
+          pacingEstimator.recordInteractive(duration)
+          if let commitment,
+             policy.snapshot().activeCommitment == commitment {
+            _ = try policy.recordInteractive(duration, for: commitment)
+          }
+        case .settled:
+          pacingEstimator.recordSettled(duration)
+          if policy.snapshot().activeCommitment == nil {
+            _ = try policy.recordSettled(duration)
+          }
+        }
+        let timing = MetalRenderSessionTimingObservation(
+          generation: ticket.generation,
+          mode: mode,
+          totalDuration: duration,
+          presentedInstant: observation.presented.presentedInstant
+        )
+        timingObservations.append(timing)
+        if timingObservations.count > timingCapacity {
+          timingObservations.removeFirst()
+        }
+        increment(&presentedFrameTotal)
+        return .presented(
+          MetalRenderSessionFrameObservation(
+            mode: mode,
+            timing: timing,
+            presentation: observation
+          )
+        )
+      }
+    } catch {
+      increment(&failedSubmittedFrameTotal)
+      throw error
+    }
+  }
+
+  /// Stops admission, cancels the latest generation, drains every in-flight
+  /// operation, invalidates the target, and releases the resident allocation.
+  @discardableResult
+  public func closeAndDrain() async throws -> MetalRenderSessionSnapshot {
+    switch state {
+    case .closed:
+      if case .failure(let error) = terminalCloseResult { throw error }
+      return await snapshot()
+    case .closing:
+      let result = await withCheckedContinuation {
+        (continuation: CheckedContinuation<Result<Void, MetalContractError>, Never>) in
+        closeWaiters.append(continuation)
+      }
+      try result.get()
+      return await snapshot()
+    case .open:
+      state = .closing
+    }
+    _ = await executionGate.close()
+    target.setActive(false)
+    if inFlightOperationCount > 0 { await waitForDrain() }
+    do {
+      _ = try await residency.close()
+      target.invalidate()
+      currentResidentVolume = nil
+      let resources = await ledger.snapshot()
+      guard resources.activeReservationCount == 0,
+            resources.residentBytes == 0,
+            resources.cumulativeReservedBytes == resources.cumulativeReleasedBytes else {
+        throw MetalContractError.residentVolumeAccountingMismatch
+      }
+      terminalCloseResult = .success(())
+      state = .closed
+      finishClose(with: .success(()))
+      return await snapshot()
+    } catch let error as MetalContractError {
+      terminalCloseResult = .failure(error)
+      state = .closed
+      finishClose(with: .failure(error))
+      throw error
+    } catch {
+      let refusal = MetalContractError.residentVolumeAccountingMismatch
+      terminalCloseResult = .failure(refusal)
+      state = .closed
+      finishClose(with: .failure(refusal))
+      throw refusal
+    }
+  }
+
+  public func snapshot() async -> MetalRenderSessionSnapshot {
+    async let executionSnapshot = executionGate.snapshot()
+    async let presentationSnapshot = presentationAuthority.snapshot()
+    async let resourceSnapshot = ledger.snapshot()
+    async let residencySnapshot = residency.snapshot()
+    return await MetalRenderSessionSnapshot(
+      sessionIdentity: sessionIdentity,
+      state: state,
+      target: target.descriptor,
+      inFlightOperationCount: inFlightOperationCount,
+      submittedFrameTotal: submittedFrameTotal,
+      presentedFrameTotal: presentedFrameTotal,
+      suppressedFrameTotal: suppressedFrameTotal,
+      failedSubmittedFrameTotal: failedSubmittedFrameTotal,
+      retainedTimingObservations: timingObservations,
+      pacingEstimator: pacingEstimator,
+      policy: policy.snapshot(),
+      execution: executionSnapshot,
+      presentation: presentationSnapshot,
+      resources: resourceSnapshot,
+      residency: residencySnapshot
+    )
+  }
+
+  private func requireOpen() throws {
+    guard state == .open else {
+      throw MetalContractError.residentVolumeSessionClosed
+    }
+  }
+
+  private func beginOperation() throws {
+    try requireOpen()
+    let (next, overflow) = inFlightOperationCount.addingReportingOverflow(1)
+    guard !overflow else { throw MetalContractError.resourceSizeOverflow }
+    inFlightOperationCount = next
+  }
+
+  private func finishOperation() {
+    guard inFlightOperationCount > 0 else { return }
+    inFlightOperationCount -= 1
+    if inFlightOperationCount == 0 {
+      let waiters = drainWaiters
+      drainWaiters = []
+      for waiter in waiters { waiter.resume() }
+    }
+  }
+
+  private func waitForDrain() async {
+    guard inFlightOperationCount > 0 else { return }
+    await withCheckedContinuation { continuation in
+      drainWaiters.append(continuation)
+    }
+  }
+
+  private func finishClose(with result: Result<Void, MetalContractError>) {
+    let waiters = closeWaiters
+    closeWaiters = []
+    for waiter in waiters { waiter.resume(returning: result) }
+  }
+
+  private func totalDuration(
+    _ observation: MetalResidentDirectPresentationObservation
+  ) throws -> RenderPolicyDuration {
+    let (render, firstOverflow) = observation.cpuEncodingDuration.nanoseconds
+      .addingReportingOverflow(observation.gpuRenderDuration.nanoseconds)
+    let (total, secondOverflow) = render.addingReportingOverflow(
+      observation.gpuPresentationDuration.nanoseconds
+    )
+    guard !firstOverflow, !secondOverflow else {
+      throw MetalContractError.resourceSizeOverflow
+    }
+    return try RenderPolicyDuration(nanoseconds: total)
+  }
+
+  private func frameReservationIdentity(
+    ticket: ExecutionTicket,
+    requestIdentity: VoxeliaDigest
+  ) throws -> ResourceReservationIdentity {
+    var payload = sessionIdentity.digest.bytes
+    payload.append(contentsOf: ticket.contentIdentity.bytes)
+    payload.append(contentsOf: requestIdentity.bytes)
+    return try ResourceReservationIdentity(
+      opaqueIdentity: VoxeliaOpaqueIdentity(
+        domain: try VoxeliaDigestDomain("voxelia.metal.render-session-frame.v1"),
+        canonicalPayload: payload
+      )
+    )
+  }
+
+  private func increment(_ value: inout UInt64) {
+    if value < UInt64.max { value += 1 }
+  }
+}

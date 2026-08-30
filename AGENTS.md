@@ -48,6 +48,23 @@
 - Preserve the twelve products, closed target graph, Swift 6 strict settings,
   four Apple platform declarations and zero external package dependencies.
 
+## PA-04 persistent residency and render-session authority
+
+- The later explicit PA-04 final-architecture entry is recorded as
+  `POST-PH12-PA04-FINAL-ARCHITECTURE-ENTRY-001`, with SHA-256
+  `12aea35ac764a797085125d88f863303e1a4fbe5b1bb5c6bca1c53cbedaad174`.
+- For branch `codex/pa04-resident-render-session`, that entry supersedes the
+  remaining PH-09 and PA-01 prohibitions only as required to add persistent
+  single-volume Metal residency and a Core-owned direct-presentation session,
+  policy, pacing, resize and deterministic close/drain facade from exact base
+  `dd1e0b70961d8d6fb546a600b3b8e812e1badc44`.
+- Preserve both existing `MetalVolumeExecutor` execution call surfaces and
+  behavior. New residency/session APIs are additive and remain orthographic,
+  unlit, single scalar volume and presentation-only.
+- UI gestures, application workflow, DICOM, medical meaning, runtime fallback,
+  readback fallback and resource exposure through public handles remain
+  prohibited. Do not modify `VoxeliaInteraction` in this worktree.
+
 ## Architecture and evidence
 
 - Core remains domain-neutral: no Medical, anatomy, DICOM, application,

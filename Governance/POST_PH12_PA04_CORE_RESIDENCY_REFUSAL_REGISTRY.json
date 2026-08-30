@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_phase_refusal_registry",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-PA04-CORE-RESIDENCY-SESSION-001",
+  "entries": [
+    {"code":"VOX-MTL-028","case":"residentVolumeForeignHandle","severity":"safety"},
+    {"code":"VOX-MTL-029","case":"residentVolumeEvicted","severity":"operational"},
+    {"code":"VOX-MTL-030","case":"residentVolumeMissing","severity":"operational"},
+    {"code":"VOX-MTL-031","case":"residentVolumeDuplicate","severity":"operational"},
+    {"code":"VOX-MTL-032","case":"residentVolumeBudgetExceeded","severity":"operational"},
+    {"code":"VOX-MTL-033","case":"residentVolumeDeviceMismatch","severity":"safety"},
+    {"code":"VOX-MTL-034","case":"residentVolumeSessionClosed","severity":"operational"},
+    {"code":"VOX-MTL-035","case":"residentVolumeContentMismatch","severity":"safety"},
+    {"code":"VOX-MTL-036","case":"residentVolumeAccountingMismatch","severity":"safety"}
+  ]
+}

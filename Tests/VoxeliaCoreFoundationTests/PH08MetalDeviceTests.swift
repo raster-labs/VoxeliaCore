@@ -58,6 +58,15 @@ struct PH08MetalDeviceTests {
       .presentationCommandEncodingFailed,
       .presentedTimeUnavailable,
       .presentationTimeout,
+      .residentVolumeForeignHandle,
+      .residentVolumeEvicted,
+      .residentVolumeMissing,
+      .residentVolumeDuplicate,
+      .residentVolumeBudgetExceeded,
+      .residentVolumeDeviceMismatch,
+      .residentVolumeSessionClosed,
+      .residentVolumeContentMismatch,
+      .residentVolumeAccountingMismatch,
     ]
     #expect(MetalRefusalRegistry.all.count == errors.count)
     #expect(Set(MetalRefusalRegistry.all.map(\.code)).count == errors.count)
@@ -68,6 +77,8 @@ struct PH08MetalDeviceTests {
       "VOX-MTL-016", "VOX-MTL-017", "VOX-MTL-018", "VOX-MTL-019", "VOX-MTL-020",
       "VOX-MTL-021", "VOX-MTL-022", "VOX-MTL-023", "VOX-MTL-024", "VOX-MTL-025",
       "VOX-MTL-026", "VOX-MTL-027",
+      "VOX-MTL-028", "VOX-MTL-029", "VOX-MTL-030", "VOX-MTL-031", "VOX-MTL-032",
+      "VOX-MTL-033", "VOX-MTL-034", "VOX-MTL-035", "VOX-MTL-036",
     ])
   }
 
