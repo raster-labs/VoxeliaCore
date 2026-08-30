@@ -9,12 +9,14 @@
   "interactionSeal": {
     "branch": "codex/pa04-interaction-intents",
     "commit": "f11b5bfe4d467af602d125c2f812069f46a95908",
-    "tree": "efc577e0126f9da46b24738192f5e730ca22a1ce"
+    "tree": "efc577e0126f9da46b24738192f5e730ca22a1ce",
+    "preservedProjectionSha256": "4389deb04afda378fec4a98e93dac0cfbe102258a9f391666952da6e42382777"
   },
   "residencyCandidate": {
     "branch": "codex/pa04-resident-render-session",
     "commit": "1fcbf3d83b59e538133273b861f44f655e9439b5",
-    "tree": "20e56f0bb8f3a89a562b82bb00b45d556db5a089"
+    "tree": "20e56f0bb8f3a89a562b82bb00b45d556db5a089",
+    "preservedProjectionSha256": "4c661f0187fd42c57ea095d44b13ba760434133ca5ccaea6245eefd6ec8f0f06"
   },
   "sourceUnion": {
     "branch": "codex/pa04-core-combined",
@@ -23,7 +25,8 @@
   },
   "integrationImplementation": {
     "commit": "e77fd4283057fc805c6b66aee21e07083e6daf67",
-    "tree": "59435943f7b9474f349aff7015878fae2e5b26df"
+    "tree": "59435943f7b9474f349aff7015878fae2e5b26df",
+    "preservedProjectionSha256": "d4cd4756899acb66a6e69dbf8d065514119ef2c9e766e31b544eb8112ca7a3db"
   },
   "implementationBranch": "codex/pa04-core-combined",
   "truthState": "combined_candidate_requires_promotion_not_accepted_not_merged",

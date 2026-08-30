@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import post_ph12_pa04_core_combined_check as check
@@ -51,6 +52,11 @@ class PostPH12PA04CoreCombinedCheckTests(unittest.TestCase):
                 "PA04 combined governance binding differs: sourceUnion",
                 check.governance_errors(root),
             )
+
+    def test_residency_projection_is_clone_independent(self) -> None:
+        with patch.object(check, "RESIDENCY_COMMIT", "0" * 40):
+            self.assertEqual(check.commit_errors(), [])
+            self.assertEqual(check.preserved_projection_errors(), [])
 
 
 if __name__ == "__main__":

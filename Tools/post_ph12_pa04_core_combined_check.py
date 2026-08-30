@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -28,6 +29,9 @@ SOURCE_UNION_COMMIT = "47091b9f824c19d909e8650f0385f3d53269fd05"
 SOURCE_UNION_TREE = "32caf08ec34e408230dda64489cc32b0984fa9b7"
 IMPLEMENTATION_COMMIT = "e77fd4283057fc805c6b66aee21e07083e6daf67"
 IMPLEMENTATION_TREE = "59435943f7b9474f349aff7015878fae2e5b26df"
+INTERACTION_PROJECTION_SHA256 = "4389deb04afda378fec4a98e93dac0cfbe102258a9f391666952da6e42382777"
+RESIDENCY_PROJECTION_SHA256 = "4c661f0187fd42c57ea095d44b13ba760434133ca5ccaea6245eefd6ec8f0f06"
+IMPLEMENTATION_PROJECTION_SHA256 = "d4cd4756899acb66a6e69dbf8d065514119ef2c9e766e31b544eb8112ca7a3db"
 GOVERNANCE_PATH = "Governance/POST_PH12_PA04_CORE_COMBINED_GOVERNANCE.json"
 REQUIREMENTS_PATH = "Governance/POST_PH12_PA04_CORE_COMBINED_REQUIREMENTS.json"
 TRACEABILITY_PATH = "Governance/POST_PH12_PA04_CORE_COMBINED_TRACEABILITY.json"
@@ -142,15 +146,30 @@ def governance_errors(root: Path = ROOT) -> list[str]:
         if governance.get(key) != value:
             errors.append(f"PA04 combined governance field differs: {key}")
     expected_bindings = {
-        "interactionSeal": (INTERACTION_SEAL_COMMIT, INTERACTION_SEAL_TREE),
-        "residencyCandidate": (RESIDENCY_COMMIT, RESIDENCY_TREE),
+        "interactionSeal": (
+            INTERACTION_SEAL_COMMIT,
+            INTERACTION_SEAL_TREE,
+            INTERACTION_PROJECTION_SHA256,
+        ),
+        "residencyCandidate": (
+            RESIDENCY_COMMIT,
+            RESIDENCY_TREE,
+            RESIDENCY_PROJECTION_SHA256,
+        ),
         "sourceUnion": (SOURCE_UNION_COMMIT, SOURCE_UNION_TREE),
-        "integrationImplementation": (IMPLEMENTATION_COMMIT, IMPLEMENTATION_TREE),
+        "integrationImplementation": (
+            IMPLEMENTATION_COMMIT,
+            IMPLEMENTATION_TREE,
+            IMPLEMENTATION_PROJECTION_SHA256,
+        ),
     }
-    for key, (commit, tree) in expected_bindings.items():
+    for key, binding in expected_bindings.items():
+        commit, tree = binding[0], binding[1]
         row = governance.get(key, {})
         if row.get("commit") != commit or row.get("tree") != tree:
             errors.append(f"PA04 combined governance binding differs: {key}")
+        if len(binding) == 3 and row.get("preservedProjectionSha256") != binding[2]:
+            errors.append(f"PA04 combined projection binding differs: {key}")
     scope = governance.get("scope", {})
     expected_scope = {
         "productionPublicAPIAdded": False,
@@ -197,7 +216,11 @@ def commit_errors(root: Path = ROOT) -> list[str]:
     ]
     for label, commit, expected_tree in bindings:
         if command(root, "git", "cat-file", "-e", f"{commit}^{{commit}}").returncode:
-            errors.append(f"PA04 combined {label} commit is unavailable")
+            # The residency source was cherry-picked rather than merged. A
+            # single-branch clone therefore verifies its governed file
+            # projection without requiring the unrelated branch object.
+            if commit != RESIDENCY_COMMIT:
+                errors.append(f"PA04 combined {label} commit is unavailable")
             continue
         tree = command(root, "git", "rev-parse", f"{commit}^{{tree}}")
         if tree.returncode or tree.stdout.decode().strip() != expected_tree:
@@ -221,16 +244,40 @@ def commit_errors(root: Path = ROOT) -> list[str]:
     return errors
 
 
+def projection_digest(root: Path, revision: str, paths: list[str]) -> str | None:
+    inventory = command(root, "git", "ls-tree", "-r", revision, "--", *paths)
+    if inventory.returncode:
+        return None
+    return hashlib.sha256(inventory.stdout).hexdigest()
+
+
 def preserved_projection_errors(root: Path = ROOT) -> list[str]:
     errors: list[str] = []
-    for label, commit, paths in (
-        ("interaction", INTERACTION_SEAL_COMMIT, INTERACTION_PRESERVED_PATHS),
-        ("residency", RESIDENCY_COMMIT, RESIDENCY_PRESERVED_PATHS),
-        ("integration", IMPLEMENTATION_COMMIT, IMPLEMENTATION_PATHS),
+    for label, commit, paths, expected_digest in (
+        (
+            "interaction",
+            INTERACTION_SEAL_COMMIT,
+            INTERACTION_PRESERVED_PATHS,
+            INTERACTION_PROJECTION_SHA256,
+        ),
+        (
+            "residency",
+            RESIDENCY_COMMIT,
+            RESIDENCY_PRESERVED_PATHS,
+            RESIDENCY_PROJECTION_SHA256,
+        ),
+        (
+            "integration",
+            IMPLEMENTATION_COMMIT,
+            IMPLEMENTATION_PATHS,
+            IMPLEMENTATION_PROJECTION_SHA256,
+        ),
     ):
-        comparison = command(root, "git", "diff", "--quiet", commit, "HEAD", "--", *paths)
-        if comparison.returncode:
+        if projection_digest(root, "HEAD", paths) != expected_digest:
             errors.append(f"PA04 combined {label} preserved projection differs")
+        if command(root, "git", "cat-file", "-e", f"{commit}^{{commit}}").returncode == 0:
+            if projection_digest(root, commit, paths) != expected_digest:
+                errors.append(f"PA04 combined {label} source projection differs")
     return errors
 
 
