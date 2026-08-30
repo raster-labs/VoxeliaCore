@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_pa04_core_combined_requirements",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-PA04-CORE-COMBINED-001",
+  "requirements": [
+    {"id":"REQ-CORE-PA04-COM-001","owner":"VoxeliaInteraction","statement":"Route the exact interaction-owned RenderPolicyInteractionIdentity into MetalRenderSession begin and conclude while retaining one identity across gesture revisions.","verification":["PA04-COM-T001"]},
+    {"id":"REQ-CORE-PA04-COM-002","owner":"VoxeliaRendering","statement":"Construct each RenderScene from the admitted interaction camera and transfer function and explicitly resize the bound target to the admitted interaction viewport.","verification":["PA04-COM-T001"]},
+    {"id":"REQ-CORE-PA04-COM-003","owner":"VoxeliaInteraction","statement":"Require explicit latest-intent admission before interactive submission and route the exact admitted end handoff into settled submission without claiming automatic cross-session gating.","verification":["PA04-COM-T001"]},
+    {"id":"REQ-CORE-PA04-COM-004","owner":"VoxeliaMetal","statement":"Reuse one resident physical volume allocation across the composed interactive and settled frames and release every resource on deterministic close.","verification":["PA04-COM-T001","PA04-COM-T005"]},
+    {"id":"REQ-CORE-PA04-COM-005","owner":"VoxeliaCore","statement":"Preserve exact isolated interaction and residency implementation and evidence inputs, adding no production source, public API, refusal, external package or renderer-default change.","verification":["PA04-COM-T002","PA04-COM-T003","PA04-COM-T004"]},
+    {"id":"REQ-CORE-PA04-COM-006","owner":"VoxeliaCore","statement":"Qualify the union with fail-closed static checks, complete Swift tests, visible physical Metal, four ARM64 Apple platform probes, deterministic shader artifact replay and a fresh-clone replay.","verification":["PA04-COM-T004","PA04-COM-T005","PA04-COM-T006"]}
+  ],
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

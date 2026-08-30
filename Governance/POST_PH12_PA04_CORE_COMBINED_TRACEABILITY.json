@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_pa04_core_combined_traceability",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-PA04-CORE-COMBINED-001",
+  "tests": [
+    {"id":"PA04-COM-T001","requirements":["REQ-CORE-PA04-COM-001","REQ-CORE-PA04-COM-002","REQ-CORE-PA04-COM-003","REQ-CORE-PA04-COM-004"],"test":"PA04CombinedInteractionRenderSessionTests interactionTransactionRenderSessionIntegration"},
+    {"id":"PA04-COM-T002","requirements":["REQ-CORE-PA04-COM-005"],"test":"exact f11 interaction commit tree source governance checker self-test and qualification projection"},
+    {"id":"PA04-COM-T003","requirements":["REQ-CORE-PA04-COM-005"],"test":"exact 1fcb residency commit tree source governance checker test projection and isolated conformance replay"},
+    {"id":"PA04-COM-T004","requirements":["REQ-CORE-PA04-COM-005","REQ-CORE-PA04-COM-006"],"test":"PA04 combined fail-closed static conformance and checker self-tests"},
+    {"id":"PA04-COM-T005","requirements":["REQ-CORE-PA04-COM-004","REQ-CORE-PA04-COM-006"],"test":"complete verify including visible physical Metal four-platform ARM64 probes and deterministic Metal artifact replay"},
+    {"id":"PA04-COM-T006","requirements":["REQ-CORE-PA04-COM-006"],"test":"fresh-clone exact candidate verify replay"}
+  ]
+}

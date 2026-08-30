@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_pa04_core_combined_governance",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-PA04-CORE-COMBINED-001",
+  "finalArchitectureEntryRecord": "POST-PH12-PA04-FINAL-ARCHITECTURE-ENTRY-001",
+  "finalArchitectureEntrySha256": "12aea35ac764a797085125d88f863303e1a4fbe5b1bb5c6bca1c53cbedaad174",
+  "interactionSeal": {
+    "branch": "codex/pa04-interaction-intents",
+    "commit": "f11b5bfe4d467af602d125c2f812069f46a95908",
+    "tree": "efc577e0126f9da46b24738192f5e730ca22a1ce"
+  },
+  "residencyCandidate": {
+    "branch": "codex/pa04-resident-render-session",
+    "commit": "1fcbf3d83b59e538133273b861f44f655e9439b5",
+    "tree": "20e56f0bb8f3a89a562b82bb00b45d556db5a089"
+  },
+  "sourceUnion": {
+    "branch": "codex/pa04-core-combined",
+    "commit": "47091b9f824c19d909e8650f0385f3d53269fd05",
+    "tree": "32caf08ec34e408230dda64489cc32b0984fa9b7"
+  },
+  "integrationImplementation": {
+    "commit": "e77fd4283057fc805c6b66aee21e07083e6daf67",
+    "tree": "59435943f7b9474f349aff7015878fae2e5b26df"
+  },
+  "implementationBranch": "codex/pa04-core-combined",
+  "truthState": "combined_candidate_requires_promotion_not_accepted_not_merged",
+  "scope": {
+    "productionPublicAPIAdded": false,
+    "productionSourceChangedAfterUnion": false,
+    "interactionIntentAdmission": "explicit_caller_decision",
+    "renderPolicyIdentityBridge": "exact_interaction_owned_identity",
+    "renderStateBridge": ["camera", "viewport", "transferFunction"],
+    "renderModes": ["interactive", "settled"],
+    "residentVolumeCapacity": 1,
+    "projection": "orthographic",
+    "lighting": "unlit",
+    "newRefusalRegistryRequired": false,
+    "combinedAggregateRefusalCount": 166
+  },
+  "preserved": {
+    "interactionCandidateEvidence": true,
+    "residencyCandidateEvidence": true,
+    "existingMetalExecuteAPI": true,
+    "existingMetalExecutePresentationAPI": true,
+    "productCount": 12,
+    "externalPackageDependencyCount": 0,
+    "platformCount": 4,
+    "strictMemorySafety": true,
+    "runtimeShaderCompilationPermitted": false,
+    "readbackFallbackPermitted": false
+  },
+  "excluded": [
+    "automatic stale-intent gating inside MetalRenderSession",
+    "interaction cancellation propagation into MetalRenderSession",
+    "atomic close across interaction and Metal sessions",
+    "application workflow",
+    "UI gesture recognition",
+    "DICOM semantics",
+    "medical semantics",
+    "renderer selection or default changes",
+    "runtime fallback",
+    "performance verdicts"
+  ],
+  "sourceRepositoriesUsedAsRuntimeDependencies": [],
+  "patientDerivedMaterialUsed": false,
+  "acceptanceClaim": false,
+  "mainMergeClaim": false,
+  "tagClaim": false,
+  "releaseClaim": false,
+  "clinicalClaim": false,
+  "patientUseClaim": false
+}

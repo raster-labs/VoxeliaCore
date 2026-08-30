@@ -87,6 +87,22 @@
   readback fallback and resource exposure through public handles remain
   prohibited. Do not modify `VoxeliaInteraction` in this worktree.
 
+## PA-04 combined composition proof
+
+- Branch `codex/pa04-core-combined` is authorized only to compose the exact
+  interaction seal `f11b5bfe4d467af602d125c2f812069f46a95908` with the
+  exact residency candidate `1fcbf3d83b59e538133273b861f44f655e9439b5`.
+- The mutual exclusions in the two isolated increments remain implementation
+  boundaries: this composition adds no production source or public API to
+  either `VoxeliaInteraction` or `VoxeliaMetal`.
+- Add only cross-module synthetic test evidence, the one aggregate refusal
+  count compatibility correction, and append-only governance/checker records.
+  Interaction intent admission remains an explicit caller decision; do not
+  claim automatic stale-intent gating, cancellation propagation, or atomic
+  cross-session close.
+- The combined candidate does not change a renderer default, authorize patient
+  use, make a clinical or performance claim, tag, release, or distribute.
+
 ## Architecture and evidence
 
 - Core remains domain-neutral: no Medical, anatomy, DICOM, application,
