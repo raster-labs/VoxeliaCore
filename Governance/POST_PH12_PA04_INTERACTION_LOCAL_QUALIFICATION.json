@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_pa04_core_interaction_local_qualification",
+  "controlId": "POST-PH12-PA04-CORE-INTERACTION-001",
+  "implementationCommit": "f244979135ba2f390ab3ed14ab43429eb0152c14",
+  "implementationTree": "3a534b3c10f51b21f8a2924ded06375e25458776",
+  "qualificationMethod": "complete_repository_verify_from_clean_isolated_worktree",
+  "sourceStateCleanAtQualification": true,
+  "gates": [
+    {"name":"lint","result":"passed","resultSha256":"f34522f35e99969020cf5d8f8317f34cc3ce2eb9a432c72312d436004449c936"},
+    {"name":"conformance","result":"passed","resultSha256":"f2b159950f2b20b277c2061863fc530adcd71cb92de6dde44adac2c8d022bc91"},
+    {"name":"build","result":"passed","resultSha256":"7f30c3c1c49e506683b4de8d9f4444b281fd716951b607f651495326aee9e8ad"},
+    {"name":"test","result":"passed","resultSha256":"744395f0d80aae47c5f6740ec9faedbffebd297edc5883d0437e0a3233ca446b"},
+    {"name":"platform-probes","result":"passed","resultSha256":"5ef564328a0b19c7ba4b02467eec4ee96b4650c08dbdbad676387fc5e0d74b0b"},
+    {"name":"metal-artifact-replay","result":"passed","resultSha256":"f8478ba9bd25c72ff8b270ef7c13c9b8fe2d75946a6701e9e7f2298dbd31434b"},
+    {"name":"verify","result":"passed","resultSha256":"87c7281e7171ae19153e48d36a222ce753f911a98c2f576ab65f2f1535789887"}
+  ],
+  "inheritedResultRecordPhaseLabel": "PH-09",
+  "inheritedResultRecordPhaseLabelInterpretation": "existing verifier path label only; this record is the PA-04 qualification authority",
+  "testSummary": {"swiftTests":138,"swiftSuites":27,"newInteractionTests":10},
+  "platforms": [
+    {"name":"macOS","minimum":"15.0","architecture":"arm64","result":"passed"},
+    {"name":"iOS","minimum":"18.0","architecture":"arm64","result":"passed"},
+    {"name":"tvOS","minimum":"18.0","architecture":"arm64","result":"passed"},
+    {"name":"visionOS","minimum":"2.0","architecture":"arm64","result":"passed"}
+  ],
+  "patientDerivedMaterialUsed": false,
+  "legacySourceUsed": false,
+  "acceptanceClaim": false,
+  "mainMergeClaim": false,
+  "releaseClaim": false,
+  "clinicalClaim": false,
+  "patientUseClaim": false,
+  "truthState": "local_candidate_qualification_passed_not_accepted_not_merged"
+}

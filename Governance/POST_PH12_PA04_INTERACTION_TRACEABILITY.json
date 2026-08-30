@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_pa04_core_interaction_traceability",
+  "controlId": "POST-PH12-PA04-CORE-INTERACTION-001",
+  "tests": [
+    {"id":"PA04-INT-T001","requirements":["REQ-CORE-PA04-INT-001"],"test":"PA04InteractionTransactionTests opaqueIdentityContract"},
+    {"id":"PA04-INT-T002","requirements":["REQ-CORE-PA04-INT-002"],"test":"PA04InteractionTransactionTests monotonicVersionContract"},
+    {"id":"PA04-INT-T003","requirements":["REQ-CORE-PA04-INT-003"],"test":"PA04InteractionTransactionTests immutableStateIdentity"},
+    {"id":"PA04-INT-T004","requirements":["REQ-CORE-PA04-INT-004"],"test":"PA04InteractionTransactionTests renderPolicyIdentityBridge"},
+    {"id":"PA04-INT-T005","requirements":["REQ-CORE-PA04-INT-004","REQ-CORE-PA04-INT-005","REQ-CORE-PA04-INT-007","REQ-CORE-PA04-INT-009"],"test":"PA04InteractionTransactionTests latestWinsAndSettledHandoff"},
+    {"id":"PA04-INT-T006","requirements":["REQ-CORE-PA04-INT-006","REQ-CORE-PA04-INT-009"],"test":"PA04InteractionTransactionTests cancellationContract"},
+    {"id":"PA04-INT-T007","requirements":["REQ-CORE-PA04-INT-005","REQ-CORE-PA04-INT-007"],"test":"PA04InteractionTransactionTests mutationAuthority"},
+    {"id":"PA04-INT-T008","requirements":["REQ-CORE-PA04-INT-008","REQ-CORE-PA04-INT-009"],"test":"PA04InteractionTransactionTests terminalCloseContract"},
+    {"id":"PA04-INT-T009","requirements":["REQ-CORE-PA04-INT-008"],"test":"PA04InteractionTransactionTests closeInvalidatesHandoff"},
+    {"id":"PA04-INT-T010","requirements":["REQ-CORE-PA04-INT-007","REQ-CORE-PA04-INT-010"],"test":"PA04InteractionTransactionTests refusalRegistryContract"},
+    {"id":"PA04-INT-T011","requirements":["REQ-CORE-PA04-INT-009","REQ-CORE-PA04-INT-010"],"test":"post-PH12 PA04 interaction static conformance plus complete four-platform repository verification"}
+  ]
+}

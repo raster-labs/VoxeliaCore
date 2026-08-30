@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_pa04_core_interaction_requirements",
+  "controlId": "POST-PH12-PA04-CORE-INTERACTION-001",
+  "requirements": [
+    {"id":"REQ-CORE-PA04-INT-001","owner":"VoxeliaInteraction","statement":"Derive opaque session and gesture identities with deterministic domain separation.","verification":["PA04-INT-T001"]},
+    {"id":"REQ-CORE-PA04-INT-002","owner":"VoxeliaInteraction","statement":"Reject zero epoch or revision and checked-overflow advancement while preserving monotonic order.","verification":["PA04-INT-T002"]},
+    {"id":"REQ-CORE-PA04-INT-003","owner":"VoxeliaInteraction","statement":"Bind immutable camera viewport and transfer-function values into one deterministic state identity.","verification":["PA04-INT-T003"]},
+    {"id":"REQ-CORE-PA04-INT-004","owner":"VoxeliaInteraction","statement":"Derive one render-policy interaction identity from session gesture and epoch only so every revision of a gesture shares policy authority.","verification":["PA04-INT-T004","PA04-INT-T005"]},
+    {"id":"REQ-CORE-PA04-INT-005","owner":"VoxeliaInteraction","statement":"Provide begin update and end transactions with one active gesture latest-wins suppression and exact settled handoff.","verification":["PA04-INT-T005","PA04-INT-T007"]},
+    {"id":"REQ-CORE-PA04-INT-006","owner":"VoxeliaInteraction","statement":"Provide idempotent explicit cancellation without a settled handoff and advance the next gesture epoch.","verification":["PA04-INT-T006"]},
+    {"id":"REQ-CORE-PA04-INT-007","owner":"VoxeliaInteraction","statement":"Refuse stale foreign or mismatched mutation authority with stable payload-free errors.","verification":["PA04-INT-T005","PA04-INT-T007","PA04-INT-T010"]},
+    {"id":"REQ-CORE-PA04-INT-008","owner":"VoxeliaInteraction","statement":"Make close terminal and idempotent and suppress every outstanding intent or settled-handoff authority.","verification":["PA04-INT-T008","PA04-INT-T009"]},
+    {"id":"REQ-CORE-PA04-INT-009","owner":"VoxeliaInteraction","statement":"Retain only bounded current and terminal transaction state without unbounded event history.","verification":["PA04-INT-T005","PA04-INT-T006","PA04-INT-T008","PA04-INT-T011"]},
+    {"id":"REQ-CORE-PA04-INT-010","owner":"VoxeliaCore","statement":"Preserve twelve products zero external packages strict Swift 6 memory safety four Apple ARM64 platforms and renderer-neutral repository boundaries.","verification":["PA04-INT-T010","PA04-INT-T011"]}
+  ],
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

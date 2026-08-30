@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_pa04_core_interaction_api_ownership",
+  "controlId": "POST-PH12-PA04-CORE-INTERACTION-001",
+  "module": "VoxeliaInteraction",
+  "publicTypes": [
+    "InteractionCancellation",
+    "InteractionContractError",
+    "InteractionEpoch",
+    "InteractionGestureIdentity",
+    "InteractionIntent",
+    "InteractionIntentDecision",
+    "InteractionRefusalRegistry",
+    "InteractionRenderState",
+    "InteractionRevision",
+    "InteractionSessionClosure",
+    "InteractionSessionIdentity",
+    "InteractionSettledHandoff",
+    "InteractionSettledHandoffDecision",
+    "InteractionSuppressionReason",
+    "InteractionTransactionSession",
+    "InteractionTransactionSnapshot"
+  ],
+  "renderingTypesReused": [
+    "ParallelRenderCamera",
+    "RenderPolicyInteractionIdentity",
+    "RenderTransferFunction",
+    "RenderViewport"
+  ],
+  "otherRepositoryTypesExposed": [],
+  "uiTypesExposed": [],
+  "metalTypesExposed": []
+}

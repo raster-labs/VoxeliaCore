@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_pa04_core_interaction_refusal_registry",
+  "controlId": "POST-PH12-PA04-CORE-INTERACTION-001",
+  "entries": [
+    {"code":"VOX-INT-001","severity":"safety","case":"invalidEpoch"},
+    {"code":"VOX-INT-002","severity":"safety","case":"epochOverflow"},
+    {"code":"VOX-INT-003","severity":"safety","case":"invalidRevision"},
+    {"code":"VOX-INT-004","severity":"safety","case":"revisionOverflow"},
+    {"code":"VOX-INT-005","severity":"operational","case":"gestureAlreadyActive"},
+    {"code":"VOX-INT-006","severity":"operational","case":"gestureNotActive"},
+    {"code":"VOX-INT-007","severity":"safety","case":"sessionIdentityMismatch"},
+    {"code":"VOX-INT-008","severity":"safety","case":"gestureIdentityMismatch"},
+    {"code":"VOX-INT-009","severity":"safety","case":"epochMismatch"},
+    {"code":"VOX-INT-010","severity":"operational","case":"staleRevision"},
+    {"code":"VOX-INT-011","severity":"safety","case":"revisionMismatch"},
+    {"code":"VOX-INT-012","severity":"safety","case":"intentMismatch"},
+    {"code":"VOX-INT-013","severity":"operational","case":"sessionClosed"}
+  ]
+}
