@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_pa04_core_workload_admission_governance",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-PA04-CORE-WORKLOAD-ADMISSION-001",
+  "finalArchitectureEntryRecord": "POST-PH12-PA04-FINAL-ARCHITECTURE-ENTRY-001",
+  "finalArchitectureEntrySha256": "12aea35ac764a797085125d88f863303e1a4fbe5b1bb5c6bca1c53cbedaad174",
+  "combinedCandidate": {
+    "commit": "d2d59c5b102db6d39777ca6027e1fa7ee23b89a0",
+    "tree": "55dc5564214eb95fa0b2ab9ec1d79aebe3691a66"
+  },
+  "implementation": {
+    "branch": "codex/pa04-core-workload-admission",
+    "commit": "4f1c81a8b74a24307eaf9faa0cac5defa7ac9c89",
+    "tree": "0230fde9e52474a6abe3c7e1a2f4c110f6333f49"
+  },
+  "truthState": "workload_admission_candidate_requires_promotion_not_accepted_not_merged",
+  "scope": {
+    "publicPreflights": [
+      "MetalRenderSession.preflightResidentVolume(_:)",
+      "MetalRenderSession.preflightInitialResidentPresentation(scene:mode:)"
+    ],
+    "payloadFreeResult": "MetalResidentWorkloadPreflight",
+    "residentVolumeCapacity": 1,
+    "residentPresentationTransientAllocationCount": 4,
+    "residentPresentationOutputAllocation": "private_SIMD4_Float_per_pixel",
+    "combinedAdmission": "atomic_sum_of_independently_rounded_resident_and_transient_ledger_footprints",
+    "preflightIsPointInTime": true,
+    "requestIdentityBound": true,
+    "capacityOwnershipCreated": false,
+    "metalAllocationCreated": false,
+    "ledgerReservationCreated": false,
+    "handleOrPublicationCreated": false,
+    "commandDrawableOrPresentationCreated": false,
+    "combinedPeakMeaning": "Core_ledger_resident_plus_transient_buffer_peak",
+    "combinedPeakExcludes": ["pipelines", "drawables", "other_process_or_device_memory"],
+    "deviceScalarSafetyRefusal": "VOX-MTL-037",
+    "metalRefusalCount": 37,
+    "globalRefusalCount": 167
+  },
+  "preserved": {
+    "combinedCandidateEvidenceUnchanged": true,
+    "isolatedResidencyEvidenceUnchanged": true,
+    "isolatedInteractionEvidenceUnchanged": true,
+    "existingMetalExecuteAPI": true,
+    "existingMetalExecutePresentationAPI": true,
+    "publicationUsesOneLedgerReservation": true,
+    "productCount": 12,
+    "externalPackageDependencyCount": 0,
+    "platformCount": 4,
+    "strictMemorySafety": true,
+    "runtimeShaderCompilationPermitted": false,
+    "readbackFallbackPermitted": false
+  },
+  "excluded": [
+    "product workload ceilings or admission decisions",
+    "capacity reservation by preflight",
+    "post-publication frame-only preflight",
+    "application workflow",
+    "UI gesture recognition",
+    "DICOM semantics",
+    "medical semantics",
+    "renderer selection or default changes",
+    "replacement policy expansion",
+    "runtime fallback",
+    "performance verdicts"
+  ],
+  "sourceRepositoriesUsedAsRuntimeDependencies": [],
+  "patientDerivedMaterialUsed": false,
+  "acceptanceClaim": false,
+  "mainMergeClaim": false,
+  "tagClaim": false,
+  "releaseClaim": false,
+  "clinicalClaim": false,
+  "patientUseClaim": false
+}

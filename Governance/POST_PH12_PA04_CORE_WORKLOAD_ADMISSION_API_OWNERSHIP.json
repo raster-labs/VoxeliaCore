@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_pa04_core_workload_admission_api_ownership",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-PA04-CORE-WORKLOAD-ADMISSION-001",
+  "supersedesCurrentViewOf": "Governance/API_OWNERSHIP.json",
+  "historicalOwnershipRecordModified": false,
+  "implementationPhase": "POST-PH12-PA-04-WORKLOAD-ADMISSION",
+  "owner": "VoxeliaMetal",
+  "publicTypes": [
+    "MetalResidentWorkloadPreflight"
+  ],
+  "publicMembers": [
+    "MetalRenderSession.preflightResidentVolume(_:)",
+    "MetalRenderSession.preflightInitialResidentPresentation(scene:mode:)"
+  ],
+  "packageMembers": [
+    "BoundedResourceLedger.preflight(requestedBytes:)"
+  ],
+  "payloadOrResourceExposurePermitted": false,
+  "capacityOwnershipCreated": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

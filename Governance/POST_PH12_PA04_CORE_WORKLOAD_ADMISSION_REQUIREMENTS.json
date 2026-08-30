@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_pa04_core_workload_admission_requirements",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-PA04-CORE-WORKLOAD-ADMISSION-001",
+  "requirements": [
+    {"id":"REQ-CORE-PA04-WA-001","owner":"VoxeliaMetal","statement":"Return the exact device- and ledger-specific initial resident-volume footprint after shared publication validation and allocation modeling without allocating, reserving, publishing or exposing a resource.","verification":["PA04-WA-T001","PA04-WA-T005"]},
+    {"id":"REQ-CORE-PA04-WA-002","owner":"VoxeliaMetal","statement":"Return the exact transient resident-presentation footprint for the captured scene, policy mode, target viewport and quality by reusing the runtime allocation shape.","verification":["PA04-WA-T002","PA04-WA-T005"]},
+    {"id":"REQ-CORE-PA04-WA-003","owner":"VoxeliaStorage","statement":"Admit the resident and transient footprints atomically against their independently rounded combined Core-ledger peak without creating a reservation or changing any counter.","verification":["PA04-WA-T002","PA04-WA-T003"]},
+    {"id":"REQ-CORE-PA04-WA-004","owner":"VoxeliaMetal","statement":"Bind the point-in-time non-reserving proof to the captured RenderRequest identity and state explicitly that concurrent input mutation or later capacity use invalidates sequential equivalence.","verification":["PA04-WA-T002","PA04-WA-T005"]},
+    {"id":"REQ-CORE-PA04-WA-005","owner":"VoxeliaMetal","statement":"Refuse invalid, duplicate, over-budget, closed, cancelled, overflow and non-finite device-scalar paths with stable payload-free errors and zero residual resource or publication effects.","verification":["PA04-WA-T004","PA04-WA-T006"]},
+    {"id":"REQ-CORE-PA04-WA-006","owner":"VoxeliaMetal","statement":"Reject a finite calibrated Double that cannot become a finite device Float in both resident publication and the already-qualified nonresident executor before allocation or reservation.","verification":["PA04-WA-T004","PA04-WA-T006"]},
+    {"id":"REQ-CORE-PA04-WA-007","owner":"VoxeliaCore","statement":"Preserve the sealed combined candidate and prior PA-04 evidence byte-for-byte while appending workload-admission governance and API ownership.","verification":["PA04-WA-T007","PA04-WA-T008"]},
+    {"id":"REQ-CORE-PA04-WA-008","owner":"VoxeliaCore","statement":"Preserve twelve products, zero external dependencies, Swift 6 strict memory safety, four ARM64 Apple platforms, precompiled shader authority and privacy-safe synthetic-only tests.","verification":["PA04-WA-T008","PA04-WA-T009","PA04-WA-T010","PA04-WA-T011"]}
+  ],
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

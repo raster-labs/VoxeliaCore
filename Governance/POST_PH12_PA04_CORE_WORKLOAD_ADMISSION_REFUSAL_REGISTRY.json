@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_pa04_core_workload_admission_refusal_registry",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-PA04-CORE-WORKLOAD-ADMISSION-001",
+  "newEntries": [
+    {"code":"VOX-MTL-037","case":"deviceScalarConversionNotFinite","severity":"safety"}
+  ],
+  "reusedEntries": [
+    {"code":"VOX-MTL-007","case":"unsupportedVolumeDimensions","severity":"operational"},
+    {"code":"VOX-MTL-010","case":"resourceSizeOverflow","severity":"safety"},
+    {"code":"VOX-MTL-031","case":"residentVolumeDuplicate","severity":"operational"},
+    {"code":"VOX-MTL-032","case":"residentVolumeBudgetExceeded","severity":"operational"},
+    {"code":"VOX-MTL-034","case":"residentVolumeSessionClosed","severity":"operational"},
+    {"code":"VOX-MTL-036","case":"residentVolumeAccountingMismatch","severity":"safety"}
+  ],
+  "metalRefusalCount": 37,
+  "globalRefusalCount": 167,
+  "payloadFieldsPermitted": false
+}

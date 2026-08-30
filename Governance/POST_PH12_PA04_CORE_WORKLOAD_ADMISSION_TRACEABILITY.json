@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_pa04_core_workload_admission_traceability",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-PA04-CORE-WORKLOAD-ADMISSION-001",
+  "tests": [
+    {"id":"PA04-WA-T001","requirements":["REQ-CORE-PA04-WA-001"],"test":"PA04MetalResidentPreflightTests exactFootprintWithoutAllocation"},
+    {"id":"PA04-WA-T002","requirements":["REQ-CORE-PA04-WA-002","REQ-CORE-PA04-WA-003","REQ-CORE-PA04-WA-004"],"test":"PA04MetalResidentPreflightTests combinedPeakAdmission exact-budget physical-Metal equivalence"},
+    {"id":"PA04-WA-T003","requirements":["REQ-CORE-PA04-WA-003"],"test":"combined peak exact-budget succeeds and peak-minus-one refuses preflight and runtime transient reservation"},
+    {"id":"PA04-WA-T004","requirements":["REQ-CORE-PA04-WA-005","REQ-CORE-PA04-WA-006"],"test":"PA04MetalResidentPreflightTests refusalHasZeroResourceEffects and deviceScalarConversionRefusal"},
+    {"id":"PA04-WA-T005","requirements":["REQ-CORE-PA04-WA-001","REQ-CORE-PA04-WA-002","REQ-CORE-PA04-WA-004"],"test":"workload-admission static checker shared publication/request/device/ledger model and payload-free API assertions"},
+    {"id":"PA04-WA-T006","requirements":["REQ-CORE-PA04-WA-005","REQ-CORE-PA04-WA-006"],"test":"VOX-MTL-037 governed registry plus exhaustive Swift refusal and global count witnesses"},
+    {"id":"PA04-WA-T007","requirements":["REQ-CORE-PA04-WA-007"],"test":"exact d2d59c5 combined commit/tree and immutable historical evidence projection"},
+    {"id":"PA04-WA-T008","requirements":["REQ-CORE-PA04-WA-007","REQ-CORE-PA04-WA-008"],"test":"workload-admission checker and fail-closed self-tests"},
+    {"id":"PA04-WA-T009","requirements":["REQ-CORE-PA04-WA-008"],"test":"complete Xcode 26.2 Swift build and 152-test physical-Metal suite"},
+    {"id":"PA04-WA-T010","requirements":["REQ-CORE-PA04-WA-008"],"test":"four-platform ARM64 compile probes and deterministic Metal artifact replay"},
+    {"id":"PA04-WA-T011","requirements":["REQ-CORE-PA04-WA-008"],"test":"privacy credential protected-path and fresh single-branch clone replay"}
+  ]
+}
