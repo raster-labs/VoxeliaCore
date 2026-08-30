@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_phase_traceability_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-PA04-CORE-RESIDENCY-SESSION-001",
+  "tests": [
+    {"id":"PA04-RS-T001","requirements":["REQ-CORE-PA04-RS-001","REQ-CORE-PA04-RS-002"],"test":"PA04MetalResidencyTests exactPersistentAccounting"},
+    {"id":"PA04-RS-T002","requirements":["REQ-CORE-PA04-RS-001"],"test":"PA04 handle non-resource-exposure static conformance"},
+    {"id":"PA04-RS-T003","requirements":["REQ-CORE-PA04-RS-002","REQ-CORE-PA04-RS-003","REQ-CORE-PA04-RS-007"],"test":"PA04MetalResidencyTests physicalReuseAndStaleSuppression"},
+    {"id":"PA04-RS-T004","requirements":["REQ-CORE-PA04-RS-004"],"test":"PA04MetalResidencyTests stableRefusals"},
+    {"id":"PA04-RS-T005","requirements":["REQ-CORE-PA04-RS-005"],"test":"PA04MetalResidencyTests replacementAndPressure"},
+    {"id":"PA04-RS-T006","requirements":["REQ-CORE-PA04-RS-005","REQ-CORE-PA04-RS-006","REQ-CORE-PA04-RS-009"],"test":"PA04MetalRenderSessionTests lifecycleAndDrain"},
+    {"id":"PA04-RS-T007","requirements":["REQ-CORE-PA04-RS-006","REQ-CORE-PA04-RS-008"],"test":"PA04MetalRenderSessionTests explicitLifecycleAndPolicy"},
+    {"id":"PA04-RS-T008","requirements":["REQ-CORE-PA04-RS-003","REQ-CORE-PA04-RS-008"],"test":"PA04MetalRenderSessionTests visiblePhysicalTiming"},
+    {"id":"PA04-RS-T009","requirements":["REQ-CORE-PA04-RS-005","REQ-CORE-PA04-RS-009"],"test":"PA04MetalRenderSessionTests failedReplacementStateConsistency and close zero-residue assertions"},
+    {"id":"PA04-RS-T010","requirements":["REQ-CORE-PA04-RS-007"],"test":"latest-wins pre-admission suppression plus direct-presentation authority replay"},
+    {"id":"PA04-RS-T011","requirements":["REQ-CORE-PA04-RS-004"],"test":"PA04 governed refusal registry and exhaustive Swift mapping"},
+    {"id":"PA04-RS-T012","requirements":["REQ-CORE-PA04-RS-010"],"test":"complete Swift package test suite and accepted API compatibility replay"},
+    {"id":"PA04-RS-T013","requirements":["REQ-CORE-PA04-RS-010"],"test":"four-platform ARM64 compile probe matrix"},
+    {"id":"PA04-RS-T014","requirements":["REQ-CORE-PA04-RS-010"],"test":"deterministic four-platform Metal artifact replay"},
+    {"id":"PA04-RS-T015","requirements":["REQ-CORE-PA04-RS-010"],"test":"PA04 dependency, source, boundary and privacy static conformance"},
+    {"id":"PA04-RS-T016","requirements":["REQ-CORE-PA04-RS-002","REQ-CORE-PA04-RS-005"],"test":"PA04MetalResidencyTests replacementEvictionLifetimeOrdering"}
+  ]
+}

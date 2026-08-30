@@ -39,6 +39,15 @@ public enum MetalRefusalRegistry {
     row("025", .operational, "presentationCommandEncodingFailed"),
     row("026", .operational, "presentedTimeUnavailable"),
     row("027", .operational, "presentationTimeout"),
+    row("028", .safety, "residentVolumeForeignHandle"),
+    row("029", .operational, "residentVolumeEvicted"),
+    row("030", .operational, "residentVolumeMissing"),
+    row("031", .operational, "residentVolumeDuplicate"),
+    row("032", .operational, "residentVolumeBudgetExceeded"),
+    row("033", .safety, "residentVolumeDeviceMismatch"),
+    row("034", .operational, "residentVolumeSessionClosed"),
+    row("035", .safety, "residentVolumeContentMismatch"),
+    row("036", .safety, "residentVolumeAccountingMismatch"),
   ]
 
   public static func identity(for error: MetalContractError) -> VoxeliaRefusalIdentity {
@@ -70,6 +79,15 @@ public enum MetalRefusalRegistry {
     case .presentationCommandEncodingFailed: all[24]
     case .presentedTimeUnavailable: all[25]
     case .presentationTimeout: all[26]
+    case .residentVolumeForeignHandle: all[27]
+    case .residentVolumeEvicted: all[28]
+    case .residentVolumeMissing: all[29]
+    case .residentVolumeDuplicate: all[30]
+    case .residentVolumeBudgetExceeded: all[31]
+    case .residentVolumeDeviceMismatch: all[32]
+    case .residentVolumeSessionClosed: all[33]
+    case .residentVolumeContentMismatch: all[34]
+    case .residentVolumeAccountingMismatch: all[35]
     }
   }
 

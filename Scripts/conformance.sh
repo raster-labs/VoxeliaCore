@@ -12,7 +12,7 @@ mkdir -p "$result_directory"
 
 exit_code=0
 DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode-26.2.app/Contents/Developer}" \
-    python3 "$repository_root/Tools/post_ph12_direct_presentation_check.py" conformance >>"$log_file" 2>&1 || exit_code=$?
+    python3 "$repository_root/Tools/post_ph12_pa04_core_residency_check.py" conformance >>"$log_file" 2>&1 || exit_code=$?
 python3 "$repository_root/Tools/post_ph12_pa04_interaction_check.py" conformance >>"$log_file" 2>&1 || exit_code=$?
 python3 -m unittest discover \
     -s "$repository_root/Tools/Tests" \
@@ -21,7 +21,7 @@ python3 -m unittest discover \
 cat "$log_file"
 python3 "$repository_root/Scripts/write_result.py" \
     --gate conformance \
-    --command "post-PH12 direct-presentation and PA04 interaction conformance including accepted checker replay and checker self-tests" \
+    --command "PA04 residency and interaction conformance including accepted checker replay and checker self-tests" \
     --exit-code "$exit_code" \
     --output "$result_file"
 exit "$exit_code"

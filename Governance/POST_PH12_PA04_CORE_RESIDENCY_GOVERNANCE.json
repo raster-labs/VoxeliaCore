@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_phase_repository_governance",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-PA04-CORE-RESIDENCY-SESSION-001",
+  "finalArchitectureEntryRecord": "POST-PH12-PA04-FINAL-ARCHITECTURE-ENTRY-001",
+  "finalArchitectureEntrySha256": "12aea35ac764a797085125d88f863303e1a4fbe5b1bb5c6bca1c53cbedaad174",
+  "baseCommit": "dd1e0b70961d8d6fb546a600b3b8e812e1badc44",
+  "implementationBranch": "codex/pa04-resident-render-session",
+  "truthState": "implementation_candidate_requires_promotion_not_accepted",
+  "scope": {
+    "residentVolumeCapacity": 1,
+    "volumeKind": "renderer_neutral_native_scalar",
+    "projection": "orthographic",
+    "lighting": "unlit",
+    "directPresentationOnly": true,
+    "persistentVolumeAllocation": true,
+    "boundedResourceAccounting": true,
+    "physicalAllocationLifetimeEvidence": true,
+    "accountingReleaseAfterPhysicalOwnership": true,
+    "modeSeparatedTimingEvidence": true,
+    "deterministicCloseAndDrain": true
+  },
+  "preserved": {
+    "existingMetalExecuteAPI": true,
+    "existingMetalExecutePresentationAPI": true,
+    "productCount": 12,
+    "externalPackageDependencyCount": 0,
+    "platformCount": 4,
+    "runtimeShaderCompilationPermitted": false,
+    "readbackFallbackPermitted": false
+  },
+  "excluded": [
+    "application workflow",
+    "UI gesture recognition",
+    "DICOM semantics",
+    "medical semantics",
+    "multi-volume rendering",
+    "segmentation overlays",
+    "lighting",
+    "perspective projection",
+    "runtime fallback",
+    "performance verdicts"
+  ],
+  "sourceRepositoriesUsedAsRuntimeDependencies": [],
+  "patientDerivedMaterialUsed": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

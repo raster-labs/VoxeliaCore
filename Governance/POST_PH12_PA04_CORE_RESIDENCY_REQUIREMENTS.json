@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_phase_requirement_register",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "controlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-PA04-CORE-RESIDENCY-SESSION-001",
+  "baseCommit": "dd1e0b70961d8d6fb546a600b3b8e812e1badc44",
+  "acceptanceClaim": false,
+  "requirements": [
+    {"id":"REQ-CORE-PA04-RS-001","owner":"VoxeliaMetal","statement":"Convert one immutable NativeScalarVolume to one opaque persistent Metal sample buffer and return a Sendable handle that exposes no resource or payload.","verification":["PA04-RS-T001","PA04-RS-T002"]},
+    {"id":"REQ-CORE-PA04-RS-002","owner":"VoxeliaStorage","statement":"Hold one exact BoundedResourceLedger permit for the persistent allocation and publish only bounded payload-free current and high-water facts.","verification":["PA04-RS-T001","PA04-RS-T003","PA04-RS-T016"]},
+    {"id":"REQ-CORE-PA04-RS-003","owner":"VoxeliaMetal","statement":"Reuse the persistent sample buffer across camera, viewport and transfer-function frames while allocating and releasing only transient frame resources.","verification":["PA04-RS-T003","PA04-RS-T008"]},
+    {"id":"REQ-CORE-PA04-RS-004","owner":"VoxeliaMetal","statement":"Refuse foreign, evicted, missing, duplicate, budget-exceeded, device-mismatched, closed, content-mismatched and accounting-mismatched residency states through stable payload-free identities.","verification":["PA04-RS-T004","PA04-RS-T011"]},
+    {"id":"REQ-CORE-PA04-RS-005","owner":"VoxeliaMetal","statement":"Release residency deterministically after active use for explicit clear, memory pressure, replacement and session close, without fallback or readback.","verification":["PA04-RS-T005","PA04-RS-T006","PA04-RS-T009","PA04-RS-T016"]},
+    {"id":"REQ-CORE-PA04-RS-006","owner":"VoxeliaMetal","statement":"Bind one target, latest-wins gate, presentation authority, RenderPolicy, ledger and residency behind one Core-owned session facade.","verification":["PA04-RS-T006","PA04-RS-T007"]},
+    {"id":"REQ-CORE-PA04-RS-007","owner":"VoxeliaExecution","statement":"Suppress stale or cancelled work before physical publication and retain no stale resource reservation.","verification":["PA04-RS-T003","PA04-RS-T010"]},
+    {"id":"REQ-CORE-PA04-RS-008","owner":"VoxeliaRendering","statement":"Own resize and bounded interactive-versus-settled timing evidence without product gestures or a performance verdict.","verification":["PA04-RS-T007","PA04-RS-T008"]},
+    {"id":"REQ-CORE-PA04-RS-009","owner":"VoxeliaMetal","statement":"Close by stopping admission, cancelling current work, draining in-flight operations, invalidating the target and reaching zero residual ledger resources.","verification":["PA04-RS-T006","PA04-RS-T009"]},
+    {"id":"REQ-CORE-PA04-RS-010","owner":"VoxeliaCore","statement":"Preserve both existing executor APIs, twelve products, zero external dependencies, Swift 6 strict memory safety, four ARM64 Apple platforms and precompiled shader authority.","verification":["PA04-RS-T012","PA04-RS-T013","PA04-RS-T014","PA04-RS-T015"]}
+  ]
+}

@@ -3,6 +3,7 @@
   "recordType": "api_disposition_and_ownership_register",
   "repository": "Raster-Lab/VoxeliaCore",
   "phase": "POST-PH12-PA-01",
+  "currentAppendOnlyPhase": "POST-PH12-PA-04",
   "publicDeclarationsImplemented": true,
   "moduleIdentities": [
     {"id": "API-CORE-MODULE-SPATIAL", "owner": "VoxeliaSpatial", "disposition": "preserve"},
@@ -295,6 +296,42 @@
         "MetalDirectPresentationObservation",
         "MetalDirectPresentationDecision",
         "MetalLayerPresentationTarget"
+      ]
+    },
+    {
+      "id": "API-CORE-CANDIDATE-METAL-VOLUME-RESIDENCY",
+      "owner": "VoxeliaMetal",
+      "source": "fresh implementation under the sealed PA-04 final-architecture entry",
+      "disposition": "fresh_contract_after_review",
+      "implemented": true,
+      "implementationPhase": "POST-PH12-PA-04",
+      "publicTypes": [
+        "MetalVolumeResidencyIdentity",
+        "MetalResidentVolumeHandle",
+        "MetalResidentVolumeReplacementPolicy",
+        "MetalVolumeEvictionReason",
+        "MetalVolumeResidencyState",
+        "MetalVolumeEvictionObservation",
+        "MetalVolumeResidencySnapshot",
+        "MetalVolumeResidency",
+        "MetalResidentDirectPresentationObservation",
+        "MetalResidentDirectPresentationDecision"
+      ]
+    },
+    {
+      "id": "API-CORE-CANDIDATE-METAL-RENDER-SESSION",
+      "owner": "VoxeliaMetal",
+      "source": "fresh composition of accepted Core execution, policy, presentation and resource authorities",
+      "disposition": "fresh_contract_after_review",
+      "implemented": true,
+      "implementationPhase": "POST-PH12-PA-04",
+      "publicTypes": [
+        "MetalRenderSessionState",
+        "MetalRenderSessionTimingObservation",
+        "MetalRenderSessionFrameObservation",
+        "MetalRenderSessionFrameDecision",
+        "MetalRenderSessionSnapshot",
+        "MetalRenderSession"
       ]
     },
     {
