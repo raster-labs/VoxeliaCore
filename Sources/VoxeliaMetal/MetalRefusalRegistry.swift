@@ -48,6 +48,7 @@ public enum MetalRefusalRegistry {
     row("034", .operational, "residentVolumeSessionClosed"),
     row("035", .safety, "residentVolumeContentMismatch"),
     row("036", .safety, "residentVolumeAccountingMismatch"),
+    row("037", .safety, "deviceScalarConversionNotFinite"),
   ]
 
   public static func identity(for error: MetalContractError) -> VoxeliaRefusalIdentity {
@@ -88,6 +89,7 @@ public enum MetalRefusalRegistry {
     case .residentVolumeSessionClosed: all[33]
     case .residentVolumeContentMismatch: all[34]
     case .residentVolumeAccountingMismatch: all[35]
+    case .deviceScalarConversionNotFinite: all[36]
     }
   }
 

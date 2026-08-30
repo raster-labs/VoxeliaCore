@@ -270,14 +270,7 @@ public actor MetalVolumeResidency {
       guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
       try validate(volume)
       let samples = try calibratedSamples(volume)
-      let byteCount = try checkedByteCount(
-        count: samples.count,
-        stride: MemoryLayout<Float>.stride
-      )
-      let requestedBytes = try modeledResidentBytes(
-        byteCount: byteCount,
-        granularity: ledger.budget.allocationGranularityBytes
-      )
+      let requestedBytes = try modeledResidentRequestedBytes(sampleCount: samples.count)
       let (generation, generationOverflow) = issuedGeneration.addingReportingOverflow(1)
       guard !generationOverflow else { throw MetalContractError.resourceSizeOverflow }
       let reservationIdentity = try makeReservationIdentity(
@@ -337,6 +330,42 @@ public actor MetalVolumeResidency {
       finishPublishing()
       throw error
     }
+  }
+
+  /// Returns the exact device-specific footprint for an initial publication
+  /// without allocating a Metal resource or creating a ledger reservation.
+  func preflight(
+    _ volume: NativeScalarVolume,
+    additionalRequestedBytes: UInt64? = nil
+  ) async throws -> [ResourceFootprint] {
+    guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
+    guard !isPublishing, entry == nil else {
+      throw MetalContractError.residentVolumeDuplicate
+    }
+    try validate(volume)
+    let sampleCount = try validatedCalibratedSampleCount(volume)
+    let volumeRequestedBytes = try modeledResidentRequestedBytes(sampleCount: sampleCount)
+    let requests = if let additionalRequestedBytes {
+      [volumeRequestedBytes, additionalRequestedBytes]
+    } else {
+      [volumeRequestedBytes]
+    }
+    let footprints: [ResourceFootprint]
+    do {
+      footprints = try await ledger.preflight(requestedBytes: requests)
+    } catch StorageContractError.resourceBudgetExceeded {
+      throw MetalContractError.residentVolumeBudgetExceeded
+    } catch StorageContractError.resourceAccountingOverflow,
+            StorageContractError.resourceFootprintOverflow,
+            StorageContractError.invalidResourceFootprint {
+      throw MetalContractError.resourceSizeOverflow
+    }
+    try Task.checkCancellation()
+    guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
+    guard !isPublishing, entry == nil else {
+      throw MetalContractError.residentVolumeDuplicate
+    }
+    return footprints
   }
 
   public func clear(
@@ -629,15 +658,55 @@ public actor MetalVolumeResidency {
     let dimensions = volume.layout.dimensions
     var samples = [Float]()
     samples.reserveCapacity(dimensions.voxelCount)
+    try forEachCalibratedSample(volume) { sample in
+      samples.append(sample)
+    }
+    return samples
+  }
+
+  private func validatedCalibratedSampleCount(
+    _ volume: NativeScalarVolume
+  ) throws -> Int {
+    var sampleCount = 0
+    try forEachCalibratedSample(volume) { _ in
+      let (next, overflow) = sampleCount.addingReportingOverflow(1)
+      guard !overflow else { throw MetalContractError.resourceSizeOverflow }
+      sampleCount = next
+    }
+    return sampleCount
+  }
+
+  private func forEachCalibratedSample(
+    _ volume: NativeScalarVolume,
+    _ body: (Float) throws -> Void
+  ) throws {
+    let dimensions = volume.layout.dimensions
     for z in 0..<dimensions.z {
       try Task.checkCancellation()
       for y in 0..<dimensions.y {
         for x in 0..<dimensions.x {
-          samples.append(Float(try volume.calibratedValue(x: x, y: y, z: z)))
+          let calibrated = try volume.calibratedValue(x: x, y: y, z: z)
+          let sample = Float(calibrated)
+          guard sample.isFinite else {
+            throw MetalContractError.deviceScalarConversionNotFinite
+          }
+          try body(sample)
         }
       }
     }
-    return samples
+  }
+
+  private func modeledResidentRequestedBytes(
+    sampleCount: Int
+  ) throws -> UInt64 {
+    let byteCount = try checkedByteCount(
+      count: sampleCount,
+      stride: MemoryLayout<Float>.stride
+    )
+    return try modeledResidentBytes(
+      byteCount: byteCount,
+      granularity: ledger.budget.allocationGranularityBytes
+    )
   }
 
   private func modeledResidentBytes(

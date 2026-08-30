@@ -103,6 +103,35 @@
 - The combined candidate does not change a renderer default, authorize patient
   use, make a clinical or performance claim, tag, release, or distribute.
 
+## PA-04 resident-footprint workload admission
+
+- The later final-architecture entry
+  `POST-PH12-PA04-FINAL-ARCHITECTURE-ENTRY-001`, sealed at SHA-256
+  `12aea35ac764a797085125d88f863303e1a4fbe5b1bb5c6bca1c53cbedaad174`,
+  authorizes branch `codex/pa04-core-workload-admission` from the exact combined
+  candidate `d2d59c5b102db6d39777ca6027e1fa7ee23b89a0`.
+- This increment is limited to additive Core-owned, payload-free preflights for
+  the exact device- and ledger-specific footprints of an initial resident
+  scalar volume and its exact resident-presentation transient frame. They must
+  reuse publication, request, device-allocation, and ledger admission modeling;
+  create no Metal allocation, ledger reservation, handle, publication, command,
+  drawable, or presentation; and predict the immediately following publication
+  and presentation footprints exactly, including their combined peak.
+- Product ceilings and admission decisions remain RasterOneImage-owned. DICOM,
+  medical meaning, UI, workflow, renderer selection, fallback, replacement
+  policy expansion, and new rendering behavior remain outside this increment.
+- The same bounded safety correction may reject a finite calibrated `Double`
+  that cannot be represented as a finite device `Float` in both the existing
+  nonresident executor and the shared resident-volume conversion path. It must
+  use one new stable payload-free Metal refusal and must not broaden into other
+  device-scalar conversion policy in this increment.
+- Preserve the sealed combined candidate as historical input. Add append-only
+  governance and independent refusal/no-side-effect/equivalence checks for this
+  successor; do not rewrite the isolated interaction, residency, or combined
+  evidence records.
+- This candidate does not change a renderer default, authorize patient use,
+  make a clinical or performance claim, tag, release, or distribute.
+
 ## Architecture and evidence
 
 - Core remains domain-neutral: no Medical, anatomy, DICOM, application,

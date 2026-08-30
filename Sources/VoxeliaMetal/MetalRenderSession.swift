@@ -39,6 +39,39 @@ public enum MetalRenderSessionFrameDecision: Sendable {
   case presentationSuppressed(RenderPresentationSuppressionReason)
 }
 
+/// Exact, payload-free resource facts for the captured initial resident-volume
+/// presentation request. The combined Core-ledger peak preserves the two
+/// independently rounded buffer reservations; pipelines, drawables, and other
+/// process or device memory are outside this value.
+public struct MetalResidentWorkloadPreflight: Hashable, Sendable {
+  public let requestIdentity: VoxeliaDigest
+  public let residentVolume: ResourceFootprint
+  public let transientFrame: ResourceFootprint
+  public let combinedPeakRequestedBytes: UInt64
+  public let combinedPeakAccountedBytes: UInt64
+
+  fileprivate init(
+    requestIdentity: VoxeliaDigest,
+    residentVolume: ResourceFootprint,
+    transientFrame: ResourceFootprint
+  ) throws {
+    self.requestIdentity = requestIdentity
+    self.residentVolume = residentVolume
+    self.transientFrame = transientFrame
+    let (requested, requestedOverflow) = residentVolume.requestedBytes.addingReportingOverflow(
+      transientFrame.requestedBytes
+    )
+    let (accounted, accountedOverflow) = residentVolume.accountedBytes.addingReportingOverflow(
+      transientFrame.accountedBytes
+    )
+    guard !requestedOverflow, !accountedOverflow else {
+      throw MetalContractError.resourceSizeOverflow
+    }
+    combinedPeakRequestedBytes = requested
+    combinedPeakAccountedBytes = accounted
+  }
+}
+
 /// A bounded, payload-free view of session lifecycle, pacing, presentation,
 /// residency, and resource facts.
 public struct MetalRenderSessionSnapshot: Sendable {
@@ -159,6 +192,64 @@ public final class MetalRenderSession {
     return handle
   }
 
+  /// Returns the exact device-specific resident-volume footprint before an
+  /// initial publication. This performs validation and budget admission only;
+  /// it creates no Metal allocation, reservation, handle, or payload copy.
+  public func preflightResidentVolume(
+    _ volume: NativeScalarVolume
+  ) async throws -> ResourceFootprint {
+    try beginOperation()
+    defer { finishOperation() }
+    guard currentResidentVolume == nil else {
+      throw MetalContractError.residentVolumeDuplicate
+    }
+    guard let footprint = try await residency.preflight(volume).first else {
+      throw MetalContractError.residentVolumeAccountingMismatch
+    }
+    try Task.checkCancellation()
+    try requireOpen()
+    return footprint
+  }
+
+  /// Returns point-in-time, non-reserving resource admission for the captured
+  /// request identity selected by session policy, target viewport, scene, and
+  /// mode. It predicts a sequential publish and submit only while those inputs
+  /// remain unchanged; concurrent mutation creates a different request. No
+  /// capacity ownership is created.
+  public func preflightInitialResidentPresentation(
+    scene: RenderScene,
+    mode: RenderPolicyMode
+  ) async throws -> MetalResidentWorkloadPreflight {
+    try beginOperation()
+    defer { finishOperation() }
+    guard currentResidentVolume == nil else {
+      throw MetalContractError.residentVolumeDuplicate
+    }
+    let request = try presentationRequest(scene: scene, mode: mode)
+    let transientRequestedBytes = try await executor.modeledResidentPresentationRequestedBytes(
+      request: request,
+      perAllocationGranularityBytes: ledger.budget.allocationGranularityBytes
+    )
+    try Task.checkCancellation()
+    let footprints = try await residency.preflight(
+      scene.volume,
+      additionalRequestedBytes: transientRequestedBytes
+    )
+    guard footprints.count == 2 else {
+      throw MetalContractError.residentVolumeAccountingMismatch
+    }
+    try Task.checkCancellation()
+    try requireOpen()
+    guard currentResidentVolume == nil else {
+      throw MetalContractError.residentVolumeDuplicate
+    }
+    return try MetalResidentWorkloadPreflight(
+      requestIdentity: request.contentIdentity,
+      residentVolume: footprints[0],
+      transientFrame: footprints[1]
+    )
+  }
+
   public func clearResidentVolume() async throws -> MetalVolumeEvictionObservation {
     try beginOperation()
     defer { finishOperation() }
@@ -215,30 +306,9 @@ public final class MetalRenderSession {
     guard let residentVolume = currentResidentVolume else {
       throw MetalContractError.residentVolumeMissing
     }
-    let policySnapshot = policy.snapshot()
-    let commitment: RenderPolicyCommitment?
-    let quality: RenderQualityCommitment
-    switch mode {
-    case .interactive:
-      guard let active = policySnapshot.activeCommitment else {
-        throw RenderingContractError.policyInteractionNotActive
-      }
-      commitment = active
-      quality = active.quality
-    case .settled:
-      guard policySnapshot.activeCommitment == nil else {
-        throw RenderingContractError.settledObservationDuringInteraction
-      }
-      commitment = nil
-      quality = policy.configuration.qualityRungs[policySnapshot.nextRungIndex]
-    }
-    let descriptor = target.descriptor
-    let request = try RenderRequest(
+    let (request, commitment) = try presentationRequestAndCommitment(
       scene: scene,
-      viewport: descriptor.viewport,
-      quality: quality,
-      outputProfile: .displayPremultipliedRGBA8,
-      outputIntent: .presentationOnly
+      mode: mode
     )
     let ticket = try await executionGate.submit(
       workloadIdentity: request.contentIdentity
@@ -305,6 +375,47 @@ public final class MetalRenderSession {
       increment(&failedSubmittedFrameTotal)
       throw error
     }
+  }
+
+  private func presentationRequest(
+    scene: RenderScene,
+    mode: RenderPolicyMode
+  ) throws -> RenderRequest {
+    try presentationRequestAndCommitment(scene: scene, mode: mode).request
+  }
+
+  private func presentationRequestAndCommitment(
+    scene: RenderScene,
+    mode: RenderPolicyMode
+  ) throws -> (request: RenderRequest, commitment: RenderPolicyCommitment?) {
+    let policySnapshot = policy.snapshot()
+    let commitment: RenderPolicyCommitment?
+    let quality: RenderQualityCommitment
+    switch mode {
+    case .interactive:
+      guard let active = policySnapshot.activeCommitment else {
+        throw RenderingContractError.policyInteractionNotActive
+      }
+      commitment = active
+      quality = active.quality
+    case .settled:
+      guard policySnapshot.activeCommitment == nil else {
+        throw RenderingContractError.settledObservationDuringInteraction
+      }
+      commitment = nil
+      quality = policy.configuration.qualityRungs[policySnapshot.nextRungIndex]
+    }
+    let descriptor = target.descriptor
+    return (
+      try RenderRequest(
+        scene: scene,
+        viewport: descriptor.viewport,
+        quality: quality,
+        outputProfile: .displayPremultipliedRGBA8,
+        outputIntent: .presentationOnly
+      ),
+      commitment
+    )
   }
 
   /// Stops admission, cancels the latest generation, drains every in-flight

@@ -45,4 +45,5 @@ public enum MetalContractError: Error, Equatable, Sendable {
   case residentVolumeSessionClosed
   case residentVolumeContentMismatch
   case residentVolumeAccountingMismatch
+  case deviceScalarConversionNotFinite
 }

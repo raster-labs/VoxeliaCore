@@ -131,6 +131,31 @@ public actor BoundedResourceLedger {
     self.budget = budget
   }
 
+  /// Computes multiple independently rounded footprints and admits their
+  /// combined peak without creating reservations or changing any counter.
+  package func preflight(requestedBytes: [UInt64]) throws -> [ResourceFootprint] {
+    var footprints = [ResourceFootprint]()
+    footprints.reserveCapacity(requestedBytes.count)
+    var combinedAccountedBytes: UInt64 = 0
+    for requested in requestedBytes {
+      let footprint = try ResourceFootprint(requestedBytes: requested, budget: budget)
+      let (next, overflow) = combinedAccountedBytes.addingReportingOverflow(
+        footprint.accountedBytes
+      )
+      guard !overflow else { throw StorageContractError.resourceAccountingOverflow }
+      footprints.append(footprint)
+      combinedAccountedBytes = next
+    }
+    let available = budget.maximumResidentBytes - residentBytes
+    guard combinedAccountedBytes <= available else {
+      throw StorageContractError.resourceBudgetExceeded(
+        requested: combinedAccountedBytes,
+        available: available
+      )
+    }
+    return footprints
+  }
+
   public func reserve(
     _ reservationIdentity: ResourceReservationIdentity,
     requestedBytes: UInt64
@@ -138,14 +163,7 @@ public actor BoundedResourceLedger {
     guard active[reservationIdentity] == nil else {
       throw StorageContractError.resourceReservationAlreadyActive
     }
-    let footprint = try ResourceFootprint(requestedBytes: requestedBytes, budget: budget)
-    let available = budget.maximumResidentBytes - residentBytes
-    guard footprint.accountedBytes <= available else {
-      throw StorageContractError.resourceBudgetExceeded(
-        requested: footprint.accountedBytes,
-        available: available
-      )
-    }
+    let footprint = try admissibleFootprint(requestedBytes: requestedBytes)
     let (nextSequence, sequenceOverflow) = sequence.addingReportingOverflow(1)
     let (nextResident, residentOverflow) = residentBytes.addingReportingOverflow(
       footprint.accountedBytes
@@ -202,5 +220,19 @@ public actor BoundedResourceLedger {
       cumulativeReleasedBytes: cumulativeReleasedBytes,
       lifetimeReservationCount: sequence
     )
+  }
+
+  private func admissibleFootprint(
+    requestedBytes: UInt64
+  ) throws -> ResourceFootprint {
+    let footprint = try ResourceFootprint(requestedBytes: requestedBytes, budget: budget)
+    let available = budget.maximumResidentBytes - residentBytes
+    guard footprint.accountedBytes <= available else {
+      throw StorageContractError.resourceBudgetExceeded(
+        requested: footprint.accountedBytes,
+        available: available
+      )
+    }
+    return footprint
   }
 }

@@ -207,6 +207,18 @@ public actor MetalVolumeExecutor {
     )
   }
 
+  func modeledResidentPresentationRequestedBytes(
+    request: RenderRequest,
+    perAllocationGranularityBytes: UInt64
+  ) throws -> UInt64 {
+    try Task.checkCancellation()
+    try validatePresentation(request)
+    return try modeledResidentFrameResourceBytes(
+      for: residentPresentationAllocationShape(request),
+      perAllocationGranularityBytes: perAllocationGranularityBytes
+    )
+  }
+
   public func execute(
     request: RenderRequest,
     ledger: BoundedResourceLedger,
@@ -403,7 +415,7 @@ public actor MetalVolumeExecutor {
     do {
       let prepared = try prepareResident(request)
       let requestedBytes = try modeledResidentFrameResourceBytes(
-        for: prepared,
+        for: prepared.allocationShape,
         perAllocationGranularityBytes: ledger.budget.allocationGranularityBytes
       )
       do {
@@ -675,6 +687,20 @@ public actor MetalVolumeExecutor {
     let controlRows: [SIMD4<Float>]
     let vectors: [SIMD4<Float>]
     let counts: [SIMD4<UInt32>]
+    let allocationShape: ResidentPresentationAllocationShape
+  }
+
+  private struct ResidentPresentationAllocationShape {
+    let volumeX: UInt32
+    let volumeY: UInt32
+    let volumeZ: UInt32
+    let controlPointCount: UInt32
+    let viewportColumns: UInt32
+    let viewportRows: UInt32
+    let samplesPerRay: UInt32
+    let controlRowCount: Int
+    let vectorRowCount: Int
+    let countRowCount: Int
     let outputByteCount: Int
   }
 
@@ -708,7 +734,11 @@ public actor MetalVolumeExecutor {
       try Task.checkCancellation()
       for y in 0..<dimensions.y {
         for x in 0..<dimensions.x {
-          samples.append(Float(try volume.calibratedValue(x: x, y: y, z: z)))
+          let sample = Float(try volume.calibratedValue(x: x, y: y, z: z))
+          guard sample.isFinite else {
+            throw MetalContractError.deviceScalarConversionNotFinite
+          }
+          samples.append(sample)
         }
       }
     }
@@ -767,6 +797,7 @@ public actor MetalVolumeExecutor {
   }
 
   private func prepareResident(_ request: RenderRequest) throws -> PreparedResidentExecution {
+    let allocationShape = try residentPresentationAllocationShape(request)
     var controlRows = [SIMD4<Float>]()
     controlRows.reserveCapacity(request.scene.transferFunction.controlPoints.count * 2)
     for point in request.scene.transferFunction.controlPoints {
@@ -781,7 +812,6 @@ public actor MetalVolumeExecutor {
       )
     }
     let volume = request.scene.volume
-    let dimensions = volume.layout.dimensions
     let geometry = volume.geometry
     let camera = request.scene.camera
     let vectors: [SIMD4<Float>] = [
@@ -800,21 +830,58 @@ public actor MetalVolumeExecutor {
         0
       ),
     ]
+    return PreparedResidentExecution(
+      controlRows: controlRows,
+      vectors: vectors,
+      counts: [
+        SIMD4(
+          allocationShape.volumeX,
+          allocationShape.volumeY,
+          allocationShape.volumeZ,
+          allocationShape.controlPointCount
+        ),
+        SIMD4(
+          allocationShape.viewportColumns,
+          allocationShape.viewportRows,
+          allocationShape.samplesPerRay,
+          0
+        ),
+      ],
+      allocationShape: allocationShape
+    )
+  }
+
+  private func residentPresentationAllocationShape(
+    _ request: RenderRequest
+  ) throws -> ResidentPresentationAllocationShape {
+    let dimensions = request.scene.volume.layout.dimensions
+    let controlPointCount = request.scene.transferFunction.controlPoints.count
     guard
       let x = UInt32(exactly: dimensions.x),
       let y = UInt32(exactly: dimensions.y),
       let z = UInt32(exactly: dimensions.z),
-      let controls = UInt32(exactly: request.scene.transferFunction.controlPoints.count),
+      let controls = UInt32(exactly: controlPointCount),
       let columns = UInt32(exactly: request.viewport.columns),
       let rows = UInt32(exactly: request.viewport.rows),
       let sampleCount = UInt32(exactly: request.samplesPerRay)
     else {
       throw MetalContractError.resourceSizeOverflow
     }
-    return PreparedResidentExecution(
-      controlRows: controlRows,
-      vectors: vectors,
-      counts: [SIMD4(x, y, z, controls), SIMD4(columns, rows, sampleCount, 0)],
+    let (controlRowCount, controlOverflow) = controlPointCount.multipliedReportingOverflow(
+      by: 2
+    )
+    guard !controlOverflow else { throw MetalContractError.resourceSizeOverflow }
+    return ResidentPresentationAllocationShape(
+      volumeX: x,
+      volumeY: y,
+      volumeZ: z,
+      controlPointCount: controls,
+      viewportColumns: columns,
+      viewportRows: rows,
+      samplesPerRay: sampleCount,
+      controlRowCount: controlRowCount,
+      vectorRowCount: 9,
+      countRowCount: 2,
       outputByteCount: try checkedByteCount(
         count: request.viewport.pixelCount,
         stride: MemoryLayout<SIMD4<Float>>.stride
@@ -872,23 +939,23 @@ public actor MetalVolumeExecutor {
   }
 
   private func modeledResidentFrameResourceBytes(
-    for prepared: PreparedResidentExecution,
+    for shape: ResidentPresentationAllocationShape,
     perAllocationGranularityBytes: UInt64
   ) throws -> UInt64 {
     let allocations: [(length: Int, options: MTLResourceOptions)] = [
       (try checkedByteCount(
-        count: prepared.controlRows.count,
+        count: shape.controlRowCount,
         stride: MemoryLayout<SIMD4<Float>>.stride
       ), .storageModeShared),
       (try checkedByteCount(
-        count: prepared.vectors.count,
+        count: shape.vectorRowCount,
         stride: MemoryLayout<SIMD4<Float>>.stride
       ), .storageModeShared),
       (try checkedByteCount(
-        count: prepared.counts.count,
+        count: shape.countRowCount,
         stride: MemoryLayout<SIMD4<UInt32>>.stride
       ), .storageModeShared),
-      (prepared.outputByteCount, .storageModePrivate),
+      (shape.outputByteCount, .storageModePrivate),
     ]
     var total: UInt64 = 0
     for allocation in allocations {
@@ -1101,7 +1168,7 @@ public actor MetalVolumeExecutor {
       let vectorBuffer = unsafe makeBuffer(prepared.vectors),
       let countBuffer = unsafe makeBuffer(prepared.counts),
       let outputBuffer = device.makeBuffer(
-        length: prepared.outputByteCount,
+        length: prepared.allocationShape.outputByteCount,
         options: .storageModePrivate
       )
     else {
