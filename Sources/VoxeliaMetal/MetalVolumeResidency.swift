@@ -227,6 +227,9 @@ public actor MetalVolumeResidency {
 
   private let device: any MTLDevice
   private let ledger: BoundedResourceLedger
+  #if DEBUG
+    private let residentBufferDidAllocate: (@Sendable () -> Void)?
+  #endif
   private let physicalAllocationLifetime = MetalPhysicalAllocationLifetimeProbe()
   private var entry: Entry?
   private var issuedGeneration: UInt64 = 0
@@ -234,6 +237,7 @@ public actor MetalVolumeResidency {
   private var isClosed = false
   private var isPublishing = false
   private var publishingWaiters: [CheckedContinuation<Void, Never>] = []
+  private var exactlyValidatedVolumeIdentity: VoxeliaDigest?
   private var highWaterAccountedBytes: UInt64 = 0
   private var highWaterActualBytes: UInt64 = 0
   private var lifetimePublicationCount: UInt64 = 0
@@ -249,7 +253,25 @@ public actor MetalVolumeResidency {
     ledgerIdentity = ledger.ledgerIdentity
     self.ledger = ledger
     self.device = device
+    #if DEBUG
+      residentBufferDidAllocate = nil
+    #endif
   }
+
+  #if DEBUG
+    init(
+      residencyIdentity: MetalVolumeResidencyIdentity,
+      ledger: BoundedResourceLedger,
+      device: any MTLDevice,
+      residentBufferDidAllocate: @escaping @Sendable () -> Void
+    ) {
+      self.residencyIdentity = residencyIdentity
+      ledgerIdentity = ledger.ledgerIdentity
+      self.ledger = ledger
+      self.device = device
+      self.residentBufferDidAllocate = residentBufferDidAllocate
+    }
+  #endif
 
   public func publish(
     _ volume: NativeScalarVolume,
@@ -269,8 +291,9 @@ public actor MetalVolumeResidency {
       }
       guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
       try validate(volume)
-      let samples = try calibratedSamples(volume)
-      let requestedBytes = try modeledResidentRequestedBytes(sampleCount: samples.count)
+      let sampleCount = try validatedSampleCountForPublication(volume)
+      try Task.checkCancellation()
+      let requestedBytes = try modeledResidentRequestedBytes(sampleCount: sampleCount)
       let (generation, generationOverflow) = issuedGeneration.addingReportingOverflow(1)
       guard !generationOverflow else { throw MetalContractError.resourceSizeOverflow }
       let reservationIdentity = try makeReservationIdentity(
@@ -297,7 +320,8 @@ public actor MetalVolumeResidency {
         deviceRegistryID: device.registryID
       )
       let created = try unsafe makeResidentBuffer(
-        samples,
+        volume,
+        sampleCount: sampleCount,
         maximumAccountedBytes: permit.footprint.accountedBytes
       )
       entry = Entry(
@@ -344,6 +368,7 @@ public actor MetalVolumeResidency {
     }
     try validate(volume)
     let sampleCount = try validatedCalibratedSampleCount(volume)
+    exactlyValidatedVolumeIdentity = volume.contentIdentity
     let volumeRequestedBytes = try modeledResidentRequestedBytes(sampleCount: sampleCount)
     let requests = if let additionalRequestedBytes {
       [volumeRequestedBytes, additionalRequestedBytes]
@@ -654,44 +679,59 @@ public actor MetalVolumeResidency {
     }
   }
 
-  private func calibratedSamples(_ volume: NativeScalarVolume) throws -> [Float] {
-    let dimensions = volume.layout.dimensions
-    var samples = [Float]()
-    samples.reserveCapacity(dimensions.voxelCount)
-    try forEachCalibratedSample(volume) { sample in
-      samples.append(sample)
+  private func validatedSampleCountForPublication(
+    _ volume: NativeScalarVolume
+  ) throws -> Int {
+    if exactlyValidatedVolumeIdentity == volume.contentIdentity {
+      return volume.layout.dimensions.voxelCount
     }
-    return samples
+    let sampleCount = try validatedCalibratedSampleCount(volume)
+    exactlyValidatedVolumeIdentity = volume.contentIdentity
+    return sampleCount
   }
 
   private func validatedCalibratedSampleCount(
     _ volume: NativeScalarVolume
   ) throws -> Int {
-    var sampleCount = 0
-    try forEachCalibratedSample(volume) { _ in
-      let (next, overflow) = sampleCount.addingReportingOverflow(1)
-      guard !overflow else { throw MetalContractError.resourceSizeOverflow }
-      sampleCount = next
-    }
-    return sampleCount
+    try unsafe forEachCalibratedSample(volume) { _, _ in }
+    return volume.layout.dimensions.voxelCount
   }
 
+  @unsafe
   private func forEachCalibratedSample(
     _ volume: NativeScalarVolume,
-    _ body: (Float) throws -> Void
+    _ body: (Int, Float) throws -> Void
   ) throws {
-    let dimensions = volume.layout.dimensions
-    for z in 0..<dimensions.z {
-      try Task.checkCancellation()
-      for y in 0..<dimensions.y {
-        for x in 0..<dimensions.x {
-          let calibrated = try volume.calibratedValue(x: x, y: y, z: z)
-          let sample = Float(calibrated)
-          guard sample.isFinite else {
-            throw MetalContractError.deviceScalarConversionNotFinite
-          }
-          try body(sample)
-        }
+    try unsafe volume.storage.withUnsafeBytes { source in
+      switch volume.layout.encoding {
+      case .unsignedInteger8:
+        try unsafe forEachEightBitCalibratedSample(
+          source,
+          volume: volume,
+          isSigned: false,
+          body
+        )
+      case .signedInteger8:
+        try unsafe forEachEightBitCalibratedSample(
+          source,
+          volume: volume,
+          isSigned: true,
+          body
+        )
+      case .unsignedInteger16:
+        try unsafe forEachSixteenBitCalibratedSample(
+          source,
+          volume: volume,
+          isSigned: false,
+          body
+        )
+      case .signedInteger16:
+        try unsafe forEachSixteenBitCalibratedSample(
+          source,
+          volume: volume,
+          isSigned: true,
+          body
+        )
       }
     }
   }
@@ -755,32 +795,163 @@ public actor MetalVolumeResidency {
   }
 
   @unsafe
-  private func makeResidentBuffer<Element>(
-    _ values: [Element],
+  private func makeResidentBuffer(
+    _ volume: NativeScalarVolume,
+    sampleCount: Int,
     maximumAccountedBytes: UInt64
   ) throws -> CreatedResidentBuffer {
-    let madeBuffer: (any MTLBuffer)? = unsafe values.withUnsafeBytes { bytes in
-      guard let address = bytes.baseAddress else { return nil }
-      return unsafe device.makeBuffer(
-        bytes: address,
-        length: bytes.count,
+    let byteCount = try checkedByteCount(
+      count: sampleCount,
+      stride: MemoryLayout<Float>.stride
+    )
+    guard
+      let buffer = device.makeBuffer(
+        length: byteCount,
         options: .storageModeShared
       )
-    }
-    guard let buffer = madeBuffer else {
+    else {
       throw MetalContractError.resourceAllocationFailed
     }
-    guard let actualAllocatedBytes = UInt64(exactly: buffer.allocatedSize),
+    let trackedBuffer = MetalResidentBufferBox(
+      buffer: buffer,
+      lifetimeProbe: physicalAllocationLifetime
+    )
+    #if DEBUG
+      residentBufferDidAllocate?()
+    #endif
+    guard let actualAllocatedBytes = UInt64(exactly: trackedBuffer.buffer.allocatedSize),
           actualAllocatedBytes <= maximumAccountedBytes else {
       throw MetalContractError.residentVolumeAccountingMismatch
     }
+    let destination = unsafe trackedBuffer.buffer.contents().bindMemory(
+      to: Float.self,
+      capacity: sampleCount
+    )
+    try unsafe encodeResidentSamples(
+      volume,
+      into: UnsafeMutableBufferPointer(start: destination, count: sampleCount)
+    )
     return CreatedResidentBuffer(
-      buffer: MetalResidentBufferBox(
-        buffer: buffer,
-        lifetimeProbe: physicalAllocationLifetime
-      ),
+      buffer: trackedBuffer,
       actualAllocatedBytes: actualAllocatedBytes
     )
+  }
+
+  @unsafe
+  private func encodeResidentSamples(
+    _ volume: NativeScalarVolume,
+    into destination: UnsafeMutableBufferPointer<Float>
+  ) throws {
+    guard destination.count == volume.layout.dimensions.voxelCount else {
+      throw MetalContractError.resourceSizeOverflow
+    }
+    try unsafe forEachCalibratedSample(volume) { index, sample in
+      unsafe destination[index] = sample
+    }
+  }
+
+  @unsafe
+  private func forEachEightBitCalibratedSample(
+    _ source: UnsafeBufferPointer<UInt8>,
+    volume: NativeScalarVolume,
+    isSigned: Bool,
+    _ body: (Int, Float) throws -> Void
+  ) throws {
+    let layout = volume.layout
+    let dimensions = layout.dimensions
+    let lowBit = volume.significantBits.highBit + 1 - volume.significantBits.bitsStored
+    let mask = UInt16((UInt32(1) << UInt32(volume.significantBits.bitsStored)) - 1)
+    var destinationIndex = 0
+    for z in 0..<dimensions.z {
+      try Task.checkCancellation()
+      for y in 0..<dimensions.y {
+        var sourceOffset = z * layout.zStrideBytes + y * layout.yStrideBytes
+        for _ in 0..<dimensions.x {
+          let raw = unsafe UInt16(source[sourceOffset])
+          let stored = decodedStoredInteger(
+            raw: (raw >> UInt16(lowBit)) & mask,
+            bitsStored: volume.significantBits.bitsStored,
+            isSigned: isSigned
+          )
+          let sample = try deviceSample(
+            storedValue: stored,
+            calibration: volume.calibration
+          )
+          try body(destinationIndex, sample)
+          destinationIndex += 1
+          sourceOffset += layout.xStrideBytes
+        }
+      }
+    }
+  }
+
+  @unsafe
+  private func forEachSixteenBitCalibratedSample(
+    _ source: UnsafeBufferPointer<UInt8>,
+    volume: NativeScalarVolume,
+    isSigned: Bool,
+    _ body: (Int, Float) throws -> Void
+  ) throws {
+    let layout = volume.layout
+    let dimensions = layout.dimensions
+    let lowBit = volume.significantBits.highBit + 1 - volume.significantBits.bitsStored
+    let mask = UInt16((UInt32(1) << UInt32(volume.significantBits.bitsStored)) - 1)
+    var destinationIndex = 0
+    for z in 0..<dimensions.z {
+      try Task.checkCancellation()
+      for y in 0..<dimensions.y {
+        var sourceOffset = z * layout.zStrideBytes + y * layout.yStrideBytes
+        for _ in 0..<dimensions.x {
+          let first = unsafe UInt16(source[sourceOffset])
+          let second = unsafe UInt16(source[sourceOffset + 1])
+          let raw: UInt16
+          switch volume.byteOrder {
+          case .littleEndian:
+            raw = first | (second << 8)
+          case .bigEndian:
+            raw = (first << 8) | second
+          }
+          let stored = decodedStoredInteger(
+            raw: (raw >> UInt16(lowBit)) & mask,
+            bitsStored: volume.significantBits.bitsStored,
+            isSigned: isSigned
+          )
+          let sample = try deviceSample(
+            storedValue: stored,
+            calibration: volume.calibration
+          )
+          try body(destinationIndex, sample)
+          destinationIndex += 1
+          sourceOffset += layout.xStrideBytes
+        }
+      }
+    }
+  }
+
+  private func decodedStoredInteger(
+    raw: UInt16,
+    bitsStored: Int,
+    isSigned: Bool
+  ) -> Int64 {
+    guard isSigned else { return Int64(raw) }
+    let signBit = UInt16(1) << UInt16(bitsStored - 1)
+    guard raw & signBit != 0 else { return Int64(raw) }
+    return Int64(raw) - (Int64(1) << Int64(bitsStored))
+  }
+
+  private func deviceSample(
+    storedValue: Int64,
+    calibration: LinearCalibration
+  ) throws -> Float {
+    let sample = Float(try calibration.apply(to: storedValue))
+    guard sample.isFinite else {
+      throw deviceScalarConversionRefusal()
+    }
+    return sample
+  }
+
+  private func deviceScalarConversionRefusal() -> MetalContractError {
+    .deviceScalarConversionNotFinite
   }
 
   private func increment(_ value: inout UInt64) {
