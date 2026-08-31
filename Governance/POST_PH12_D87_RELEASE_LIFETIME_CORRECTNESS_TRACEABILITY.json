@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_d87_release_lifetime_correctness_traceability",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-D87-CORE-RELEASE-LIFETIME-CORRECTNESS-001",
+  "tests": [
+    {
+      "id": "D87-CORE-RLC-T001",
+      "requirements": [
+        "REQ-CORE-D87-RLC-001",
+        "REQ-CORE-D87-RLC-003"
+      ],
+      "test": "D87 fail-closed topology checker proves separate control, vector, count and output allocations, exact D83 prepared-frame ownership, count-at-zero bindings and a fixed tracked count of four"
+    },
+    {
+      "id": "D87-CORE-RLC-T002",
+      "requirements": [
+        "REQ-CORE-D87-RLC-002",
+        "REQ-CORE-D87-RLC-003"
+      ],
+      "test": "D87MetalResidentReleaseLifetimeTests inactiveErrorEscapesChildTask in optimized Release proves exact error propagation, unchanged resident ownership and balanced terminal accounting"
+    },
+    {
+      "id": "D87-CORE-RLC-T003",
+      "requirements": [
+        "REQ-CORE-D87-RLC-001",
+        "REQ-CORE-D87-RLC-002",
+        "REQ-CORE-D87-RLC-004"
+      ],
+      "test": "D87 fail-closed checker and mutation suite reject packed two- or three-buffer live production, stale retained-error or manual-ARC workarounds, broad or mis-scoped D86 disablement, disabled PA-04 evidence and scope drift"
+    },
+    {
+      "id": "D87-CORE-RLC-T004",
+      "requirements": [
+        "REQ-CORE-D87-RLC-003"
+      ],
+      "test": "RasterOneImage OneVoxeliaArchitectureSessionTests concurrentPresentationsAreSerialized exact filtered optimized-Release replay in three fresh processes"
+    },
+    {
+      "id": "D87-CORE-RLC-T005",
+      "requirements": [
+        "REQ-CORE-D87-RLC-003",
+        "REQ-CORE-D87-RLC-004"
+      ],
+      "test": "active PA04 visible physical timing plus complete Debug and Release gates on Swift 6.2 and Swift 6.3, platform and fresh-clone gates with synthetic committed fixtures only; the historical packed MTLBuffer copy/read witness runs in Debug, its CPU layout and refusal witnesses remain active in every configuration, and historical D86 checker replay occurs only at exact 75da49e"
+    }
+  ],
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

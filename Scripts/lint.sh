@@ -10,14 +10,14 @@ result_file="$result_directory/lint.json"
 mkdir -p "$result_directory"
 
 set +e
-python3 "$repository_root/Tools/post_ph12_d86_resident_frame_parameter_packing_check.py" lint >"$log_file" 2>&1
+python3 "$repository_root/Tools/post_ph12_d87_release_lifetime_correctness_check.py" lint >"$log_file" 2>&1
 exit_code=$?
 set -e
 
 cat "$log_file"
 python3 "$repository_root/Scripts/write_result.py" \
     --gate lint \
-    --command "python3 Tools/post_ph12_d86_resident_frame_parameter_packing_check.py lint" \
+    --command "python3 Tools/post_ph12_d87_release_lifetime_correctness_check.py lint" \
     --exit-code "$exit_code" \
     --output "$result_file"
 exit "$exit_code"

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_d87_release_lifetime_correctness_requirements",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-D87-CORE-RELEASE-LIFETIME-CORRECTNESS-001",
+  "requirements": [
+    {
+      "id": "REQ-CORE-D87-RLC-001",
+      "owner": "VoxeliaMetal",
+      "statement": "Restore the exact D83 live resident-frame topology: separate shared control, vector and count MTLBuffers plus one private output MTLBuffer, with one final prepared frame directly owning output and count, retaining control and vector, acquiring a fixed physical count of four after successful frame initialization and releasing four exactly once.",
+      "verification": [
+        "D87-CORE-RLC-T001",
+        "D87-CORE-RLC-T003"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D87-RLC-002",
+      "owner": "VoxeliaMetal",
+      "statement": "Preserve the exact dynamic inactive-presentation error and all existing async cleanup and accounting semantics without manual ARC, retained-error boxes, error normalization, or packed two- or three-buffer bindings in the live resident path.",
+      "verification": [
+        "D87-CORE-RLC-T001",
+        "D87-CORE-RLC-T002",
+        "D87-CORE-RLC-T003"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D87-RLC-003",
+      "owner": "VoxeliaCore",
+      "statement": "Exercise the inactive-presentation failure escaping a child task in optimized Release with the exact typed error, unchanged resident ownership and balanced ledger accounting; reactivate the PA-04 visible physical witness and source topology checker to prove the four-allocation lifetime; and replay the exact downstream RasterOneImage concurrent-presentation Release regression.",
+      "verification": [
+        "D87-CORE-RLC-T001",
+        "D87-CORE-RLC-T002",
+        "D87-CORE-RLC-T004",
+        "D87-CORE-RLC-T005"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D87-RLC-004",
+      "owner": "VoxeliaCore",
+      "statement": "Preserve sealed D86 governance, checker and packed-layout utility evidence as historical records; permit exact D87 four-buffer rollback disabled traits on the two D86 topology claims plus an exact optimized-build disable around the historical packed MTLBuffer copy/read witness while keeping its body and Debug execution unchanged and keeping the CPU layout and refusal witnesses active in every configuration; replay D86 only at exact historical commit 75da49e31575a1a047a0ebe5669270be52c7f9e8, preserve public contracts, shaders, products, dependencies, platforms and domain boundaries, and make no compiler-causality, performance, release, clinical or patient-use claim.",
+      "verification": [
+        "D87-CORE-RLC-T003",
+        "D87-CORE-RLC-T005"
+      ]
+    }
+  ],
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

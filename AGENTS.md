@@ -240,3 +240,49 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
 - Add no public API, refusal, dependency, product, platform, shader, renderer
   selection, fallback, DICOM, Medical, workflow, UI, release, patient-use or
   external-distribution authority. Committed witnesses remain synthetic only.
+
+## D87 optimized-Release lifetime-correctness successor
+
+- The promoted D86 state at exact commit
+  `75da49e31575a1a047a0ebe5669270be52c7f9e8` and tree
+  `dc70312a45c0d64ba24008521e3b4f64ed69c0e3` is the immutable base for
+  branch `codex/d87-release-unwind-crash`.
+- D87 supersedes D86 production-source immutability only for a correctness
+  rollback in `MetalVolumeExecutor.swift`. D86's packed resident parameter
+  buffer reproducibly terminates the Swift optimized-Release process while the
+  expected inactive-presentation error escapes async cleanup. The exact D83
+  control passes the same Release test; two-buffer, three-buffer and ownership
+  workaround variants do not establish a safe packed production path.
+- Restore the exact D83 live resident-frame topology: separate shared control,
+  vector and count buffers plus one private output buffer. One final prepared
+  frame directly owns output and count, retains control and vector, retains the
+  physical-lifetime probe, acquires the fixed count of four after successful
+  frame initialization and releases four exactly once in `deinit`. Bind the
+  dedicated count buffer at offset zero in compute and fragment stages.
+- Preserve existing dynamic errors and cleanup semantics without manual ARC,
+  retained-error boxes, error normalization, or packed two- or three-buffer
+  bindings in the live resident path. Keep pre-frame allocation failures under
+  ordinary ARC and outside the probe-count claim.
+- Preserve D86 governance, checker and packed-layout utility evidence as
+  historical records. The D86 Swift witness body remains unchanged except for
+  exact disabled traits on `exactTwoAllocationModel` and
+  `physicalTwoBufferAllocation`, each naming the D87 four-buffer rollback. The
+  historical packed copy/read witness stays active in Debug, while exact
+  `#if !DEBUG` scope disables it only in optimized builds after both supported
+  toolchains reproduced its process termination. Existing CPU layout and
+  refusal witnesses stay active in every configuration.
+  A broad D86 suite disable is forbidden. Make the internal D86
+  witness available in Release as well so all tests type-check. Replay the D86
+  checker only in a disposable checkout at exact commit
+  `75da49e31575a1a047a0ebe5669270be52c7f9e8`; no compiler-causality claim follows.
+- Reactivate the PA-04 visible physical timing witness and add a separate
+  synthetic D87 test that exercises the inactive-target error escaping a child
+  task in optimized Release. The active PA-04 success witness and source checker
+  prove the four-allocation lifetime; the D87 failure witness proves the exact
+  typed error, unchanged resident ownership and balanced terminal ledger. The
+  downstream RasterOneImage concurrent presentation Release test remains the
+  canonical consumer regression.
+- Preserve shader bindings, public API, refusals, products, dependencies,
+  platforms, nonresident behavior and domain boundaries. No tag, release,
+  distribution, clinical, patient-use, throughput, latency or memory-capacity
+  claim follows from this correctness successor.

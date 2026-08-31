@@ -87,7 +87,16 @@ struct D86MetalResidentFrameParameterPackingTests {
     #expect(layout.countsOffset.isMultiple(of: 256))
   }
 
+#if !DEBUG
+  @Test(
+    "packed Metal bytes preserve all three typed parameter regions",
+    .disabled(
+      "Superseded by D87 four-buffer Release-correctness rollback under optimized builds"
+    )
+  )
+#else
   @Test("packed Metal bytes preserve all three typed parameter regions")
+#endif
   func exactPackedBufferContents() throws {
     guard let device = MTLCreateSystemDefaultDevice() else {
       throw MetalContractError.deviceUnavailable
@@ -174,7 +183,10 @@ struct D86MetalResidentFrameParameterPackingTests {
     }
   }
 
-  @Test("resident preflight independently models exactly two allocations")
+  @Test(
+    "resident preflight independently models exactly two allocations",
+    .disabled("Superseded by D87 four-buffer Release-correctness rollback")
+  )
   func exactTwoAllocationModel() async throws {
     guard let device = MTLCreateSystemDefaultDevice() else {
       throw MetalContractError.deviceUnavailable
@@ -225,7 +237,10 @@ struct D86MetalResidentFrameParameterPackingTests {
     #expect(actual == expected)
   }
 
-  @Test("physical Metal topology owns and releases exactly two buffer objects")
+  @Test(
+    "physical Metal topology owns and releases exactly two buffer objects",
+    .disabled("Superseded by D87 four-buffer Release-correctness rollback")
+  )
   func physicalTwoBufferAllocation() async throws {
     let layout = try MetalVolumeExecutor.residentPresentationParameterLayout(
       controlRowCount: 4,
