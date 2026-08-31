@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_d86_resident_frame_parameter_packing_requirements",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-D86-CORE-RESIDENT-FRAME-PARAMETER-PACKING-001",
+  "requirements": [
+    {
+      "id": "REQ-CORE-D86-RFPP-001",
+      "owner": "VoxeliaMetal",
+      "statement": "Pack the resident-frame control rows, scene and camera vectors, and count rows into one shared Metal parameter buffer with checked, non-overlapping 256-byte-aligned regions.",
+      "verification": [
+        "D86-CORE-RFPP-T001",
+        "D86-CORE-RFPP-T002",
+        "D86-CORE-RFPP-T003",
+        "D86-CORE-RFPP-T004",
+        "D86-CORE-RFPP-T005",
+        "D86-CORE-RFPP-T008"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D86-RFPP-002",
+      "owner": "VoxeliaMetal",
+      "statement": "Model one shared parameter allocation and one private output allocation independently with the existing device size model and per-allocation granularity before resident-frame admission.",
+      "verification": [
+        "D86-CORE-RFPP-T006",
+        "D86-CORE-RFPP-T008"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D86-RFPP-003",
+      "owner": "VoxeliaMetal",
+      "statement": "Create exactly two transient MTLBuffer objects through exactly two device allocation API calls when the two-buffer resident-frame factory completes successfully, begin probe-counted ownership only after that completion, balance the tracked ownership on every subsequent terminal path, and keep reported allocated bytes within the admitted footprint without claiming a driver-page or throughput result. A partial factory failure is ARC-cleaned and remains outside the probe-count claim.",
+      "verification": [
+        "D86-CORE-RFPP-T007",
+        "D86-CORE-RFPP-T008"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D86-RFPP-004",
+      "owner": "VoxeliaMetal",
+      "statement": "Preserve the governed shader, logical parameter bindings at indices one through three, presentation count binding and all nonresident execution behavior while changing only the resident-frame allocation topology.",
+      "verification": [
+        "D86-CORE-RFPP-T003",
+        "D86-CORE-RFPP-T007",
+        "D86-CORE-RFPP-T008",
+        "D86-CORE-RFPP-T009"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D86-RFPP-005",
+      "owner": "VoxeliaCore",
+      "statement": "Bind the implementation to the exact D83 promoted base and exact two-file implementation inventory, add no public API, package product, dependency, platform, refusal or shader delta, and permit only the append-only D86 closure inventory after the implementation seal.",
+      "verification": [
+        "D86-CORE-RFPP-T009",
+        "D86-CORE-RFPP-T012"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D86-RFPP-006",
+      "owner": "VoxeliaCore",
+      "statement": "Keep all historical governance and checker files byte-identical and replay the complete D83 conformance closure at exact base f55edafcd2fced8b5132c1717597e71abf3da010 in a disposable no-local clone rather than on D86 HEAD.",
+      "verification": [
+        "D86-CORE-RFPP-T010",
+        "D86-CORE-RFPP-T012"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D86-RFPP-007",
+      "owner": "VoxeliaCore",
+      "statement": "On D86 HEAD, source-disable and skip only the superseded PA04 four-allocation visible witness by an exact annotation, continue to isolate the applicable direct-presentation window witness, and run the deterministic no-window D86 two-MTLBuffer witness both in the normal suite and as an exact passing single-case xUnit report.",
+      "verification": [
+        "D86-CORE-RFPP-T011",
+        "D86-CORE-RFPP-T012"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D86-RFPP-008",
+      "owner": "VoxeliaCore",
+      "statement": "Use synthetic-only committed witnesses, retain renderer-neutral and domain-neutral boundaries, and record no performance, release, clinical, patient-use or device-capacity verdict.",
+      "verification": [
+        "D86-CORE-RFPP-T008",
+        "D86-CORE-RFPP-T009",
+        "D86-CORE-RFPP-T013"
+      ]
+    }
+  ],
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

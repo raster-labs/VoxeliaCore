@@ -198,3 +198,45 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   filter; a successful command with zero matching tests is a refusal, not a
   pass. This host correction makes no performance, release, clinical or
   patient-use claim.
+
+## D86 resident-frame parameter-packing successor
+
+- The promoted D83 state at exact commit
+  `f55edafcd2fced8b5132c1717597e71abf3da010` and tree
+  `e5f5f60e36b46900fee7e2b9b2fdee6bb8460e24` is the immutable base for
+  branch `codex/optimize-resident-frame-parameters`.
+- D86 is limited to packing the resident frame's transfer-function control
+  rows, scene and camera vectors, and volume and viewport counts into one
+  checked shared Metal parameter buffer while retaining one private output
+  buffer. Preserve their logical shader bindings and the presentation count
+  offset.
+- The exact production implementation is commit
+  `dca0a46f277e9aee0f639302efcf9f786b448c52` and tree
+  `5cea01c91bb70dd72e7ea7d0b012d07c95d1fb7a`. Its inventory is one modified
+  production file, `Sources/VoxeliaMetal/MetalVolumeExecutor.swift`, and one
+  additive witness,
+  `Tests/VoxeliaCoreFoundationTests/D86MetalResidentFrameParameterPackingTests.swift`.
+  Those two files are immutable after that seal.
+- The topology claim is exactly two `MTLBuffer` objects created by exactly two
+  device buffer-allocation API calls when the resident transient-frame factory
+  completes successfully: one shared parameter object and one private output
+  object. Probe-counted ownership begins only after that completion and remains
+  balanced on every subsequent terminal path. A partial factory failure is
+  ARC-cleaned and remains outside the probe-count claim. D86 makes no claim about
+  driver or VM physical-page allocation, throughput, latency, device
+  capacity, or clinical performance.
+- Preserve all historical governance and checker files byte-for-byte. Replay
+  the complete D83 conformance closure only at the exact D83 base in a
+  disposable `--no-local` detached clone; do not execute the D83 active checker
+  against D86 HEAD.
+- The historical PA-04 visible witness encodes the superseded four-buffer
+  topology. On D86 HEAD, permit only its exact annotation:
+  `.disabled("Superseded by D86 packed resident-frame parameter allocation witness")`.
+  Do not rewrite its body or assertions. Continue to isolate the PostPH12 drawable
+  witness. Run
+  `D86MetalResidentFrameParameterPackingTests.physicalTwoBufferAllocation` as
+  the deterministic no-window D86 two-buffer witness in the normal suite and
+  replay it as an exact-one-case xUnit filter so zero matches fail.
+- Add no public API, refusal, dependency, product, platform, shader, renderer
+  selection, fallback, DICOM, Medical, workflow, UI, release, patient-use or
+  external-distribution authority. Committed witnesses remain synthetic only.

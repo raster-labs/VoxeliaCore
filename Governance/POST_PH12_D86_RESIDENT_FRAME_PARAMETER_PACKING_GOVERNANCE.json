@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_d86_resident_frame_parameter_packing_governance",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-D86-CORE-RESIDENT-FRAME-PARAMETER-PACKING-001",
+  "base": {
+    "commit": "f55edafcd2fced8b5132c1717597e71abf3da010",
+    "tree": "e5f5f60e36b46900fee7e2b9b2fdee6bb8460e24"
+  },
+  "implementation": {
+    "branch": "codex/optimize-resident-frame-parameters",
+    "commit": "dca0a46f277e9aee0f639302efcf9f786b448c52",
+    "tree": "5cea01c91bb70dd72e7ea7d0b012d07c95d1fb7a"
+  },
+  "truthState": "resident_frame_parameter_packing_candidate_requires_qualification_and_promotion",
+  "scope": {
+    "publicAPIAdded": false,
+    "publicAPIChanged": false,
+    "refusalAdded": false,
+    "shaderChanged": false,
+    "packageTopologyChanged": false,
+    "residentVolumeCapacityChanged": false,
+    "productCapacityPolicyCreated": false,
+    "residentFrameParameterMTLBufferObjectAllocationCount": 1,
+    "residentFrameOutputMTLBufferObjectAllocationCount": 1,
+    "residentFrameTransientMTLBufferObjectAllocationCount": 2,
+    "supersededResidentFrameTransientMTLBufferObjectAllocationCount": 4,
+    "packedParameterRegions": [
+      "transfer-function control rows",
+      "scene and camera vectors",
+      "volume and viewport counts"
+    ],
+    "parameterRegionAlignmentBytes": 256,
+    "logicalShaderBufferBindingsPreserved": [
+      1,
+      2,
+      3
+    ],
+    "presentationCountOffsetPreserved": true,
+    "residentFramePreflightModelsExactlyTwoAllocations": true,
+    "successfulFactoryLifetimeProbeTracksExactlyTwoMTLBufferObjects": true,
+    "partialFactoryFailureOutsideProbeCountClaim": true,
+    "actualAllocationRemainsWithinAccountedFootprint": true,
+    "driverPhysicalPageAllocationCountClaimed": false,
+    "throughputVerdictRecorded": false,
+    "latencyVerdictRecorded": false,
+    "nonresidentExecutionChanged": false,
+    "nonresidentPresentationChanged": false,
+    "performanceVerdictRecorded": false
+  },
+  "historicalReplay": {
+    "exactD83BaseCommit": "f55edafcd2fced8b5132c1717597e71abf3da010",
+    "disposableNoLocalCloneRequired": true,
+    "d83ConformanceRunsOnlyAtExactBase": true,
+    "historicalGovernanceByteForByte": true,
+    "historicalCheckerFilesByteForByte": true
+  },
+  "testProcessTopology": {
+    "supersededOnD86Head": [
+      "PA04MetalRenderSessionTests.visiblePhysicalTiming"
+    ],
+    "sourceDisabledByExactAnnotation": "PA04MetalRenderSessionTests.visiblePhysicalTiming",
+    "windowIsolatedOnD86Head": [
+      "PostPH12PresentationTargetTests.physicalDirectPresentation"
+    ],
+    "normalSuiteAndExactXUnitOnD86Head": [
+      "D86MetalResidentFrameParameterPackingTests.physicalTwoBufferAllocation"
+    ],
+    "d86WindowRequired": false,
+    "exactSingleCaseXUnitRequired": true,
+    "zeroMatchFilterPassPermitted": false
+  },
+  "preserved": {
+    "d83PromotedBaseIsImmutable": true,
+    "existingPublicContracts": true,
+    "existingMetalExecuteAPI": true,
+    "existingMetalExecutePresentationAPI": true,
+    "existingResidentPublicAPI": true,
+    "productCount": 12,
+    "externalPackageDependencyCount": 0,
+    "platformCount": 4,
+    "strictMemorySafety": true,
+    "runtimeShaderCompilationPermitted": false,
+    "readbackFallbackPermitted": false,
+    "syntheticOnlyCommittedTests": true
+  },
+  "excluded": [
+    "product workload ceilings or admission decisions",
+    "volume data layout or calibration changes",
+    "multi-volume residency",
+    "out-of-core streaming or bricking",
+    "DICOM or medical semantics",
+    "application workflow or UI",
+    "renderer selection or default changes",
+    "runtime fallback",
+    "performance or device-capacity verdicts",
+    "release or patient-use qualification"
+  ],
+  "sourceRepositoriesUsedAsRuntimeDependencies": [],
+  "patientDerivedMaterialUsed": false,
+  "protectedRealImageMaterialUsed": false,
+  "acceptanceClaim": false,
+  "mainMergeClaim": false,
+  "tagClaim": false,
+  "releaseClaim": false,
+  "clinicalClaim": false,
+  "patientUseClaim": false
+}

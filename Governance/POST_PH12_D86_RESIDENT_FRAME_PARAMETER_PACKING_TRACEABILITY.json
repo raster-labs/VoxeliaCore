@@ -1,0 +1,112 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_d86_resident_frame_parameter_packing_traceability",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-D86-CORE-RESIDENT-FRAME-PARAMETER-PACKING-001",
+  "tests": [
+    {
+      "id": "D86-CORE-RFPP-T001",
+      "requirements": [
+        "REQ-CORE-D86-RFPP-001"
+      ],
+      "test": "D86MetalResidentFrameParameterPackingTests standardLayout"
+    },
+    {
+      "id": "D86-CORE-RFPP-T002",
+      "requirements": [
+        "REQ-CORE-D86-RFPP-001"
+      ],
+      "test": "D86MetalResidentFrameParameterPackingTests expandedLayout"
+    },
+    {
+      "id": "D86-CORE-RFPP-T003",
+      "requirements": [
+        "REQ-CORE-D86-RFPP-001",
+        "REQ-CORE-D86-RFPP-004"
+      ],
+      "test": "D86MetalResidentFrameParameterPackingTests exactPackedBufferContents reads exact control, vector and count SIMD rows from the actual shared MTLBuffer at every governed offset"
+    },
+    {
+      "id": "D86-CORE-RFPP-T004",
+      "requirements": [
+        "REQ-CORE-D86-RFPP-001"
+      ],
+      "test": "D86MetalResidentFrameParameterPackingTests emptyRegionRefusal"
+    },
+    {
+      "id": "D86-CORE-RFPP-T005",
+      "requirements": [
+        "REQ-CORE-D86-RFPP-001"
+      ],
+      "test": "D86MetalResidentFrameParameterPackingTests overflowRefusal"
+    },
+    {
+      "id": "D86-CORE-RFPP-T006",
+      "requirements": [
+        "REQ-CORE-D86-RFPP-002"
+      ],
+      "test": "D86MetalResidentFrameParameterPackingTests exactTwoAllocationModel"
+    },
+    {
+      "id": "D86-CORE-RFPP-T007",
+      "requirements": [
+        "REQ-CORE-D86-RFPP-003",
+        "REQ-CORE-D86-RFPP-004"
+      ],
+      "test": "D86MetalResidentFrameParameterPackingTests physicalTwoBufferAllocation deterministic successful-factory physical-Metal object-allocation witness in the normal suite and an exact-one-case xUnit replay"
+    },
+    {
+      "id": "D86-CORE-RFPP-T008",
+      "requirements": [
+        "REQ-CORE-D86-RFPP-001",
+        "REQ-CORE-D86-RFPP-002",
+        "REQ-CORE-D86-RFPP-003",
+        "REQ-CORE-D86-RFPP-004",
+        "REQ-CORE-D86-RFPP-008"
+      ],
+      "test": "D86 fail-closed resident-frame parameter topology, checked-copy, successful-factory lifetime scope and exact witness-token checker"
+    },
+    {
+      "id": "D86-CORE-RFPP-T009",
+      "requirements": [
+        "REQ-CORE-D86-RFPP-004",
+        "REQ-CORE-D86-RFPP-005",
+        "REQ-CORE-D86-RFPP-008"
+      ],
+      "test": "exact base, implementation tree, two-file implementation inventory, public/package/shader immutability and closed product graph checker"
+    },
+    {
+      "id": "D86-CORE-RFPP-T010",
+      "requirements": [
+        "REQ-CORE-D86-RFPP-006"
+      ],
+      "test": "byte-exact historical governance and checker projection plus detached no-local D83 base conformance replay"
+    },
+    {
+      "id": "D86-CORE-RFPP-T011",
+      "requirements": [
+        "REQ-CORE-D86-RFPP-007"
+      ],
+      "test": "D86 source supersession, window-isolation and deterministic exact-single-case xUnit process-topology checker"
+    },
+    {
+      "id": "D86-CORE-RFPP-T012",
+      "requirements": [
+        "REQ-CORE-D86-RFPP-005",
+        "REQ-CORE-D86-RFPP-006",
+        "REQ-CORE-D86-RFPP-007"
+      ],
+      "test": "D86 checker mutation suite including inventory, binding, allocation, witness, history and physical-gate substitutions"
+    },
+    {
+      "id": "D86-CORE-RFPP-T013",
+      "requirements": [
+        "REQ-CORE-D86-RFPP-008"
+      ],
+      "test": "complete repository verification and disposable fresh-clone exact-candidate replay before promotion"
+    }
+  ],
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

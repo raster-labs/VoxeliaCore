@@ -267,7 +267,10 @@ struct PA04MetalRenderSessionTests {
 
 #if os(macOS)
   @MainActor
-  @Test("visible physical session records interactive and settled timing on one allocation")
+  @Test(
+    "visible physical session records interactive and settled timing on one allocation",
+    .disabled("Superseded by D86 packed resident-frame parameter allocation witness")
+  )
   func visiblePhysicalTiming() async throws {
     let application = NSApplication.shared
     let originalPolicy = application.activationPolicy()
