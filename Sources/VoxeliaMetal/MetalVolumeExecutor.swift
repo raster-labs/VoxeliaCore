@@ -646,40 +646,46 @@ public actor MetalVolumeExecutor {
   private final class PreparedPresentationFrame: @unchecked Sendable {
     let outputBuffer: any MTLBuffer
     let countBuffer: any MTLBuffer
+    let countBufferOffset: Int
     let cpuEncodingDuration: RenderPolicyDuration
     let gpuRenderDuration: RenderPolicyDuration
     let actualAllocatedBytes: UInt64
-    private let retainedBuffers: [any MTLBuffer]
-    private let physicalLifetime: MetalPhysicalAllocationLifetimeProbe?
-    private let trackedAllocationCount: Int
+    private let physicalAllocationLifetime: MetalTransientAllocationLifetime?
 
     init(
       outputBuffer: any MTLBuffer,
       countBuffer: any MTLBuffer,
+      countBufferOffset: Int = 0,
       cpuEncodingDuration: RenderPolicyDuration,
       gpuRenderDuration: RenderPolicyDuration,
       actualAllocatedBytes: UInt64,
-      retainedBuffers: [any MTLBuffer] = [],
-      physicalLifetime: MetalPhysicalAllocationLifetimeProbe? = nil,
-      trackedAllocationCount: Int = 0
+      physicalAllocationLifetime: MetalTransientAllocationLifetime? = nil
     ) {
       self.outputBuffer = outputBuffer
       self.countBuffer = countBuffer
+      self.countBufferOffset = countBufferOffset
       self.cpuEncodingDuration = cpuEncodingDuration
       self.gpuRenderDuration = gpuRenderDuration
       self.actualAllocatedBytes = actualAllocatedBytes
-      self.retainedBuffers = retainedBuffers
-      self.physicalLifetime = physicalLifetime
-      self.trackedAllocationCount = trackedAllocationCount
-      if trackedAllocationCount > 0 {
-        physicalLifetime?.acquire(allocationCount: trackedAllocationCount)
-      }
+      self.physicalAllocationLifetime = physicalAllocationLifetime
+    }
+  }
+
+  private final class MetalTransientAllocationLifetime: @unchecked Sendable {
+    private let probe: MetalPhysicalAllocationLifetimeProbe
+    private let allocationCount: Int
+
+    init(
+      probe: MetalPhysicalAllocationLifetimeProbe,
+      allocationCount: Int
+    ) {
+      self.probe = probe
+      self.allocationCount = allocationCount
+      probe.acquire(allocationCount: allocationCount)
     }
 
     deinit {
-      if trackedAllocationCount > 0 {
-        physicalLifetime?.release(allocationCount: trackedAllocationCount)
-      }
+      probe.release(allocationCount: allocationCount)
     }
   }
 
@@ -701,8 +707,34 @@ public actor MetalVolumeExecutor {
     let controlRowCount: Int
     let vectorRowCount: Int
     let countRowCount: Int
+    let parameterLayout: ResidentPresentationParameterLayout
     let outputByteCount: Int
   }
+
+  struct ResidentPresentationParameterLayout: Equatable, Sendable {
+    let controlRowsOffset: Int
+    let vectorsOffset: Int
+    let countsOffset: Int
+    let byteCount: Int
+  }
+
+  private struct ResidentPresentationTransientBuffers {
+    let parameterBuffer: any MTLBuffer
+    let outputBuffer: any MTLBuffer
+    let physicalAllocationLifetime: MetalTransientAllocationLifetime
+  }
+
+#if DEBUG
+  struct ResidentPresentationTransientAllocationWitness: Equatable, Sendable {
+    let actualAllocatedBytes: UInt64
+    let liveAllocationCount: Int
+    let highWaterAllocationCount: Int
+    let lifetimeAllocationCount: UInt64
+    let releasedLiveAllocationCount: Int
+    let lifetimeReleaseCount: UInt64
+    let hasAccountingViolation: Bool
+  }
+#endif
 
   private struct ResidentPresentationFacts: Sendable {
     let result: RenderResult
@@ -871,6 +903,8 @@ public actor MetalVolumeExecutor {
       by: 2
     )
     guard !controlOverflow else { throw MetalContractError.resourceSizeOverflow }
+    let vectorRowCount = 9
+    let countRowCount = 2
     return ResidentPresentationAllocationShape(
       volumeX: x,
       volumeY: y,
@@ -880,8 +914,13 @@ public actor MetalVolumeExecutor {
       viewportRows: rows,
       samplesPerRay: sampleCount,
       controlRowCount: controlRowCount,
-      vectorRowCount: 9,
-      countRowCount: 2,
+      vectorRowCount: vectorRowCount,
+      countRowCount: countRowCount,
+      parameterLayout: try Self.residentPresentationParameterLayout(
+        controlRowCount: controlRowCount,
+        vectorRowCount: vectorRowCount,
+        countRowCount: countRowCount
+      ),
       outputByteCount: try checkedByteCount(
         count: request.viewport.pixelCount,
         stride: MemoryLayout<SIMD4<Float>>.stride
@@ -943,18 +982,7 @@ public actor MetalVolumeExecutor {
     perAllocationGranularityBytes: UInt64
   ) throws -> UInt64 {
     let allocations: [(length: Int, options: MTLResourceOptions)] = [
-      (try checkedByteCount(
-        count: shape.controlRowCount,
-        stride: MemoryLayout<SIMD4<Float>>.stride
-      ), .storageModeShared),
-      (try checkedByteCount(
-        count: shape.vectorRowCount,
-        stride: MemoryLayout<SIMD4<Float>>.stride
-      ), .storageModeShared),
-      (try checkedByteCount(
-        count: shape.countRowCount,
-        stride: MemoryLayout<SIMD4<UInt32>>.stride
-      ), .storageModeShared),
+      (shape.parameterLayout.byteCount, .storageModeShared),
       (shape.outputByteCount, .storageModePrivate),
     ]
     var total: UInt64 = 0
@@ -975,6 +1003,66 @@ public actor MetalVolumeExecutor {
       total = next
     }
     return total
+  }
+
+  nonisolated static func residentPresentationParameterLayout(
+    controlRowCount: Int,
+    vectorRowCount: Int,
+    countRowCount: Int
+  ) throws -> ResidentPresentationParameterLayout {
+    let alignment = 256
+    let controlByteCount = try checkedPositiveProduct(
+      controlRowCount,
+      MemoryLayout<SIMD4<Float>>.stride
+    )
+    let vectorByteCount = try checkedPositiveProduct(
+      vectorRowCount,
+      MemoryLayout<SIMD4<Float>>.stride
+    )
+    let countByteCount = try checkedPositiveProduct(
+      countRowCount,
+      MemoryLayout<SIMD4<UInt32>>.stride
+    )
+    let vectorsOffset = try alignedOffset(controlByteCount, alignment: alignment)
+    let countsUnaligned = try checkedSum(vectorsOffset, vectorByteCount)
+    let countsOffset = try alignedOffset(countsUnaligned, alignment: alignment)
+    return ResidentPresentationParameterLayout(
+      controlRowsOffset: 0,
+      vectorsOffset: vectorsOffset,
+      countsOffset: countsOffset,
+      byteCount: try checkedSum(countsOffset, countByteCount)
+    )
+  }
+
+  nonisolated private static func checkedPositiveProduct(
+    _ count: Int,
+    _ stride: Int
+  ) throws -> Int {
+    let (product, overflow) = count.multipliedReportingOverflow(by: stride)
+    guard !overflow, product > 0 else {
+      throw MetalContractError.resourceSizeOverflow
+    }
+    return product
+  }
+
+  nonisolated private static func checkedSum(_ lhs: Int, _ rhs: Int) throws -> Int {
+    let (sum, overflow) = lhs.addingReportingOverflow(rhs)
+    guard !overflow, sum > 0 else {
+      throw MetalContractError.resourceSizeOverflow
+    }
+    return sum
+  }
+
+  nonisolated private static func alignedOffset(
+    _ offset: Int,
+    alignment: Int
+  ) throws -> Int {
+    guard offset > 0, alignment > 0 else {
+      throw MetalContractError.resourceSizeOverflow
+    }
+    let adjustment = alignment - 1
+    let adjusted = try checkedSum(offset, adjustment)
+    return (adjusted / alignment) * alignment
   }
 
   /// Standalone private Metal buffers may consume a full VM allocation unit
@@ -1163,19 +1251,29 @@ public actor MetalVolumeExecutor {
     physicalLifetime: MetalPhysicalAllocationLifetimeProbe
   ) throws -> PreparedPresentationFrame {
     let started = DispatchTime.now().uptimeNanoseconds
-    guard
-      let controlBuffer = unsafe makeBuffer(prepared.controlRows),
-      let vectorBuffer = unsafe makeBuffer(prepared.vectors),
-      let countBuffer = unsafe makeBuffer(prepared.counts),
-      let outputBuffer = device.makeBuffer(
-        length: prepared.allocationShape.outputByteCount,
-        options: .storageModePrivate
-      )
-    else {
-      throw MetalContractError.resourceAllocationFailed
+    let allocationShape = prepared.allocationShape
+    guard prepared.controlRows.count == allocationShape.controlRowCount,
+          prepared.vectors.count == allocationShape.vectorRowCount,
+          prepared.counts.count == allocationShape.countRowCount else {
+      throw MetalContractError.residentVolumeAccountingMismatch
     }
+    let parameterLayout = allocationShape.parameterLayout
+    let transientBuffers = try unsafe makeResidentPresentationTransientBuffers(
+      parameterByteCount: parameterLayout.byteCount,
+      outputByteCount: allocationShape.outputByteCount,
+      physicalLifetime: physicalLifetime
+    )
+    let parameterBuffer = transientBuffers.parameterBuffer
+    let outputBuffer = transientBuffers.outputBuffer
+    try unsafe Self.copyResidentPresentationParameters(
+      controlRows: prepared.controlRows,
+      vectors: prepared.vectors,
+      counts: prepared.counts,
+      to: parameterBuffer,
+      layout: parameterLayout
+    )
     let actualAllocated = try allocatedBytes([
-      controlBuffer, vectorBuffer, countBuffer, outputBuffer,
+      parameterBuffer, outputBuffer,
     ])
     guard actualAllocated <= permit.footprint.accountedBytes else {
       throw MetalContractError.resourceAllocationFailed
@@ -1186,9 +1284,21 @@ public actor MetalVolumeExecutor {
     }
     encoder.setComputePipelineState(pipeline)
     encoder.setBuffer(resident.buffer.buffer, offset: 0, index: 0)
-    encoder.setBuffer(controlBuffer, offset: 0, index: 1)
-    encoder.setBuffer(vectorBuffer, offset: 0, index: 2)
-    encoder.setBuffer(countBuffer, offset: 0, index: 3)
+    encoder.setBuffer(
+      parameterBuffer,
+      offset: parameterLayout.controlRowsOffset,
+      index: 1
+    )
+    encoder.setBuffer(
+      parameterBuffer,
+      offset: parameterLayout.vectorsOffset,
+      index: 2
+    )
+    encoder.setBuffer(
+      parameterBuffer,
+      offset: parameterLayout.countsOffset,
+      index: 3
+    )
     encoder.setBuffer(outputBuffer, offset: 0, index: 4)
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
     let threadHeight = max(
@@ -1208,15 +1318,14 @@ public actor MetalVolumeExecutor {
     }
     return PreparedPresentationFrame(
       outputBuffer: outputBuffer,
-      countBuffer: countBuffer,
+      countBuffer: parameterBuffer,
+      countBufferOffset: parameterLayout.countsOffset,
       cpuEncodingDuration: try RenderPolicyDuration(
         nanoseconds: max(1, committed - started)
       ),
       gpuRenderDuration: try gpuDuration(commandBuffer),
       actualAllocatedBytes: actualAllocated,
-      retainedBuffers: [controlBuffer, vectorBuffer],
-      physicalLifetime: physicalLifetime,
-      trackedAllocationCount: 4
+      physicalAllocationLifetime: transientBuffers.physicalAllocationLifetime
     )
   }
 
@@ -1237,7 +1346,11 @@ public actor MetalVolumeExecutor {
     }
     encoder.setRenderPipelineState(presentationPipeline)
     encoder.setFragmentBuffer(frame.outputBuffer, offset: 0, index: 0)
-    encoder.setFragmentBuffer(frame.countBuffer, offset: 0, index: 1)
+    encoder.setFragmentBuffer(
+      frame.countBuffer,
+      offset: frame.countBufferOffset,
+      index: 1
+    )
     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
     encoder.endEncoding()
 
@@ -1291,6 +1404,121 @@ public actor MetalVolumeExecutor {
     return RenderPresentedInstant(
       nanoseconds: max(1, UInt64(nanoseconds.rounded(.toNearestOrEven)))
     )
+  }
+
+  @unsafe
+  private func makeResidentPresentationTransientBuffers(
+    parameterByteCount: Int,
+    outputByteCount: Int,
+    physicalLifetime: MetalPhysicalAllocationLifetimeProbe
+  ) throws -> ResidentPresentationTransientBuffers {
+    guard parameterByteCount > 0, outputByteCount > 0,
+          let parameterBuffer = device.makeBuffer(
+            length: parameterByteCount,
+            options: .storageModeShared
+          ),
+          let outputBuffer = device.makeBuffer(
+            length: outputByteCount,
+            options: .storageModePrivate
+          ) else {
+      throw MetalContractError.resourceAllocationFailed
+    }
+    return ResidentPresentationTransientBuffers(
+      parameterBuffer: parameterBuffer,
+      outputBuffer: outputBuffer,
+      physicalAllocationLifetime: MetalTransientAllocationLifetime(
+        probe: physicalLifetime,
+        allocationCount: 2
+      )
+    )
+  }
+
+#if DEBUG
+  @unsafe
+  func residentPresentationTransientAllocationWitness(
+    parameterByteCount: Int,
+    outputByteCount: Int
+  ) throws -> ResidentPresentationTransientAllocationWitness {
+    let probe = MetalPhysicalAllocationLifetimeProbe()
+    let observed = try autoreleasepool {
+      let buffers = try unsafe makeResidentPresentationTransientBuffers(
+        parameterByteCount: parameterByteCount,
+        outputByteCount: outputByteCount,
+        physicalLifetime: probe
+      )
+      return (
+        actualAllocatedBytes: try allocatedBytes([
+          buffers.parameterBuffer, buffers.outputBuffer,
+        ]),
+        lifetime: probe.snapshot()
+      )
+    }
+    let released = probe.snapshot()
+    return ResidentPresentationTransientAllocationWitness(
+      actualAllocatedBytes: observed.actualAllocatedBytes,
+      liveAllocationCount: observed.lifetime.liveAllocationCount,
+      highWaterAllocationCount: observed.lifetime.highWaterAllocationCount,
+      lifetimeAllocationCount: observed.lifetime.lifetimeAllocationCount,
+      releasedLiveAllocationCount: released.liveAllocationCount,
+      lifetimeReleaseCount: released.lifetimeReleaseCount,
+      hasAccountingViolation: observed.lifetime.hasAccountingViolation
+        || released.hasAccountingViolation
+    )
+  }
+#endif
+
+  @unsafe
+  nonisolated static func copyResidentPresentationParameters(
+    controlRows: [SIMD4<Float>],
+    vectors: [SIMD4<Float>],
+    counts: [SIMD4<UInt32>],
+    to buffer: any MTLBuffer,
+    layout: ResidentPresentationParameterLayout
+  ) throws {
+    try unsafe copy(
+      controlRows,
+      to: buffer,
+      offset: layout.controlRowsOffset
+    )
+    try unsafe copy(
+      vectors,
+      to: buffer,
+      offset: layout.vectorsOffset
+    )
+    try unsafe copy(
+      counts,
+      to: buffer,
+      offset: layout.countsOffset
+    )
+  }
+
+  @unsafe
+  nonisolated private static func copy<Element>(
+    _ values: [Element],
+    to buffer: any MTLBuffer,
+    offset: Int
+  ) throws {
+    let byteCount = try Self.checkedPositiveProduct(
+      values.count,
+      MemoryLayout<Element>.stride
+    )
+    let (endOffset, overflow) = offset.addingReportingOverflow(byteCount)
+    guard !overflow, offset >= 0, endOffset <= buffer.length else {
+      throw MetalContractError.resourceSizeOverflow
+    }
+    let copied = unsafe values.withUnsafeBytes { bytes -> Bool in
+      guard let source = bytes.baseAddress, bytes.count == byteCount else {
+        return false
+      }
+      unsafe buffer.contents().advanced(by: offset).copyMemory(
+        from: source,
+        byteCount: byteCount
+      )
+      return true
+    }
+    guard copied else {
+      throw MetalContractError.resourceAllocationFailed
+    }
   }
 
   @unsafe
