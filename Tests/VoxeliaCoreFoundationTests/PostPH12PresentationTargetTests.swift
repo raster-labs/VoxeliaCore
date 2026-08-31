@@ -603,6 +603,8 @@ struct PostPH12PresentationTargetTests {
             backing: .buffered,
             defer: false
         )
+        window.animationBehavior = .none
+        window.isReleasedWhenClosed = false
         let view = NSView(frame: window.contentView?.bounds ?? .zero)
         view.wantsLayer = true
         view.layer = layer

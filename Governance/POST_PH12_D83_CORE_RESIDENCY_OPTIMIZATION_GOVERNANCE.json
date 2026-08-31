@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_d83_core_residency_optimization_governance",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-D83-CORE-RESIDENCY-OPTIMIZATION-001",
+  "base": {
+    "commit": "010347db18865d361dd3f2ae8566990a09508484",
+    "tree": "c9487afe9d33eec0c71243ef2f5254de209943e8"
+  },
+  "implementation": {
+    "branch": "codex/optimize-metal-volume-residency",
+    "commit": "716ee9ca148bd247e12e2c6b24457f90b996dc0d",
+    "tree": "70a7366ddb944e353f3983cc5a163dddb0e0151e"
+  },
+  "physicalTestHostCorrection": {
+    "productionImplementationUnchanged": true,
+    "packageAndSourcesImmutableAfterImplementation": true,
+    "supersedesBlanketPA04ByteIdentityOnlyFor": "Tests/VoxeliaCoreFoundationTests/PA04MetalRenderSessionTests.swift",
+    "permittedSwiftWitnessPaths": [
+      "Tests/VoxeliaCoreFoundationTests/PA04MetalRenderSessionTests.swift",
+      "Tests/VoxeliaCoreFoundationTests/PostPH12PresentationTargetTests.swift"
+    ],
+    "exactWindowOwnershipAdditions": [
+      "window.animationBehavior = .none",
+      "window.isReleasedWhenClosed = false"
+    ],
+    "uniqueWindowConstructionRequired": true,
+    "isolatedPhysicalWitnesses": [
+      "PA04MetalRenderSessionTests.visiblePhysicalTiming",
+      "PostPH12PresentationTargetTests.physicalDirectPresentation"
+    ],
+    "oneSwiftPMProcessPerPhysicalWitness": true,
+    "exactSingleCaseXUnitRequired": true,
+    "zeroMatchFilterPassPermitted": false
+  },
+  "consumerContext": {
+    "repository": "Raster-Lab/RasterOneImage",
+    "decision": "D-83 versioned large-CT capacity",
+    "decisionImplementationCommit": "74d77baa8dbfaaf7878eff98a63f00eac453db9b",
+    "runtimeDependency": false,
+    "capacityPolicyOwnershipTransferredToCore": false
+  },
+  "truthState": "core_residency_optimization_candidate_requires_qualification_and_promotion",
+  "scope": {
+    "publicAPIAdded": false,
+    "refusalAdded": false,
+    "residentVolumeCapacityChanged": false,
+    "productCapacityPolicyCreated": false,
+    "wholeVolumeCPUFloatStagingRemoved": true,
+    "residentSampleBufferAllocationCountPerPublication": 1,
+    "directNativeEncodings": [
+      "unsignedInteger8",
+      "signedInteger8",
+      "unsignedInteger16",
+      "signedInteger16"
+    ],
+    "byteOrders": [
+      "littleEndian",
+      "bigEndian"
+    ],
+    "significantBitLayoutPreserved": true,
+    "componentStridePreserved": true,
+    "linearCalibrationPreserved": true,
+    "exactPreflightIdentityReuse": true,
+    "physicalAllocationTrackedBeforeThrowableEncoding": true,
+    "cancellationBalancesPhysicalAndLedgerLifetime": true,
+    "performanceVerdictRecorded": false
+  },
+  "preserved": {
+    "priorPA04BlanketByteIdentitySuperseded": true,
+    "priorPA04GovernanceAndCheckersByteForByte": true,
+    "priorPA04SwiftWitnessesByteForByteExceptPhysicalHostOwnership": true,
+    "existingMetalExecuteAPI": true,
+    "existingMetalExecutePresentationAPI": true,
+    "existingResidentPublicAPI": true,
+    "publicationUsesOneLedgerReservation": true,
+    "productCount": 12,
+    "externalPackageDependencyCount": 0,
+    "platformCount": 4,
+    "strictMemorySafety": true,
+    "runtimeShaderCompilationPermitted": false,
+    "readbackFallbackPermitted": false,
+    "syntheticOnlyCommittedTests": true,
+    "windowedPhysicalMetalTestsUseIsolatedProcesses": true
+  },
+  "excluded": [
+    "product workload ceilings or admission decisions",
+    "multi-volume residency",
+    "out-of-core streaming or bricking",
+    "DICOM or medical semantics",
+    "application workflow or UI",
+    "renderer selection or default changes",
+    "runtime fallback",
+    "performance or device-capacity verdicts",
+    "release or patient-use qualification"
+  ],
+  "sourceRepositoriesUsedAsRuntimeDependencies": [],
+  "patientDerivedMaterialUsed": false,
+  "protectedRealImageMaterialUsed": false,
+  "acceptanceClaim": false,
+  "mainMergeClaim": false,
+  "tagClaim": false,
+  "releaseClaim": false,
+  "clinicalClaim": false,
+  "patientUseClaim": false
+}

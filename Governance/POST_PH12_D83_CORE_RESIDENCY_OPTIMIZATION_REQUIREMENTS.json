@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_d83_core_residency_optimization_requirements",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-D83-CORE-RESIDENCY-OPTIMIZATION-001",
+  "requirements": [
+    {
+      "id": "REQ-CORE-D83-RO-001",
+      "owner": "VoxeliaMetal",
+      "statement": "Publish one immutable native scalar volume into one final shared Metal sample buffer without retaining or constructing a whole-volume CPU Float staging array.",
+      "verification": [
+        "D83-CORE-RO-T001",
+        "D83-CORE-RO-T005"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D83-RO-002",
+      "owner": "VoxeliaMetal",
+      "statement": "Preserve bit-exact device Float conversion for unsigned and signed 8-bit and 16-bit native encodings, both byte orders, significant-bit placement, scalar component stride and linear calibration.",
+      "verification": [
+        "D83-CORE-RO-T001",
+        "D83-CORE-RO-T005"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D83-RO-003",
+      "owner": "VoxeliaMetal",
+      "statement": "Reuse one encoding-specialized exact scanner for cold preflight and direct publication, cache successful validation only for the same immutable content identity, and retain exact present-sample validation for publication without a matching preflight.",
+      "verification": [
+        "D83-CORE-RO-T002",
+        "D83-CORE-RO-T003",
+        "D83-CORE-RO-T005"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D83-RO-004",
+      "owner": "VoxeliaMetal",
+      "statement": "Create physical-allocation lifetime tracking before any throwable direct encoding and balance physical and ledger ownership after cancellation or conversion refusal.",
+      "verification": [
+        "D83-CORE-RO-T004",
+        "D83-CORE-RO-T005"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D83-RO-005",
+      "owner": "VoxeliaCore",
+      "statement": "Preserve PA-04 governance and checkers and every other PA-04 Swift witness byte-for-byte, permit only the exact two-line physical-window ownership correction in PA04MetalRenderSessionTests, and replay workload-admission conformance at the exact promoted base.",
+      "verification": [
+        "D83-CORE-RO-T006",
+        "D83-CORE-RO-T010"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D83-RO-006",
+      "owner": "VoxeliaCore",
+      "statement": "Preserve all existing public contracts, twelve products, zero external dependencies, four ARM64 Apple platforms, strict Swift 6 memory safety, precompiled shader authority and renderer-neutral repository boundaries.",
+      "verification": [
+        "D83-CORE-RO-T007",
+        "D83-CORE-RO-T008"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D83-RO-007",
+      "owner": "VoxeliaCore",
+      "statement": "Qualify the optimization with synthetic-only tests, complete repository verification and fresh-clone replay without recording a performance, release, clinical or patient-use verdict.",
+      "verification": [
+        "D83-CORE-RO-T008",
+        "D83-CORE-RO-T009",
+        "D83-CORE-RO-T010"
+      ]
+    },
+    {
+      "id": "REQ-CORE-D83-RO-008",
+      "owner": "VoxeliaCore",
+      "statement": "Keep Package.swift and Sources immutable after the exact implementation, add only the two exact AppKit window-ownership lines to each of the two governed physical witnesses, run those witnesses in separate SwiftPM processes, and require an exact passing single-case xUnit report so a zero-match filter fails closed.",
+      "verification": [
+        "D83-CORE-RO-T010"
+      ]
+    }
+  ],
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

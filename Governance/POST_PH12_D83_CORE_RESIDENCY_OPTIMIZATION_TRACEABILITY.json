@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_d83_core_residency_optimization_traceability",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "POST-PH12-2026-08-28-rasteroneimage-adoption-entry-001",
+  "recordId": "POST-PH12-D83-CORE-RESIDENCY-OPTIMIZATION-001",
+  "tests": [
+    {
+      "id": "D83-CORE-RO-T001",
+      "requirements": [
+        "REQ-CORE-D83-RO-001",
+        "REQ-CORE-D83-RO-002"
+      ],
+      "test": "D83MetalVolumeResidencyOptimizationTests exactEncodingSpecializedPublication"
+    },
+    {
+      "id": "D83-CORE-RO-T002",
+      "requirements": [
+        "REQ-CORE-D83-RO-003"
+      ],
+      "test": "D83MetalVolumeResidencyOptimizationTests exactPreflightCache"
+    },
+    {
+      "id": "D83-CORE-RO-T003",
+      "requirements": [
+        "REQ-CORE-D83-RO-003"
+      ],
+      "test": "encoding-specialized publication cases with and without a matching exact preflight"
+    },
+    {
+      "id": "D83-CORE-RO-T004",
+      "requirements": [
+        "REQ-CORE-D83-RO-004"
+      ],
+      "test": "D83MetalVolumeResidencyOptimizationTests cancelledDirectEncodingBalancesPhysicalLifetime"
+    },
+    {
+      "id": "D83-CORE-RO-T005",
+      "requirements": [
+        "REQ-CORE-D83-RO-001",
+        "REQ-CORE-D83-RO-002",
+        "REQ-CORE-D83-RO-003",
+        "REQ-CORE-D83-RO-004"
+      ],
+      "test": "D83 Core residency optimization fail-closed static implementation checker"
+    },
+    {
+      "id": "D83-CORE-RO-T006",
+      "requirements": [
+        "REQ-CORE-D83-RO-005"
+      ],
+      "test": "immutable promoted-base PA-04 governance checker and other Swift-witness projection plus detached workload-admission conformance replay"
+    },
+    {
+      "id": "D83-CORE-RO-T007",
+      "requirements": [
+        "REQ-CORE-D83-RO-006"
+      ],
+      "test": "exact implementation inventory and no public API package refusal or dependency delta"
+    },
+    {
+      "id": "D83-CORE-RO-T008",
+      "requirements": [
+        "REQ-CORE-D83-RO-006",
+        "REQ-CORE-D83-RO-007"
+      ],
+      "test": "complete verify including the full Swift suite, isolated-process windowed physical-Metal witnesses, four-platform ARM64 probes and deterministic Metal artifact replay"
+    },
+    {
+      "id": "D83-CORE-RO-T009",
+      "requirements": [
+        "REQ-CORE-D83-RO-007"
+      ],
+      "test": "fresh-clone exact-candidate verify replay with disposable artifacts removed"
+    },
+    {
+      "id": "D83-CORE-RO-T010",
+      "requirements": [
+        "REQ-CORE-D83-RO-005",
+        "REQ-CORE-D83-RO-007",
+        "REQ-CORE-D83-RO-008"
+      ],
+      "test": "exact two-file AppKit ownership projection, isolated-process physical witness gate, exact single-case xUnit validator, zero-match refusal and fail-closed checker self-tests"
+    }
+  ]
+}

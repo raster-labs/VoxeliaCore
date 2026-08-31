@@ -152,3 +152,49 @@
 
 Run the narrowest gate while editing and `./Scripts/verify.sh` before proposing
 the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
+
+## D83 resident-buffer optimization successor
+
+- The promoted PA-04 workload-admission state at exact commit
+  `010347db18865d361dd3f2ae8566990a09508484` and tree
+  `c9487afe9d33eec0c71243ef2f5254de209943e8` is the immutable base for branch
+  `codex/optimize-metal-volume-residency`.
+- This successor is limited to removing the whole-volume CPU `Float` staging
+  array, writing exact calibrated samples into the one final shared Metal
+  buffer, reusing the same encoding-specialized exact scanner for cold
+  preflight and publication, and balancing physical and ledger ownership on
+  every throwable or cancelled path.
+- Preserve all PA-04 governance, checkers and Swift witnesses byte-for-byte.
+  Add optimization tests in
+  `D83MetalVolumeResidencyOptimizationTests.swift`; do not relabel or extend a
+  PA-04 test as D83 evidence.
+- The exact implementation inventory is one modified production file,
+  `Sources/VoxeliaMetal/MetalVolumeResidency.swift`, and that one additive test
+  file. Closure changes are limited to this append-only authority, successor
+  governance/checker records and the lint/conformance entrypoints.
+- Add no public API, refusal, product capacity policy, dependency, renderer
+  selection, fallback, DICOM or Medical meaning. The RasterOneImage D-83
+  decision is consumer context only and creates no Core runtime dependency.
+- Static allocation-topology and exactness evidence is not a performance or
+  device-capacity verdict. This candidate does not authorize a tag, release,
+  clinical claim, patient use or external distribution.
+- Run the two AppKit-windowed physical-Metal witnesses in separate test
+  processes. Xcode 26.2/macOS 26 frame-pacing teardown can otherwise crash the
+  shared Swift Testing process after both witnesses have passed; all remaining
+  tests continue to run together, and neither witness may be skipped.
+- This test-host proof supersedes the preceding blanket PA-04 byte-identity
+  rule only for `PA04MetalRenderSessionTests.swift`. After exact production
+  implementation `716ee9ca148bd247e12e2c6b24457f90b996dc0d`, `Package.swift`
+  and every path under `Sources/` are immutable. The only permitted Swift
+  witness deltas are `PA04MetalRenderSessionTests.swift` and
+  `PostPH12PresentationTargetTests.swift`, each adding exactly
+  `window.animationBehavior = .none` and
+  `window.isReleasedWhenClosed = false` after its unique `NSWindow`
+  construction. All PA-04 governance, checkers and other Swift witnesses
+  remain byte-identical.
+- The complete non-windowed suite must exclude both physical witnesses, then
+  each witness must run in its own SwiftPM process. An exact single-case xUnit
+  report with zero errors, failures and skips is mandatory for each isolated
+  filter; a successful command with zero matching tests is a refusal, not a
+  pass. This host correction makes no performance, release, clinical or
+  patient-use claim.
