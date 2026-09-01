@@ -22,6 +22,7 @@ public struct MetalShaderArtifactManifest: Codable, Equatable, Sendable {
 }
 
 public enum MetalShaderAuthority {
+  static let swiftPMResourceBundleName = "VoxeliaCore_VoxeliaMetal.bundle"
   public static let sourceSha256 =
     "140ec99d8458390c1acf8e8673ad4b28e89d5b1fef3f4a079759d395c4d06400"
   public static let requiredEntryPoint = "voxeliaVolumeRaycast"
@@ -39,15 +40,24 @@ public enum MetalShaderAuthority {
   ) {
     let platform = artifactPlatformName
     guard
-      let manifestURL = Bundle.module.url(
-        forResource: "VoxeliaVolume-\(platform).manifest",
-        withExtension: "json",
-        subdirectory: "Metal"
+      let resourceDirectory = artifactResourceDirectoryURL(
+        applicationResourceURL: Bundle.main.resourceURL,
+        isPackagedApplication: Bundle.main.bundleURL.pathExtension == "app",
+        developerResourceDirectory: {
+          Bundle.module.resourceURL?.appendingPathComponent("Metal", isDirectory: true)
+        }
+      )
+    else {
+      throw MetalContractError.shaderArtifactMissing
+    }
+    guard
+      let manifestURL = URL(
+        string: "VoxeliaVolume-\(platform).manifest.json",
+        relativeTo: resourceDirectory
       ),
-      let libraryURL = Bundle.module.url(
-        forResource: "VoxeliaVolume-\(platform)",
-        withExtension: "metallib",
-        subdirectory: "Metal"
+      let libraryURL = URL(
+        string: "VoxeliaVolume-\(platform).metallib",
+        relativeTo: resourceDirectory
       ),
       let manifestData = try? Data(contentsOf: manifestURL),
       let libraryData = try? Data(contentsOf: libraryURL)
@@ -75,6 +85,24 @@ public enum MetalShaderAuthority {
       throw MetalContractError.shaderArtifactDigestMismatch
     }
     return (manifest, Array(libraryData))
+  }
+
+  static func artifactResourceDirectoryURL(
+    applicationResourceURL: URL?,
+    isPackagedApplication: Bool,
+    developerResourceDirectory: () -> URL?
+  ) -> URL? {
+    if isPackagedApplication {
+      guard let applicationResourceURL else { return nil }
+      let packagedDirectory = applicationResourceURL
+        .appendingPathComponent(swiftPMResourceBundleName, isDirectory: true)
+        .appendingPathComponent("Metal", isDirectory: true)
+      guard FileManager.default.fileExists(atPath: packagedDirectory.path) else {
+        return nil
+      }
+      return packagedDirectory
+    }
+    return developerResourceDirectory()
   }
 
   private static var artifactPlatformName: String {

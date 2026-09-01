@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 
+import Foundation
 import Testing
 import VoxeliaCore
 import VoxeliaCPU
 import VoxeliaGeometry
-import VoxeliaMetal
+@testable import VoxeliaMetal
 import VoxeliaRendering
 import VoxeliaSpatial
 import VoxeliaStorage
@@ -26,6 +27,50 @@ struct PH08MetalDeviceTests {
     #if os(macOS)
       #expect(artifact.manifest.target == "air64-apple-macos15.0")
     #endif
+  }
+
+  @Test("packaged applications resolve the staged resource without developer fallback")
+  func packagedShaderResourceResolution() throws {
+    let temporaryRoot = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let resourceRoot = temporaryRoot.appendingPathComponent("Resources", isDirectory: true)
+    let packagedMetal = resourceRoot
+      .appendingPathComponent(MetalShaderAuthority.swiftPMResourceBundleName, isDirectory: true)
+      .appendingPathComponent("Metal", isDirectory: true)
+    try FileManager.default.createDirectory(
+      at: packagedMetal,
+      withIntermediateDirectories: true
+    )
+    defer { try? FileManager.default.removeItem(at: temporaryRoot) }
+
+    var developerFallbackEvaluated = false
+    let resolved = MetalShaderAuthority.artifactResourceDirectoryURL(
+      applicationResourceURL: resourceRoot,
+      isPackagedApplication: true,
+      developerResourceDirectory: {
+        developerFallbackEvaluated = true
+        return nil
+      }
+    )
+
+    #expect(resolved == packagedMetal)
+    #expect(!developerFallbackEvaluated)
+  }
+
+  @Test("missing packaged resource refuses without evaluating Bundle.module")
+  func missingPackagedShaderResourceRefusal() {
+    var developerFallbackEvaluated = false
+    let resolved = MetalShaderAuthority.artifactResourceDirectoryURL(
+      applicationResourceURL: FileManager.default.temporaryDirectory,
+      isPackagedApplication: true,
+      developerResourceDirectory: {
+        developerFallbackEvaluated = true
+        return nil
+      }
+    )
+
+    #expect(resolved == nil)
+    #expect(!developerFallbackEvaluated)
   }
 
   @Test("Metal refusal identities are exhaustive and stable")
