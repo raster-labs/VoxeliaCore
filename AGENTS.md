@@ -348,3 +348,28 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
 - Committed tests use deterministic synthetic scalar values only. This
   successor makes no renderer-default, performance, clinical, patient-use,
   acceptance, tag, release or external-distribution claim.
+
+## WLVOI-03 stored-value exclusion rendering successor
+
+- The same accepted programme record and architecture authorize the smallest
+  additive completion of the already-published generic
+  `ScalarStoredValueExclusion` contract from exact WLVOI Core candidate
+  `1caeaef93dc637aa6727004b1c67df9da9661ddb`, tree
+  `25e0e1aa422d680ef2148b99154bcd3f242ab3de`.
+- Attach the exclusion to `NativeScalarVolume`, evaluate it on decoded stored
+  integers before calibration, preserve the v1 content identity for `.none`,
+  and use a distinct v2 identity domain when exclusion is present.
+- CPU and Metal trilinear reconstruction must ignore excluded positive-weight
+  corners, normalize the scalar by included weight, expose coverage, and scale
+  opacity by that coverage. A wholly excluded footprint is transparent, and a
+  zero-weight excluded corner has no effect.
+- The Metal resident representation remains exactly one final calibrated
+  `Float` buffer. Encode exclusion with one exact Metal-internal quiet-NaN
+  payload that no finite included value can equal; detect its exact bits before
+  arithmetic. Do not add a mask buffer or change the resident byte model.
+- Physical-gradient lighting must not derive a normal from partial exclusion.
+  Preserve the existing no-exclusion rendering path and its parameter/allocation
+  topology. Rebuild and pin all four governed destination metallibs.
+- Keep the implementation generic and synthetic-only. Do not add DICOM,
+  Medical, anatomy, UI, product, workflow, release, clinical or patient-use
+  meaning. Replay the predecessor WLVOI checker only at its exact candidate.

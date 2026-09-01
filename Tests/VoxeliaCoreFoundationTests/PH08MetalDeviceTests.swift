@@ -5,6 +5,7 @@ import Testing
 import VoxeliaCore
 import VoxeliaCPU
 import VoxeliaGeometry
+import VoxeliaImaging
 @testable import VoxeliaMetal
 import VoxeliaRendering
 import VoxeliaSpatial
@@ -183,6 +184,37 @@ struct PH08MetalDeviceTests {
     #expect(snapshot.cumulativeReservedBytes == snapshot.cumulativeReleasedBytes)
   }
 
+  @Test("device padding exclusion matches the coverage-aware CPU oracle")
+  func storedValueExclusionCPUEquivalence() async throws {
+    let fixture = try makeFixture(
+      constantOpacity: 1,
+      storedValueExclusion: ScalarStoredValueExclusion(
+        inclusiveLowerBound: 0,
+        upperBound: 0
+      )
+    )
+    let ledger = try makeLedger()
+    let observation = try await MetalVolumeExecutor().execute(
+      request: fixture.request,
+      ledger: ledger,
+      reservationIdentity: try reservation(205)
+    )
+    let observed = try components(from: observation.result)
+    let expected = fixture.reference.pixels.flatMap {
+      [$0.red, $0.green, $0.blue, $0.opacity]
+    }
+    let allObservedComponentsAreFinite = observed.allSatisfy { $0.isFinite }
+    #expect(allObservedComponentsAreFinite)
+    #expect(observed.count == expected.count)
+    let maximumError = zip(observed, expected)
+      .map { abs($0.0 - $0.1) }
+      .max() ?? .infinity
+    #expect(maximumError <= 0.000_01, "maximum component error: \(maximumError)")
+    let snapshot = await ledger.snapshot()
+    #expect(snapshot.activeReservationCount == 0)
+    #expect(snapshot.residentBytes == 0)
+  }
+
   @Test("unsupported Metal requests refuse without allocation or fallback")
   func unsupportedRequests() async throws {
     let ledger = try makeLedger()
@@ -240,7 +272,9 @@ struct PH08MetalDeviceTests {
   private func makeFixture(
     size: Int = 8,
     outputProfile: RenderOutputProfile = .linearPremultipliedRGBA64,
-    outputIntent: RenderOutputIntent = .offscreenReadback
+    outputIntent: RenderOutputIntent = .offscreenReadback,
+    constantOpacity: Double? = nil,
+    storedValueExclusion: ScalarStoredValueExclusion = .none
   ) throws -> Fixture {
     var values = [UInt8]()
     values.reserveCapacity(size * size * size)
@@ -255,7 +289,11 @@ struct PH08MetalDeviceTests {
         }
       }
     }
-    let volume = try PH03Fixture.volume(dimensions: (size, size, size), values: values)
+    let volume = try PH03Fixture.volume(
+      dimensions: (size, size, size),
+      values: values,
+      storedValueExclusion: storedValueExclusion
+    )
     let camera = try ParallelRenderCamera(
       nearPlaneOrigin: FinitePoint3D(x: 0, y: 0, z: -0.5),
       columnDirection: UnitVector3D(x: 1, y: 0, z: 0),
@@ -268,15 +306,30 @@ struct PH08MetalDeviceTests {
     let renderTransfer = try RenderTransferFunction(controlPoints: [
       RenderTransferControlPoint(
         scalar: 0,
-        value: RenderLinearRGBA(red: 0, green: 0, blue: 0, opacity: 0)
+        value: RenderLinearRGBA(
+          red: 0,
+          green: 0,
+          blue: 0,
+          opacity: constantOpacity ?? 0
+        )
       ),
       RenderTransferControlPoint(
         scalar: 96,
-        value: RenderLinearRGBA(red: 0.15, green: 0.35, blue: 0.8, opacity: 0.12)
+        value: RenderLinearRGBA(
+          red: 0.15,
+          green: 0.35,
+          blue: 0.8,
+          opacity: constantOpacity ?? 0.12
+        )
       ),
       RenderTransferControlPoint(
         scalar: 255,
-        value: RenderLinearRGBA(red: 0.9, green: 0.45, blue: 0.1, opacity: 0.9)
+        value: RenderLinearRGBA(
+          red: 0.9,
+          green: 0.45,
+          blue: 0.1,
+          opacity: constantOpacity ?? 0.9
+        )
       ),
     ])
     let viewport = try RenderViewport(columns: size, rows: size)
@@ -301,15 +354,30 @@ struct PH08MetalDeviceTests {
     let referenceTransfer = try ReferenceTransferFunction(controlPoints: [
       ReferenceTransferControlPoint(
         scalar: 0,
-        value: ReferenceRGBA(red: 0, green: 0, blue: 0, opacity: 0)
+        value: ReferenceRGBA(
+          red: 0,
+          green: 0,
+          blue: 0,
+          opacity: constantOpacity ?? 0
+        )
       ),
       ReferenceTransferControlPoint(
         scalar: 96,
-        value: ReferenceRGBA(red: 0.15, green: 0.35, blue: 0.8, opacity: 0.12)
+        value: ReferenceRGBA(
+          red: 0.15,
+          green: 0.35,
+          blue: 0.8,
+          opacity: constantOpacity ?? 0.12
+        )
       ),
       ReferenceTransferControlPoint(
         scalar: 255,
-        value: ReferenceRGBA(red: 0.9, green: 0.45, blue: 0.1, opacity: 0.9)
+        value: ReferenceRGBA(
+          red: 0.9,
+          green: 0.45,
+          blue: 0.1,
+          opacity: constantOpacity ?? 0.9
+        )
       ),
     ])
     var rays = [FiniteRaySegment3D]()

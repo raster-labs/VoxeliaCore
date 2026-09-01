@@ -4,6 +4,7 @@ import Foundation
 import Testing
 import VoxeliaCPU
 import VoxeliaGeometry
+import VoxeliaImaging
 
 @Suite("PH03 deterministic CPU reference renderer")
 struct PH03ReferenceRendererTests {
@@ -172,6 +173,61 @@ struct PH03ReferenceRendererTests {
         )
         let expected = 1 - pow(0.8, 2.5)
         #expect(abs(pixel.opacity - expected) < 1e-15)
+    }
+
+    @Test("excluded samples are transparent and partial coverage scales opacity")
+    func storedValueExclusionCoverage() throws {
+        let exclusion = try ScalarStoredValueExclusion(
+            inclusiveLowerBound: 255,
+            upperBound: 255
+        )
+        let transfer = try PH03Fixture.transfer(
+            low: (0, 0, 0, 0, 0),
+            high: (1, 1, 1, 1, 0.75)
+        )
+        let plan = try ReferenceMarchPlan(stepLength: 1, referenceLength: 1)
+
+        let allExcluded = try ReferenceVolumeRenderer.integrate(
+            volume: PH03Fixture.volume(
+                dimensions: (1, 1, 2),
+                values: [255, 255],
+                storedValueExclusion: exclusion
+            ),
+            ray: PH03Fixture.ray(x: 0, y: 0, length: 2),
+            transferFunction: transfer,
+            plan: plan
+        )
+        #expect(allExcluded == .transparent)
+
+        let halfCovered = try ReferenceVolumeRenderer.integrate(
+            volume: PH03Fixture.volume(
+                dimensions: (2, 1, 1),
+                values: [1, 255],
+                storedValueExclusion: exclusion
+            ),
+            ray: PH03Fixture.ray(x: 0.5, y: 0, length: 1),
+            transferFunction: transfer,
+            plan: plan
+        )
+        #expect(abs(halfCovered.opacity - 0.375) < 1e-15)
+        #expect(abs(halfCovered.red - 0.375) < 1e-15)
+
+        let opaqueTransfer = try PH03Fixture.transfer(
+            low: (0, 0, 0, 0, 0),
+            high: (1, 1, 1, 1, 1)
+        )
+        let halfCoveredOpaque = try ReferenceVolumeRenderer.integrate(
+            volume: PH03Fixture.volume(
+                dimensions: (2, 1, 1),
+                values: [1, 255],
+                storedValueExclusion: exclusion
+            ),
+            ray: PH03Fixture.ray(x: 0.5, y: 0, length: 1),
+            transferFunction: opaqueTransfer,
+            plan: plan
+        )
+        #expect(abs(halfCoveredOpaque.opacity - 0.5) < 1e-15)
+        #expect(abs(halfCoveredOpaque.red - 0.5) < 1e-15)
     }
 
     @Test("reference images validate dimensions and pixel count transactionally")

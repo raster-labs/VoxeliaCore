@@ -72,10 +72,16 @@ public enum ReferenceVolumeRenderer {
             let sampleLength = min(plan.stepLength, remaining)
             if sampleLength <= 0 { break }
             let point = try ray.point(atDistance: travelled + sampleLength / 2)
-            if let scalar = try sampler.calibratedValue(atWorldPoint: point) {
-                let classified = try transferFunction.classify(scalar)
+            if let sample = try sampler.calibratedSample(atWorldPoint: point) {
+                let classified = try transferFunction.classify(sample.value)
+                let coverageAdjusted = try ReferenceRGBA(
+                    red: classified.red,
+                    green: classified.green,
+                    blue: classified.blue,
+                    opacity: classified.opacity * sample.coverage
+                )
                 try accumulated.composite(
-                    classified,
+                    coverageAdjusted,
                     sampleLength: sampleLength,
                     referenceLength: plan.referenceLength
                 )

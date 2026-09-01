@@ -11,12 +11,14 @@ enum PH03Fixture {
     static func volume(
         dimensions tuple: (Int, Int, Int),
         values: [UInt8],
-        interpretation: VolumeComponentInterpretation = .scalar
+        interpretation: VolumeComponentInterpretation = .scalar,
+        storedValueExclusion: ScalarStoredValueExclusion = .none
     ) throws -> NativeScalarVolume {
         try volume(
             dimensions: VolumeDimensions(x: tuple.0, y: tuple.1, z: tuple.2),
             values: values,
-            interpretation: interpretation
+            interpretation: interpretation,
+            storedValueExclusion: storedValueExclusion
         )
     }
 
@@ -25,7 +27,8 @@ enum PH03Fixture {
         values: [UInt8],
         origin: FinitePoint3D? = nil,
         spacing: VoxelSpacing3D? = nil,
-        interpretation: VolumeComponentInterpretation = .scalar
+        interpretation: VolumeComponentInterpretation = .scalar,
+        storedValueExclusion: ScalarStoredValueExclusion = .none
     ) throws -> NativeScalarVolume {
         let layout = try ContiguousVolumeLayout(
             dimensions: dimensions,
@@ -55,7 +58,8 @@ enum PH03Fixture {
             sourceIdentity: VoxeliaOpaqueIdentity(
                 domain: VoxeliaDigestDomain("voxelia.validation.ph03-synthetic.v1"),
                 canonicalPayload: values
-            )
+            ),
+            storedValueExclusion: storedValueExclusion
         )
     }
 

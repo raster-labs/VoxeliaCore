@@ -66,4 +66,50 @@ struct PH03SamplingTests {
             try TrilinearVolumeSampler(volume: volume)
         }
     }
+
+    @Test("stored-value exclusion is coverage-aware and ignores zero-weight padding")
+    func storedValueExclusionCoverage() throws {
+        let exclusion = try ScalarStoredValueExclusion(
+            inclusiveLowerBound: 250,
+            upperBound: 255
+        )
+        let sampler = try TrilinearVolumeSampler(
+            volume: PH03Fixture.volume(
+                dimensions: (2, 1, 1),
+                values: [10, 255],
+                storedValueExclusion: exclusion
+            )
+        )
+
+        let exactIncluded = try #require(
+            try sampler.storedSample(at: .init(x: 0, y: 0, z: 0))
+        )
+        #expect(exactIncluded.value == 10)
+        #expect(exactIncluded.coverage == 1)
+
+        let boundary = try #require(
+            try sampler.storedSample(at: .init(x: 0.5, y: 0, z: 0))
+        )
+        #expect(boundary.value == 10)
+        #expect(boundary.coverage == 0.5)
+        #expect(try sampler.storedSample(at: .init(x: 1, y: 0, z: 0)) == nil)
+    }
+
+    @Test("a wholly excluded trilinear footprint returns no scalar")
+    func whollyExcludedFootprint() throws {
+        let sampler = try TrilinearVolumeSampler(
+            volume: PH03Fixture.volume(
+                dimensions: (2, 2, 2),
+                values: Array(repeating: 7, count: 8),
+                storedValueExclusion: ScalarStoredValueExclusion(
+                    inclusiveLowerBound: 7,
+                    upperBound: 7
+                )
+            )
+        )
+        #expect(
+            try sampler.calibratedSample(atWorldPoint: .init(x: 0.5, y: 0.5, z: 0.5))
+                == nil
+        )
+    }
 }

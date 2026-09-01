@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_wlvoi_padding_traceability",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "WLVOI-2026-09-01-ownership-001",
+  "recordId": "POST-PH12-WLVOI-CORE-PADDING-001",
+  "tests": [
+    {
+      "id": "WLVOI-PAD-T001",
+      "requirements": ["REQ-CORE-WLVOI-PAD-001"],
+      "test": "NativeScalarVolume tests prove exclusion-before-calibration, optional included values, exclusion-sensitive identity and exact .none identity compatibility."
+    },
+    {
+      "id": "WLVOI-PAD-T002",
+      "requirements": ["REQ-CORE-WLVOI-PAD-002"],
+      "test": "Trilinear sampler and reference renderer tests cover exact included corners, zero-weight padding, ranges, partial coverage, wholly excluded transparency and coverage-scaled opacity."
+    },
+    {
+      "id": "WLVOI-PAD-T003",
+      "requirements": ["REQ-CORE-WLVOI-PAD-002", "REQ-CORE-WLVOI-PAD-004"],
+      "test": "Physical Metal readback matches the independent coverage-aware CPU oracle and contains no non-finite output."
+    },
+    {
+      "id": "WLVOI-PAD-T004",
+      "requirements": ["REQ-CORE-WLVOI-PAD-003", "REQ-CORE-WLVOI-PAD-005"],
+      "test": "Resident publication proves exclusion precedes overflowing calibration, writes the exact sentinel, creates one physical allocation and balances terminal release."
+    },
+    {
+      "id": "WLVOI-PAD-T005",
+      "requirements": ["REQ-CORE-WLVOI-PAD-004", "REQ-CORE-WLVOI-PAD-005"],
+      "test": "Four-platform deterministic Metal artifact replay and existing legacy CPU/Metal equivalence witnesses bind shader authority and no-exclusion compatibility."
+    },
+    {
+      "id": "WLVOI-PAD-T006",
+      "requirements": ["REQ-CORE-WLVOI-PAD-001", "REQ-CORE-WLVOI-PAD-002", "REQ-CORE-WLVOI-PAD-003", "REQ-CORE-WLVOI-PAD-004", "REQ-CORE-WLVOI-PAD-005"],
+      "test": "Fail-closed successor checker and mutation tests bind the exact additive inventory, sentinel equality, coverage stages, allocation topology, artifact digests, neutral vocabulary and script wiring."
+    },
+    {
+      "id": "WLVOI-PAD-T007",
+      "requirements": ["REQ-CORE-WLVOI-PAD-005"],
+      "test": "Conformance replays the predecessor WLVOI checker in a disposable no-local detached checkout at exact commit 1caeaef."
+    }
+  ],
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

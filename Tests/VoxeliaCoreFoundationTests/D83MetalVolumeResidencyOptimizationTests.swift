@@ -60,7 +60,8 @@ struct D83MetalVolumeResidencyOptimizationTests {
 
   private func encodedVolume(
     _ fixture: EncodingFixture,
-    calibration: LinearCalibration
+    calibration: LinearCalibration,
+    storedValueExclusion: ScalarStoredValueExclusion = .none
   ) throws -> NativeScalarVolume {
     let dimensions = try VolumeDimensions(x: 2, y: 2, z: 2)
     let layout = try ContiguousVolumeLayout(
@@ -98,8 +99,67 @@ struct D83MetalVolumeResidencyOptimizationTests {
         spacing: VoxelSpacing3D(x: 1, y: 1, z: 1),
         requiring: .rightHanded
       ),
-      sourceIdentity: opaque("voxelia.tests.d83.resident-encoding.v1", bytes[0])
+      sourceIdentity: opaque("voxelia.tests.d83.resident-encoding.v1", bytes[0]),
+      storedValueExclusion: storedValueExclusion
     )
+  }
+
+  @Test("resident publication encodes exclusion before calibration in one allocation")
+  func exactStoredValueExclusionPublication() async throws {
+    let fixture = EncodingFixture(
+      encoding: .signedInteger16,
+      byteOrder: .littleEndian,
+      significantBits: .fullWidth(for: .signedInteger16),
+      rawValues: [0x8000, 0, 0x8000, 0, 0x8000, 0, 0x8000, 0],
+      storedValues: [-32_768, 0, -32_768, 0, -32_768, 0, -32_768, 0]
+    )
+    let source = try encodedVolume(
+      fixture,
+      calibration: LinearCalibration(
+        slope: Double.greatestFiniteMagnitude,
+        intercept: 0
+      ),
+      storedValueExclusion: ScalarStoredValueExclusion(
+        inclusiveLowerBound: -32_768,
+        upperBound: -32_768
+      )
+    )
+    let resourceLedger = try ledger(29)
+    let executor = try MetalVolumeExecutor()
+    let residency = await executor.makeVolumeResidency(
+      identity: try residencyIdentity(29),
+      ledger: resourceLedger
+    )
+
+    _ = try await residency.preflight(source)
+    #expect((await residency.snapshot()).livePhysicalAllocationCount == 0)
+    let handle = try await residency.publish(source)
+    let token = try await residency.acquire(
+      handle,
+      expectedVolumeIdentity: source.contentIdentity,
+      expectedDeviceRegistryID: executor.deviceRegistryID,
+      expectedLedgerIdentity: resourceLedger.ledgerIdentity
+    )
+    let samples = try await unsafe copiedSamples(
+      from: residency,
+      useToken: token,
+      count: fixture.storedValues.count
+    )
+    #expect(samples.enumerated().allSatisfy { index, sample in
+      index.isMultiple(of: 2)
+        ? sample.bitPattern == MetalScalarSampleEncoding.excludedBitPattern
+        : sample.bitPattern == Float(0).bitPattern
+    })
+    try await residency.release(token)
+
+    let published = await residency.snapshot()
+    #expect(published.livePhysicalAllocationCount == 1)
+    #expect(published.highWaterPhysicalAllocationCount == 1)
+    #expect(published.lifetimePhysicalAllocationCount == 1)
+    _ = try await residency.clear(handle)
+    let cleared = await residency.snapshot()
+    #expect(cleared.livePhysicalAllocationCount == 0)
+    #expect(cleared.lifetimePhysicalReleaseCount == 1)
   }
 
   private func calibratedVolume(

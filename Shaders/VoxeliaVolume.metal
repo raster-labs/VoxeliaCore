@@ -3,18 +3,27 @@
 #include <metal_stdlib>
 using namespace metal;
 
-static float trilinear(
+constant uint voxeliaExcludedSampleBitPattern = 0x7FC005EDu;
+
+struct VoxeliaTrilinearSample {
+    float value;
+    float coverage;
+    bool inside;
+};
+
+static bool isExcludedSample(float value) {
+    return as_type<uint>(value) == voxeliaExcludedSampleBitPattern;
+}
+
+static VoxeliaTrilinearSample trilinear(
     const device float *samples,
     uint3 dimensions,
-    float3 index,
-    thread bool &inside
+    float3 index
 ) {
     const float3 upper = float3(dimensions - 1);
     if (any(index < float3(-0.5f)) || any(index > upper + float3(0.5f))) {
-        inside = false;
-        return 0.0f;
+        return {0.0f, 0.0f, false};
     }
-    inside = true;
     const float3 centered = clamp(index, float3(0.0f), upper);
     const uint3 base = uint3(
         min(uint(centered.x), dimensions.x - 2),
@@ -23,18 +32,39 @@ static float trilinear(
     );
     const float3 fraction = centered - float3(base);
     float accumulated = 0.0f;
+    float includedWeight = 0.0f;
+    bool encounteredExcludedCorner = false;
     for (uint corner = 0; corner < 8; ++corner) {
         const uint3 offset = uint3(corner & 1, (corner >> 1) & 1, corner >> 2);
         const float weight =
             (offset.x == 1 ? fraction.x : 1.0f - fraction.x) *
             (offset.y == 1 ? fraction.y : 1.0f - fraction.y) *
             (offset.z == 1 ? fraction.z : 1.0f - fraction.z);
+        if (weight <= 0.0f) {
+            continue;
+        }
         const uint3 voxel = base + offset;
-        accumulated += weight * samples[
+        const float sample = samples[
             voxel.x + voxel.y * dimensions.x + voxel.z * dimensions.x * dimensions.y
         ];
+        if (isExcludedSample(sample)) {
+            encounteredExcludedCorner = true;
+            continue;
+        }
+        accumulated += weight * sample;
+        includedWeight += weight;
     }
-    return accumulated;
+    if (includedWeight <= 0.0f) {
+        return {0.0f, 0.0f, true};
+    }
+    if (!encounteredExcludedCorner) {
+        return {accumulated, 1.0f, true};
+    }
+    return {
+        accumulated / includedWeight,
+        clamp(includedWeight, 0.0f, 1.0f),
+        true,
+    };
 }
 
 static float4 classify(
@@ -68,18 +98,41 @@ static float3 physicalGradient(
     float3 spacing,
     float3 xAxis,
     float3 yAxis,
-    float3 zAxis
+    float3 zAxis,
+    bool hasStoredValueExclusion,
+    thread bool &available
 ) {
-    bool ignored = false;
-    const float xLow = trilinear(samples, dimensions, index - float3(1, 0, 0), ignored);
-    const float xHigh = trilinear(samples, dimensions, index + float3(1, 0, 0), ignored);
-    const float yLow = trilinear(samples, dimensions, index - float3(0, 1, 0), ignored);
-    const float yHigh = trilinear(samples, dimensions, index + float3(0, 1, 0), ignored);
-    const float zLow = trilinear(samples, dimensions, index - float3(0, 0, 1), ignored);
-    const float zHigh = trilinear(samples, dimensions, index + float3(0, 0, 1), ignored);
-    return xAxis * ((xHigh - xLow) / (2.0f * spacing.x))
-        + yAxis * ((yHigh - yLow) / (2.0f * spacing.y))
-        + zAxis * ((zHigh - zLow) / (2.0f * spacing.z));
+    const VoxeliaTrilinearSample xLow = trilinear(
+        samples, dimensions, index - float3(1, 0, 0)
+    );
+    const VoxeliaTrilinearSample xHigh = trilinear(
+        samples, dimensions, index + float3(1, 0, 0)
+    );
+    const VoxeliaTrilinearSample yLow = trilinear(
+        samples, dimensions, index - float3(0, 1, 0)
+    );
+    const VoxeliaTrilinearSample yHigh = trilinear(
+        samples, dimensions, index + float3(0, 1, 0)
+    );
+    const VoxeliaTrilinearSample zLow = trilinear(
+        samples, dimensions, index - float3(0, 0, 1)
+    );
+    const VoxeliaTrilinearSample zHigh = trilinear(
+        samples, dimensions, index + float3(0, 0, 1)
+    );
+    available = !hasStoredValueExclusion
+        || (xLow.inside && xHigh.inside
+            && yLow.inside && yHigh.inside
+            && zLow.inside && zHigh.inside
+            && xLow.coverage == 1.0f && xHigh.coverage == 1.0f
+            && yLow.coverage == 1.0f && yHigh.coverage == 1.0f
+            && zLow.coverage == 1.0f && zHigh.coverage == 1.0f);
+    if (!available) {
+        return float3(0.0f);
+    }
+    return xAxis * ((xHigh.value - xLow.value) / (2.0f * spacing.x))
+        + yAxis * ((yHigh.value - yLow.value) / (2.0f * spacing.y))
+        + zAxis * ((zHigh.value - zLow.value) / (2.0f * spacing.z));
 }
 
 kernel void voxeliaVolumeRaycast(
@@ -114,6 +167,7 @@ kernel void voxeliaVolumeRaycast(
     const float stepLength = vectors[8].x;
     const float referenceLength = vectors[8].y;
     const bool physicalGradientHeadlight = vectors[8].z >= 0.5f;
+    const bool hasStoredValueExclusion = vectors[8].w >= 0.5f;
 
     const float3 rayStart = cameraOrigin
         + cameraColumn * (float(position.x) * columnSpacing)
@@ -133,11 +187,11 @@ kernel void voxeliaVolumeRaycast(
             dot(displacement, volumeYAxis) / volumeSpacing.y,
             dot(displacement, volumeZAxis) / volumeSpacing.z
         );
-        bool inside = false;
-        const float scalar = trilinear(samples, dimensions, index, inside);
-        if (inside) {
-            float4 classified = classify(controlRows, controlCount, scalar);
+        const VoxeliaTrilinearSample scalar = trilinear(samples, dimensions, index);
+        if (scalar.inside && scalar.coverage > 0.0f) {
+            float4 classified = classify(controlRows, controlCount, scalar.value);
             if (physicalGradientHeadlight && classified.w > 0.001f) {
+                bool gradientAvailable = false;
                 const float3 gradient = physicalGradient(
                     samples,
                     dimensions,
@@ -145,10 +199,12 @@ kernel void voxeliaVolumeRaycast(
                     volumeSpacing,
                     volumeXAxis,
                     volumeYAxis,
-                    volumeZAxis
+                    volumeZAxis,
+                    hasStoredValueExclusion,
+                    gradientAvailable
                 );
                 const float gradientMagnitude = length(gradient);
-                if (gradientMagnitude > 0.0001f) {
+                if (gradientAvailable && gradientMagnitude > 0.0001f) {
                     float3 normal = gradient / gradientMagnitude;
                     const float3 towardCamera = -cameraView;
                     if (dot(normal, towardCamera) < 0.0f) {
@@ -164,6 +220,7 @@ kernel void voxeliaVolumeRaycast(
                     );
                 }
             }
+            classified.w *= scalar.coverage;
             const float correctedOpacity = classified.w >= 1.0f
                 ? 1.0f
                 : 1.0f - pow(1.0f - classified.w, sampleLength / referenceLength);

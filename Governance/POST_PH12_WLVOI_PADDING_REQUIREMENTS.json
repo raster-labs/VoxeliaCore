@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_wlvoi_padding_requirements",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "WLVOI-2026-09-01-ownership-001",
+  "recordId": "POST-PH12-WLVOI-CORE-PADDING-001",
+  "requirements": [
+    {
+      "id": "REQ-CORE-WLVOI-PAD-001",
+      "statement": "Attach the generic stored-value exclusion to an immutable native scalar volume, evaluate it before calibration, and preserve the legacy content identity when exclusion is absent.",
+      "verification": ["WLVOI-PAD-T001", "WLVOI-PAD-T006"]
+    },
+    {
+      "id": "REQ-CORE-WLVOI-PAD-002",
+      "statement": "Reconstruct CPU and Metal samples only from included positive-weight corners, return no scalar for zero coverage, normalize partial scalar values, and scale opacity by coverage.",
+      "verification": ["WLVOI-PAD-T002", "WLVOI-PAD-T003", "WLVOI-PAD-T006"]
+    },
+    {
+      "id": "REQ-CORE-WLVOI-PAD-003",
+      "statement": "Represent excluded device samples in the existing single resident Float buffer with one exact reserved bit pattern, preserving allocation accounting and refusing non-finite included conversions.",
+      "verification": ["WLVOI-PAD-T004", "WLVOI-PAD-T006"]
+    },
+    {
+      "id": "REQ-CORE-WLVOI-PAD-004",
+      "statement": "Disable physical-gradient lighting when exclusion makes a required neighbourhood partial while retaining the no-exclusion rendering path and all four pinned Metal destinations.",
+      "verification": ["WLVOI-PAD-T003", "WLVOI-PAD-T005", "WLVOI-PAD-T006"]
+    },
+    {
+      "id": "REQ-CORE-WLVOI-PAD-005",
+      "statement": "Remain renderer-domain neutral, synthetic-only, source immutable, free of a second mask allocation, and compatible with the predecessor package graph and verification closure.",
+      "verification": ["WLVOI-PAD-T004", "WLVOI-PAD-T005", "WLVOI-PAD-T006", "WLVOI-PAD-T007"]
+    }
+  ],
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

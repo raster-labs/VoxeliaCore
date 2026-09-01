@@ -873,10 +873,14 @@ public actor MetalVolumeResidency {
             bitsStored: volume.significantBits.bitsStored,
             isSigned: isSigned
           )
-          let sample = try deviceSample(
-            storedValue: stored,
-            calibration: volume.calibration
-          )
+          let sample = if volume.storedValueExclusion.excludes(stored) {
+            MetalScalarSampleEncoding.excluded
+          } else {
+            try deviceSample(
+              storedValue: stored,
+              calibration: volume.calibration
+            )
+          }
           try body(destinationIndex, sample)
           destinationIndex += 1
           sourceOffset += layout.xStrideBytes
@@ -916,10 +920,14 @@ public actor MetalVolumeResidency {
             bitsStored: volume.significantBits.bitsStored,
             isSigned: isSigned
           )
-          let sample = try deviceSample(
-            storedValue: stored,
-            calibration: volume.calibration
-          )
+          let sample = if volume.storedValueExclusion.excludes(stored) {
+            MetalScalarSampleEncoding.excluded
+          } else {
+            try deviceSample(
+              storedValue: stored,
+              calibration: volume.calibration
+            )
+          }
           try body(destinationIndex, sample)
           destinationIndex += 1
           sourceOffset += layout.xStrideBytes

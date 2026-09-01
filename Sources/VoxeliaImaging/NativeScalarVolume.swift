@@ -19,6 +19,7 @@ public struct NativeScalarVolume: Hashable, Sendable {
     public let significantBits: SignificantBitLayout
     public let calibration: LinearCalibration
     public let polarity: ScalarPolarity
+    public let storedValueExclusion: ScalarStoredValueExclusion
     public let geometry: VoxelCenterGeometry
     public let sourceIdentity: VoxeliaOpaqueIdentity
     public let contentIdentity: VoxeliaDigest
@@ -31,7 +32,8 @@ public struct NativeScalarVolume: Hashable, Sendable {
         calibration: LinearCalibration,
         polarity: ScalarPolarity,
         geometry: VoxelCenterGeometry,
-        sourceIdentity: VoxeliaOpaqueIdentity
+        sourceIdentity: VoxeliaOpaqueIdentity,
+        storedValueExclusion: ScalarStoredValueExclusion = .none
     ) throws {
         guard storage.count == layout.byteCount else {
             throw ImagingContractError.storageByteCountMismatch(
@@ -52,6 +54,7 @@ public struct NativeScalarVolume: Hashable, Sendable {
         self.significantBits = significantBits
         self.calibration = calibration
         self.polarity = polarity
+        self.storedValueExclusion = storedValueExclusion
         self.geometry = geometry
         self.sourceIdentity = sourceIdentity
         contentIdentity = try Self.makeContentIdentity(
@@ -61,7 +64,8 @@ public struct NativeScalarVolume: Hashable, Sendable {
             significantBits: significantBits,
             calibration: calibration,
             polarity: polarity,
-            geometry: geometry
+            geometry: geometry,
+            storedValueExclusion: storedValueExclusion
         )
     }
 
@@ -93,6 +97,32 @@ public struct NativeScalarVolume: Hashable, Sendable {
         try calibration.apply(to: storedInteger(x: x, y: y, z: z, component: component))
     }
 
+    /// Returns whether the stored sample participates in scalar reconstruction.
+    /// Exclusion is evaluated on the decoded stored integer before calibration.
+    public func isStoredValueIncluded(
+        x: Int,
+        y: Int,
+        z: Int,
+        component: Int = 0
+    ) throws -> Bool {
+        !storedValueExclusion.excludes(
+            try storedInteger(x: x, y: y, z: z, component: component)
+        )
+    }
+
+    /// Returns nil for an excluded stored sample. Included samples retain the
+    /// existing calibrated-value contract and its finite-result refusal.
+    public func calibratedIncludedValue(
+        x: Int,
+        y: Int,
+        z: Int,
+        component: Int = 0
+    ) throws -> Double? {
+        let stored = try storedInteger(x: x, y: y, z: z, component: component)
+        guard !storedValueExclusion.excludes(stored) else { return nil }
+        return try calibration.apply(to: stored)
+    }
+
     private static func makeContentIdentity(
         storage: ImmutableByteStorage,
         layout: ContiguousVolumeLayout,
@@ -100,10 +130,17 @@ public struct NativeScalarVolume: Hashable, Sendable {
         significantBits: SignificantBitLayout,
         calibration: LinearCalibration,
         polarity: ScalarPolarity,
-        geometry: VoxelCenterGeometry
+        geometry: VoxelCenterGeometry,
+        storedValueExclusion: ScalarStoredValueExclusion
     ) throws -> VoxeliaDigest {
+        let hasStoredValueExclusion = storedValueExclusion.lowerBound != nil
+            && storedValueExclusion.upperBound != nil
         var encoder = CanonicalDigestEncoder(
-            domain: try VoxeliaDigestDomain("voxelia.imaging.native-scalar-volume.v1")
+            domain: try VoxeliaDigestDomain(
+                hasStoredValueExclusion
+                    ? "voxelia.imaging.native-scalar-volume.v2"
+                    : "voxelia.imaging.native-scalar-volume.v1"
+            )
         )
         encoder.append(storage.contentDigest)
         encoder.append(UInt64(layout.dimensions.x))
@@ -127,6 +164,11 @@ public struct NativeScalarVolume: Hashable, Sendable {
         try encoder.append(geometry.spacing.x)
         try encoder.append(geometry.spacing.y)
         try encoder.append(geometry.spacing.z)
+        if let lowerBound = storedValueExclusion.lowerBound,
+           let upperBound = storedValueExclusion.upperBound {
+            encoder.append(lowerBound)
+            encoder.append(upperBound)
+        }
         return encoder.finalize()
     }
 

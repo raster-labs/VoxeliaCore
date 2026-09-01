@@ -789,11 +789,15 @@ public actor MetalVolumeExecutor {
       try Task.checkCancellation()
       for y in 0..<dimensions.y {
         for x in 0..<dimensions.x {
-          let sample = Float(try volume.calibratedValue(x: x, y: y, z: z))
-          guard sample.isFinite else {
-            throw MetalContractError.deviceScalarConversionNotFinite
+          if let calibrated = try volume.calibratedIncludedValue(x: x, y: y, z: z) {
+            let sample = Float(calibrated)
+            guard sample.isFinite else {
+              throw MetalContractError.deviceScalarConversionNotFinite
+            }
+            samples.append(sample)
+          } else {
+            samples.append(MetalScalarSampleEncoding.excluded)
           }
-          samples.append(sample)
         }
       }
     }
@@ -824,7 +828,7 @@ public actor MetalVolumeExecutor {
         Float(request.quality.sampleStepLength),
         Float(request.quality.referenceSampleLength),
         Float(request.scene.lighting.rawValue),
-        0
+        volume.storedValueExclusion.lowerBound == nil ? 0 : 1
       ),
     ]
     guard
@@ -882,7 +886,7 @@ public actor MetalVolumeExecutor {
         Float(request.quality.sampleStepLength),
         Float(request.quality.referenceSampleLength),
         Float(request.scene.lighting.rawValue),
-        0
+        volume.storedValueExclusion.lowerBound == nil ? 0 : 1
       ),
     ]
     return PreparedResidentExecution(

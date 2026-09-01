@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_wlvoi_padding_governance",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "WLVOI-2026-09-01-ownership-001",
+  "recordId": "POST-PH12-WLVOI-CORE-PADDING-001",
+  "architecture": {
+    "sourceIdentifier": "VOXELIA-ARCH-WLVOI-001",
+    "sourceSha256": "3dc6634b6ae59215b23e5044c5428a9e35918fddfba533e4f8799c48dcd90d31",
+    "adoptedVersion": "0.2.0",
+    "adoptedSha256": "643ae389ea0541b12cf5a6eadea58b233fe7d8e6bf47ccfd051a511cc1df7511"
+  },
+  "entryBase": {
+    "commit": "1caeaef93dc637aa6727004b1c67df9da9661ddb",
+    "tree": "25e0e1aa422d680ef2148b99154bcd3f242ab3de"
+  },
+  "implementation": {
+    "branch": "codex/wlvoi-core",
+    "phase": "WLVOI-03",
+    "candidateCommitRecordedExternallyAfterQualification": true
+  },
+  "scope": {
+    "nativeVolumeCarriesGenericStoredValueExclusion": true,
+    "exclusionEvaluatedBeforeCalibration": true,
+    "coverageAwareCPUAndMetalTrilinearReconstruction": true,
+    "coverageScaledOpacity": true,
+    "partialExclusionDisablesGradientLighting": true,
+    "singleResidentFloatBufferRetained": true,
+    "exactInternalSentinelBitPattern": "0x7FC005ED",
+    "secondMaskAllocationAdded": false,
+    "noneContentIdentityDomainPreserved": true,
+    "fourDestinationMetallibsRebuilt": true
+  },
+  "preserved": {
+    "packageProductAndDependencyGraph": true,
+    "residentAllocationTopology": true,
+    "noExclusionRenderingPath": true,
+    "sourceStorageImmutability": true,
+    "dicomMedicalAndApplicationNeutralProductionSources": true,
+    "syntheticOnlyCommittedTests": true,
+    "predecessorCheckerRewritten": false
+  },
+  "patientDerivedMaterialUsed": false,
+  "protectedRealImageMaterialUsed": false,
+  "acceptanceClaim": false,
+  "mainMergeClaim": false,
+  "tagClaim": false,
+  "releaseClaim": false,
+  "clinicalClaim": false,
+  "patientUseClaim": false,
+  "performanceClaim": false
+}

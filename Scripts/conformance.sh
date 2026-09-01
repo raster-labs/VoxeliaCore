@@ -12,10 +12,10 @@ mkdir -p "$result_directory"
 
 exit_code=0
 DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode-26.2.app/Contents/Developer}" \
-    python3 "$repository_root/Tools/post_ph12_wlvoi_core_check.py" conformance >>"$log_file" 2>&1 || exit_code=$?
+    python3 "$repository_root/Tools/post_ph12_wlvoi_padding_check.py" conformance >>"$log_file" 2>&1 || exit_code=$?
 python3 -m unittest discover \
     -s "$repository_root/Tools/Tests" \
-    -p "test_post_ph12_wlvoi_core_check.py" \
+    -p "test_post_ph12_wlvoi_padding_check.py" \
     >>"$log_file" 2>&1 || exit_code=$?
 python3 -m unittest discover \
     -s "$repository_root/Tools/Tests" \
@@ -25,7 +25,7 @@ python3 -m unittest discover \
 cat "$log_file"
 python3 "$repository_root/Scripts/write_result.py" \
     --gate conformance \
-    --command "WLVOI-00/01/02 successor conformance with exact historical D87 replay and fail-closed checker self-tests" \
+    --command "WLVOI-03 padding successor conformance with exact predecessor replay and fail-closed checker self-tests" \
     --exit-code "$exit_code" \
     --output "$result_file"
 exit "$exit_code"

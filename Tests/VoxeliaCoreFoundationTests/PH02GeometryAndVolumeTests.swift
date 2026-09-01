@@ -138,6 +138,28 @@ struct NativeScalarVolumeTests {
         }
     }
 
+    @Test("stored-value exclusion is evaluated before calibration")
+    func storedValueExclusionBeforeCalibration() throws {
+        let volume = try makeVolume(
+            bytes: [255],
+            encoding: .unsignedInteger8,
+            dimensions: VolumeDimensions(x: 1, y: 1, z: 1),
+            calibration: LinearCalibration(
+                slope: Double.greatestFiniteMagnitude,
+                intercept: 0
+            ),
+            storedValueExclusion: ScalarStoredValueExclusion(
+                inclusiveLowerBound: 255,
+                upperBound: 255
+            )
+        )
+        #expect(try volume.isStoredValueIncluded(x: 0, y: 0, z: 0) == false)
+        #expect(try volume.calibratedIncludedValue(x: 0, y: 0, z: 0) == nil)
+        #expect(throws: ImagingContractError.nonFiniteCalibratedValue) {
+            try volume.calibratedValue(x: 0, y: 0, z: 0)
+        }
+    }
+
     @Test("component interpretation participates in content identity")
     func componentMetadataIdentity() throws {
         let dimensions = try VolumeDimensions(x: 1, y: 1, z: 1)
@@ -226,6 +248,26 @@ struct NativeScalarVolumeTests {
         #expect(first.contentIdentity != changedPolarity.contentIdentity)
     }
 
+    @Test("exclusion changes content identity while the none default remains compatible")
+    func storedValueExclusionIdentity() throws {
+        let implicitNone = try makeVolume(bytes: [0, 1], encoding: .unsignedInteger8)
+        let explicitNone = try makeVolume(
+            bytes: [0, 1],
+            encoding: .unsignedInteger8,
+            storedValueExclusion: .none
+        )
+        let excludedZero = try makeVolume(
+            bytes: [0, 1],
+            encoding: .unsignedInteger8,
+            storedValueExclusion: ScalarStoredValueExclusion(
+                inclusiveLowerBound: 0,
+                upperBound: 0
+            )
+        )
+        #expect(implicitNone.contentIdentity == explicitNone.contentIdentity)
+        #expect(implicitNone.contentIdentity != excludedZero.contentIdentity)
+    }
+
     private func makeVolume(
         bytes: [UInt8],
         encoding: NativeScalarEncoding,
@@ -233,7 +275,8 @@ struct NativeScalarVolumeTests {
         significantBits: SignificantBitLayout? = nil,
         dimensions: VolumeDimensions? = nil,
         calibration: LinearCalibration = .identity,
-        polarity: ScalarPolarity = .lowValuesDark
+        polarity: ScalarPolarity = .lowValuesDark,
+        storedValueExclusion: ScalarStoredValueExclusion = .none
     ) throws -> NativeScalarVolume {
         let dimensions = try dimensions ?? VolumeDimensions(x: 2, y: 1, z: 1)
         let layout = try ContiguousVolumeLayout(
@@ -249,7 +292,8 @@ struct NativeScalarVolumeTests {
             calibration: calibration,
             polarity: polarity,
             geometry: identityGeometry(dimensions: dimensions),
-            sourceIdentity: syntheticIdentity([1, 2, 3])
+            sourceIdentity: syntheticIdentity([1, 2, 3]),
+            storedValueExclusion: storedValueExclusion
         )
     }
 
