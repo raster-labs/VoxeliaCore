@@ -308,3 +308,43 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   shader with Xcode 26.2. This increment is a rendering-quality correction, not
   a performance, diagnostic, clinical, patient-use, release or distribution
   claim.
+
+## WLVOI-00/01/02 generic scalar presentation successor
+
+- The accepted programme record `WLVOI-2026-09-01-ownership-001` and adopted
+  architecture SHA-256
+  `643ae389ea0541b12cf5a6eadea58b233fe7d8e6bf47ccfd051a511cc1df7511`
+  authorize branch `codex/wlvoi-core` from exact current-main commit
+  `a9e8248ddf88110da70a59d08558c221bcd4a9ce` and tree
+  `72f5b519f7928c3806d62a20f7a75e89171ddadd`.
+- Core may add only domain-neutral scalar domain, unit, provenance, stored-value
+  exclusion, identity/affine/LUT value transform, window/LUT/scalar-transfer
+  display mapping, optional RGBA material mapping, and target-scoped immutable
+  presentation-state contracts. DICOM, Medical, anatomy, UI, product workflow,
+  menu and gesture vocabularies remain outside Core production signatures.
+- Keep scalar display mapping and optional `RenderTransferFunction` material
+  mapping inspectably separate. Polarity is the single post-display-mapping
+  stage. Window-relative material binding may re-parameterize material scalar
+  coordinates but must not erase the active window or its opaque provenance.
+- `linear` uses the half-sample formula and width-one threshold and requires
+  width at least one. `linearExact` and `sigmoid` require width greater than
+  zero. All require finite values, permit fractional and observed-range-external
+  windows, and bound only the declared output.
+- Presentation state is scoped by an explicit target and monotonic generation.
+  Begin, absolute update, commit, cancel, reset and close must reject or suppress
+  foreign, overlapping, stale and terminal work deterministically. Cancel
+  restores the begin snapshot as a successor generation; reset replaces the
+  mapping through the same successor path.
+- Presentation changes own no source bytes, decoder, resident allocation,
+  backend or logical rendering session. They must remain adoptable without
+  source mutation, re-import, re-decode, volume reconstruction, resident-volume
+  replacement or logical render-session reconstruction.
+- Preserve existing public API identities, twelve products, zero external
+  dependencies, package graph, four ARM64 Apple platforms, shaders, Metal
+  resources and all historical governance, checker and test files. Replay D87
+  conformance only in a disposable `--no-local` checkout at exact commit
+  `2592f0b1a49ff7706918451cebadfc07c219679a`; never weaken or apply its
+  historical live-source assertions to a later successor.
+- Committed tests use deterministic synthetic scalar values only. This
+  successor makes no renderer-default, performance, clinical, patient-use,
+  acceptance, tag, release or external-distribution claim.

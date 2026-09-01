@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_wlvoi_core_api_ownership",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "WLVOI-2026-09-01-ownership-001",
+  "recordId": "POST-PH12-WLVOI-CORE-001",
+  "supersedesCurrentViewOf": "Governance/API_OWNERSHIP.json",
+  "historicalOwnershipRecordModified": false,
+  "implementationPhase": "WLVOI-01/02",
+  "owners": [
+    {
+      "target": "VoxeliaCore",
+      "publicTypes": [
+        "ScalarValueDomainIdentity",
+        "ScalarUnitIdentity",
+        "ScalarProvenanceIdentity",
+        "ScalarValueDomainDescriptor"
+      ]
+    },
+    {
+      "target": "VoxeliaImaging",
+      "publicTypes": [
+        "ScalarValueTransformContractError",
+        "ScalarValueTransformRefusalRegistry",
+        "ScalarAffineValueTransform",
+        "ScalarLookupInterpolation",
+        "ScalarLookupTable",
+        "ScalarValueTransform",
+        "ScalarStoredValueExclusion",
+        "ScalarValuePipeline"
+      ]
+    },
+    {
+      "target": "VoxeliaRendering",
+      "publicTypes": [
+        "ScalarPresentationContractError",
+        "ScalarPresentationRefusalRegistry",
+        "ScalarOutputRange",
+        "WindowFunction",
+        "PresentationPolarity",
+        "WindowMapping",
+        "ScalarLookupDisplayMapping",
+        "ScalarTransferControlPoint",
+        "ScalarTransferFunction",
+        "ScalarDisplayMapping",
+        "PresentationMappingOriginClassification",
+        "PresentationMappingFidelity",
+        "PresentationMappingOrigin",
+        "RenderMaterialScalarBinding",
+        "RenderMaterialMapping",
+        "ScalarPresentationMapping",
+        "ScalarPresentationTargetIdentity",
+        "ScalarPresentationTransactionIdentity",
+        "ScalarPresentationGeneration",
+        "ScalarPresentationSnapshot",
+        "ScalarPresentationTransaction",
+        "ScalarPresentationSuppressionReason",
+        "ScalarPresentationBeginDecision",
+        "ScalarPresentationMutationDecision",
+        "ScalarPresentationAuthoritySnapshot",
+        "ScalarPresentationAuthority"
+      ]
+    }
+  ],
+  "domainSpecificPublicTypesPermitted": false,
+  "sourceOrResidentResourceOwnershipCreated": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

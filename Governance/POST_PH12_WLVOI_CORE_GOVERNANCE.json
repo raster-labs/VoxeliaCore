@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_wlvoi_core_governance",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "WLVOI-2026-09-01-ownership-001",
+  "recordId": "POST-PH12-WLVOI-CORE-001",
+  "architecture": {
+    "sourceIdentifier": "VOXELIA-ARCH-WLVOI-001",
+    "sourceSha256": "3dc6634b6ae59215b23e5044c5428a9e35918fddfba533e4f8799c48dcd90d31",
+    "adoptedVersion": "0.2.0",
+    "adoptedSha256": "643ae389ea0541b12cf5a6eadea58b233fe7d8e6bf47ccfd051a511cc1df7511"
+  },
+  "entryBase": {
+    "commit": "a9e8248ddf88110da70a59d08558c221bcd4a9ce",
+    "tree": "72f5b519f7928c3806d62a20f7a75e89171ddadd"
+  },
+  "implementation": {
+    "branch": "codex/wlvoi-core",
+    "phases": [
+      "WLVOI-00",
+      "WLVOI-01",
+      "WLVOI-02"
+    ],
+    "candidateCommitRecordedExternallyAfterQualification": true
+  },
+  "scope": {
+    "genericScalarDomainUnitAndProvenance": true,
+    "identityAffineAndLookupValueTransforms": true,
+    "storedValueExclusionBeforeTransformation": true,
+    "windowLookupAndScalarTransferDisplayMappings": true,
+    "exactLinearLinearExactAndSigmoidFunctions": true,
+    "polarityAppliedAsSinglePostDisplayStage": true,
+    "optionalRGBAMaterialMappingSeparateFromDisplayMapping": true,
+    "calibratedAndWindowRelativeMaterialBindings": true,
+    "targetScopedPresentationAuthority": true,
+    "monotonicGenerationAndStaleSuppression": true,
+    "beginUpdateCommitCancelResetAndClose": true,
+    "sourceOrResidentResourceOwnershipAdded": false
+  },
+  "historicalClosure": {
+    "historicalD87Commit": "2592f0b1a49ff7706918451cebadfc07c219679a",
+    "historicalD87Tree": "4e98d045ba88ff78678a1a2bba1436a0bb728470",
+    "replayMode": "disposable_no_local_detached_exact_commit",
+    "historicalCheckerRewritten": false
+  },
+  "preserved": {
+    "existingPublicAPIContentIdentities": true,
+    "productCount": 12,
+    "externalPackageDependencyCount": 0,
+    "platformCount": 4,
+    "strictMemorySafety": true,
+    "packageGraphUnchanged": true,
+    "shaderSourceAndArtifactsUnchanged": true,
+    "historicalGovernanceCheckersAndTestsUnchanged": true,
+    "dicomMedicalAndApplicationNeutralProductionSources": true,
+    "syntheticOnlyCommittedTests": true
+  },
+  "patientDerivedMaterialUsed": false,
+  "protectedRealImageMaterialUsed": false,
+  "acceptanceClaim": false,
+  "mainMergeClaim": false,
+  "tagClaim": false,
+  "releaseClaim": false,
+  "clinicalClaim": false,
+  "patientUseClaim": false,
+  "performanceClaim": false
+}

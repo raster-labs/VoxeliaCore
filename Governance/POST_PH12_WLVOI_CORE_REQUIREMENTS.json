@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_wlvoi_core_requirements",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "WLVOI-2026-09-01-ownership-001",
+  "recordId": "POST-PH12-WLVOI-CORE-001",
+  "requirements": [
+    {
+      "id": "REQ-CORE-WLVOI-001",
+      "owner": "VoxeliaCore",
+      "statement": "Represent opaque domain, unit and provenance identity plus identity, affine and bounded lookup-table scalar transformations, evaluating stored-value exclusion before transformation without DICOM types.",
+      "verification": [
+        "WLVOI-CORE-T001",
+        "WLVOI-CORE-T006"
+      ]
+    },
+    {
+      "id": "REQ-CORE-WLVOI-002",
+      "owner": "VoxeliaRendering",
+      "statement": "Represent window, normalized lookup-table and scalar-transfer display mappings with finite fractional parameters, bounded output, one post-display polarity stage and exact LINEAR, LINEAR_EXACT and SIGMOID mathematics without clamping centre or width to observed source values.",
+      "verification": [
+        "WLVOI-CORE-T002",
+        "WLVOI-CORE-T006"
+      ]
+    },
+    {
+      "id": "REQ-CORE-WLVOI-003",
+      "owner": "VoxeliaRendering",
+      "statement": "Keep scalar display mapping inspectably separate from optional RGBA material and opacity mapping, supporting calibrated-value and exact window-relative material scalar bindings while preserving generic origin provenance and fidelity.",
+      "verification": [
+        "WLVOI-CORE-T003",
+        "WLVOI-CORE-T006"
+      ]
+    },
+    {
+      "id": "REQ-CORE-WLVOI-004",
+      "owner": "VoxeliaRendering",
+      "statement": "Own immutable target-scoped active presentation state with nonzero monotonic generations, absolute begin and update, commit, cancel restoration, reset replacement, close, foreign-target refusal and stale or terminal suppression.",
+      "verification": [
+        "WLVOI-CORE-T004",
+        "WLVOI-CORE-T006"
+      ]
+    },
+    {
+      "id": "REQ-CORE-WLVOI-005",
+      "owner": "VoxeliaCore",
+      "statement": "Apply presentation mapping changes without owning or mutating source samples, decoder state, resident allocation, backend state or logical rendering-session lifetime so consumers can reuse one imported, decoded and resident source.",
+      "verification": [
+        "WLVOI-CORE-T005",
+        "WLVOI-CORE-T006"
+      ]
+    },
+    {
+      "id": "REQ-CORE-WLVOI-006",
+      "owner": "VoxeliaCore",
+      "statement": "Preserve all existing public contracts, package products and dependency graph, Apple ARM64 platforms, shaders, historical governance, checkers and tests; retain DICOM, Medical, anatomy, UI and application neutrality; and replay D87 only at its exact historical commit.",
+      "verification": [
+        "WLVOI-CORE-T006",
+        "WLVOI-CORE-T007",
+        "WLVOI-CORE-T008"
+      ]
+    }
+  ],
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}

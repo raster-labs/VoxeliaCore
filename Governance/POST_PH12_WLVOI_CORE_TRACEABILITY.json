@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_wlvoi_core_traceability",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "programmeControlId": "WLVOI-2026-09-01-ownership-001",
+  "recordId": "POST-PH12-WLVOI-CORE-001",
+  "tests": [
+    {
+      "id": "WLVOI-CORE-T001",
+      "requirements": [
+        "REQ-CORE-WLVOI-001"
+      ],
+      "test": "WLVOI01ScalarValueTransformTests covers opaque identity separation, identity and affine transforms, nearest and linear LUTs, endpoint clamping, exclusion-before-transform and stable refusals."
+    },
+    {
+      "id": "WLVOI-CORE-T002",
+      "requirements": [
+        "REQ-CORE-WLVOI-002"
+      ],
+      "test": "WLVOI01ScalarDisplayMappingTests covers analytical LINEAR, LINEAR_EXACT and SIGMOID vectors, width-one threshold, upper-bound convention, fractional and observed-range-external windows, output clamping, normalization refusal and polarity exactly once for all three mapping forms."
+    },
+    {
+      "id": "WLVOI-CORE-T003",
+      "requirements": [
+        "REQ-CORE-WLVOI-003"
+      ],
+      "test": "WLVOI01ScalarPresentationMappingTests covers inspectable display/material separation, calibrated binding, window-relative scalar rebasing, LUT-only and function-mismatch refusal, provenance and fidelity identity."
+    },
+    {
+      "id": "WLVOI-CORE-T004",
+      "requirements": [
+        "REQ-CORE-WLVOI-004"
+      ],
+      "test": "WLVOI02ScalarPresentationAuthorityTests covers target and generation identity, begin/update/commit, stale suppression, cancel restoration as successor, reset, reset-during-active refusal, repeated terminal operations, overlap, foreign target and terminal close."
+    },
+    {
+      "id": "WLVOI-CORE-T005",
+      "requirements": [
+        "REQ-CORE-WLVOI-005"
+      ],
+      "test": "WLVOI02ScalarPresentationAuthorityTests sourceImmutability proves mapping updates leave synthetic NativeScalarVolume source, content and immutable storage identities and stored values unchanged."
+    },
+    {
+      "id": "WLVOI-CORE-T006",
+      "requirements": [
+        "REQ-CORE-WLVOI-001",
+        "REQ-CORE-WLVOI-002",
+        "REQ-CORE-WLVOI-003",
+        "REQ-CORE-WLVOI-004",
+        "REQ-CORE-WLVOI-005",
+        "REQ-CORE-WLVOI-006"
+      ],
+      "test": "WLVOI fail-closed static checker and mutation self-tests bind source semantics, complete refusal registry, exact additive inventory, package and shader preservation, neutral vocabulary, test witnesses and script topology."
+    },
+    {
+      "id": "WLVOI-CORE-T007",
+      "requirements": [
+        "REQ-CORE-WLVOI-006"
+      ],
+      "test": "Complete repository verification runs lint, conformance, Debug and optimized-Release Swift witnesses, isolated physical Metal tests, four ARM64 Apple platform probes and deterministic Metal artifact replay."
+    },
+    {
+      "id": "WLVOI-CORE-T008",
+      "requirements": [
+        "REQ-CORE-WLVOI-006"
+      ],
+      "test": "Successor conformance creates a disposable no-local detached checkout at exact D87 commit 2592f0b and executes its historical Scripts/conformance.sh without applying the D87 live checker to current main."
+    }
+  ],
+  "acceptanceClaim": false,
+  "releaseClaim": false
+}
