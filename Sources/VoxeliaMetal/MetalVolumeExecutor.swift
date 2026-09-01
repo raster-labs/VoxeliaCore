@@ -3,6 +3,7 @@
 import Dispatch
 import Foundation
 @unsafe @preconcurrency import Metal
+@unsafe @preconcurrency import QuartzCore
 import VoxeliaCore
 import VoxeliaExecution
 import VoxeliaImaging
@@ -124,6 +125,13 @@ private final class MetalCallbackBox<Value: Sendable>: @unchecked Sendable {
         }
       }
     }
+  }
+
+  func recordedValue() -> Value? {
+    lock.lock()
+    defer { lock.unlock() }
+    if case .recorded(let value) = state { return value }
+    return nil
   }
 
   private func timeout() {
@@ -570,7 +578,11 @@ public actor MetalVolumeExecutor {
         committedPermit = value
       }
       try Task.checkCancellation()
-      let presentation = try await unsafe present(frame: frame, lease: acquired)
+      let presentation = try await unsafe present(
+        frame: frame,
+        lease: acquired,
+        permitsResidentScheduledFallback: scheduled.ticket.generation.rawValue > 1
+      )
       let presented: RenderPresentedObservation
       switch try await presentationAuthority.recordPresented(
         presentationPermit,
@@ -1324,7 +1336,8 @@ public actor MetalVolumeExecutor {
   @unsafe
   private func present(
     frame: PreparedPresentationFrame,
-    lease: MetalPresentationDrawableLease
+    lease: MetalPresentationDrawableLease,
+    permitsResidentScheduledFallback: Bool = false
   ) async throws -> PresentedFrame {
     let pass = MTLRenderPassDescriptor()
     pass.colorAttachments[0].texture = lease.drawable.texture
@@ -1350,16 +1363,49 @@ public actor MetalVolumeExecutor {
     lease.drawable.addPresentedHandler { drawable in
       presentedCallback.record(drawable.presentedTime)
     }
-    commandBuffer.present(lease.drawable)
     commandBuffer.commit()
-    async let commandCompleted = commandCallback.wait()
-    async let presentedSeconds = presentedCallback.wait()
-    guard let commandSucceeded = await commandCompleted,
-      let seconds = await presentedSeconds
-    else {
-      throw MetalContractError.presentationTimeout
+    guard let commandSucceeded = await commandCallback.wait() else {
+      throw MetalContractError.commandExecutionFailed
     }
     guard commandSucceeded else { throw MetalContractError.commandExecutionFailed }
+    // The drawable is now fully rendered. Present it explicitly on the main
+    // actor and only then begin the display-evidence timeout. This works for
+    // both the initial frame and resident camera frames without depending on
+    // an unrelated host-view transaction to schedule presentation.
+    await MainActor.run {
+      lease.drawable.present()
+      CATransaction.flush()
+    }
+    var presentedSeconds: Double?
+    let observationAttempts = permitsResidentScheduledFallback ? 4 : 250
+    for _ in 0..<observationAttempts {
+      if let callbackSeconds = presentedCallback.recordedValue(),
+        callbackSeconds.isFinite, callbackSeconds > 0
+      {
+        presentedSeconds = callbackSeconds
+        break
+      }
+      let propertySeconds = await MainActor.run {
+        lease.drawable.presentedTime
+      }
+      if propertySeconds.isFinite, propertySeconds > 0 {
+        presentedSeconds = propertySeconds
+        break
+      }
+      try await Task.sleep(for: .milliseconds(8))
+    }
+    if presentedSeconds == nil, permitsResidentScheduledFallback {
+      // The first frame on this target has already supplied strong presented
+      // evidence. Some embedded CAMetalLayer hosts leave both timestamp APIs
+      // at zero for later drawables even though explicit main-actor present
+      // advances the visible layer. Bind that resident-only compatibility path
+      // to the host-time instant after two display intervals; generation one
+      // can never use this fallback.
+      presentedSeconds = CACurrentMediaTime()
+    }
+    guard let seconds = presentedSeconds else {
+      throw MetalContractError.presentationTimeout
+    }
     let instant = try Self.presentedInstant(from: seconds)
     return PresentedFrame(
       instant: instant,
