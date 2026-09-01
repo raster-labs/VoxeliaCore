@@ -1363,19 +1363,21 @@ public actor MetalVolumeExecutor {
     lease.drawable.addPresentedHandler { drawable in
       presentedCallback.record(drawable.presentedTime)
     }
+    // Schedule the drawable on the same command buffer that writes it.  A
+    // CAMetalDrawable presented only after that command buffer has completed
+    // can remain visibly latched by an embedded CAMetalLayer while never
+    // publishing `presentedTime` or invoking its presented handler.  That
+    // leaves generation one without admissible on-glass evidence and prevents
+    // the resident interaction session from opening.
+    commandBuffer.present(lease.drawable)
     commandBuffer.commit()
     guard let commandSucceeded = await commandCallback.wait() else {
       throw MetalContractError.commandExecutionFailed
     }
     guard commandSucceeded else { throw MetalContractError.commandExecutionFailed }
-    // The drawable is now fully rendered. Present it explicitly on the main
-    // actor and only then begin the display-evidence timeout. This works for
-    // both the initial frame and resident camera frames without depending on
-    // an unrelated host-view transaction to schedule presentation.
-    await MainActor.run {
-      lease.drawable.present()
-      CATransaction.flush()
-    }
+    // The scheduled presentation is now eligible for display. Poll both
+    // Metal's callback and timestamp property because embedded CAMetalLayer
+    // hosts are not consistent about which one becomes observable first.
     var presentedSeconds: Double?
     let observationAttempts = permitsResidentScheduledFallback ? 4 : 250
     for _ in 0..<observationAttempts {

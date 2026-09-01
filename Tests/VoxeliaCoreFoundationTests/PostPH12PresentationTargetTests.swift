@@ -635,17 +635,21 @@ struct PostPH12PresentationTargetTests {
         let reservationIdentity = try ResourceReservationIdentity(
             opaqueIdentity: opaque("voxelia.tests.post-ph12.direct-reservation.v1", 1)
         )
-        if !window.occlusionState.contains(.visible) {
-            await #expect(throws: MetalContractError.presentedTimeUnavailable) {
-                try await executor.executePresentation(
-                    scheduled: scheduled,
-                    executionGate: gate,
-                    presentationAuthority: authority,
-                    target: target,
-                    ledger: ledger,
-                    reservationIdentity: reservationIdentity
-                )
-            }
+        let decision: MetalDirectPresentationDecision
+        do {
+            decision = try await executor.executePresentation(
+                scheduled: scheduled,
+                executionGate: gate,
+                presentationAuthority: authority,
+                target: target,
+                ledger: ledger,
+                reservationIdentity: reservationIdentity
+            )
+        } catch let error as MetalContractError
+            where !window.occlusionState.contains(.visible)
+                && (error == .presentedTimeUnavailable
+                    || error == .presentationTimeout)
+        {
             let presentationSnapshot = await authority.snapshot()
             #expect(presentationSnapshot.committedGeneration == nil)
             #expect(presentationSnapshot.recordedTotal == 0)
@@ -654,14 +658,6 @@ struct PostPH12PresentationTargetTests {
             #expect(resourceSnapshot.residentBytes == 0)
             return
         }
-        let decision = try await executor.executePresentation(
-            scheduled: scheduled,
-            executionGate: gate,
-            presentationAuthority: authority,
-            target: target,
-            ledger: ledger,
-            reservationIdentity: reservationIdentity
-        )
         guard case .presented(let observation) = decision else {
             Issue.record("The exact direct-presentation request was suppressed")
             return

@@ -345,10 +345,16 @@ struct PA04MetalRenderSessionTests {
     )
     _ = try session.beginInteraction(interaction)
 
-    if !window.occlusionState.contains(.visible) {
-      await #expect(throws: MetalContractError.presentedTimeUnavailable) {
-        try await session.submit(scene: scene(volume: source), mode: .interactive)
-      }
+    let interactive: MetalRenderSessionFrameDecision
+    do {
+      interactive = try await session.submit(
+        scene: scene(volume: source),
+        mode: .interactive
+      )
+    } catch let error as MetalContractError
+      where !window.occlusionState.contains(.visible)
+        && (error == .presentedTimeUnavailable || error == .presentationTimeout)
+    {
       let beforeClose = await session.snapshot()
       #expect(beforeClose.residency.lifetimePublicationCount == 1)
       #expect(beforeClose.residency.lifetimeReuseCount == 1)
@@ -356,11 +362,6 @@ struct PA04MetalRenderSessionTests {
       #expect(closed.resources.residentBytes == 0)
       return
     }
-
-    let interactive = try await session.submit(
-      scene: scene(volume: source),
-      mode: .interactive
-    )
     guard case .presented(let interactiveObservation) = interactive else {
       Issue.record("The interactive frame was suppressed")
       return
