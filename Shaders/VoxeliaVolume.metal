@@ -61,6 +61,27 @@ static float4 classify(
     return mix(controlRows[lower * 2 + 1], controlRows[upper * 2 + 1], fraction);
 }
 
+static float3 physicalGradient(
+    const device float *samples,
+    uint3 dimensions,
+    float3 index,
+    float3 spacing,
+    float3 xAxis,
+    float3 yAxis,
+    float3 zAxis
+) {
+    bool ignored = false;
+    const float xLow = trilinear(samples, dimensions, index - float3(1, 0, 0), ignored);
+    const float xHigh = trilinear(samples, dimensions, index + float3(1, 0, 0), ignored);
+    const float yLow = trilinear(samples, dimensions, index - float3(0, 1, 0), ignored);
+    const float yHigh = trilinear(samples, dimensions, index + float3(0, 1, 0), ignored);
+    const float zLow = trilinear(samples, dimensions, index - float3(0, 0, 1), ignored);
+    const float zHigh = trilinear(samples, dimensions, index + float3(0, 0, 1), ignored);
+    return xAxis * ((xHigh - xLow) / (2.0f * spacing.x))
+        + yAxis * ((yHigh - yLow) / (2.0f * spacing.y))
+        + zAxis * ((zHigh - zLow) / (2.0f * spacing.z));
+}
+
 kernel void voxeliaVolumeRaycast(
     const device float *samples [[buffer(0)]],
     const device float4 *controlRows [[buffer(1)]],
@@ -92,6 +113,7 @@ kernel void voxeliaVolumeRaycast(
     const float depth = vectors[7].w;
     const float stepLength = vectors[8].x;
     const float referenceLength = vectors[8].y;
+    const bool physicalGradientHeadlight = vectors[8].z >= 0.5f;
 
     const float3 rayStart = cameraOrigin
         + cameraColumn * (float(position.x) * columnSpacing)
@@ -114,7 +136,34 @@ kernel void voxeliaVolumeRaycast(
         bool inside = false;
         const float scalar = trilinear(samples, dimensions, index, inside);
         if (inside) {
-            const float4 classified = classify(controlRows, controlCount, scalar);
+            float4 classified = classify(controlRows, controlCount, scalar);
+            if (physicalGradientHeadlight && classified.w > 0.001f) {
+                const float3 gradient = physicalGradient(
+                    samples,
+                    dimensions,
+                    index,
+                    volumeSpacing,
+                    volumeXAxis,
+                    volumeYAxis,
+                    volumeZAxis
+                );
+                const float gradientMagnitude = length(gradient);
+                if (gradientMagnitude > 0.0001f) {
+                    float3 normal = gradient / gradientMagnitude;
+                    const float3 towardCamera = -cameraView;
+                    if (dot(normal, towardCamera) < 0.0f) {
+                        normal = -normal;
+                    }
+                    const float diffuse = max(dot(normal, towardCamera), 0.0f);
+                    const float specular = pow(diffuse, 24.0f);
+                    classified.xyz = clamp(
+                        classified.xyz * (0.22f + 0.72f * diffuse)
+                            + float3(0.14f * specular),
+                        float3(0.0f),
+                        float3(1.0f)
+                    );
+                }
+            }
             const float correctedOpacity = classified.w >= 1.0f
                 ? 1.0f
                 : 1.0f - pow(1.0f - classified.w, sampleLength / referenceLength);

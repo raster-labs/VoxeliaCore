@@ -821,7 +821,7 @@ public actor MetalVolumeExecutor {
       SIMD4(
         Float(request.quality.sampleStepLength),
         Float(request.quality.referenceSampleLength),
-        0,
+        Float(request.scene.lighting.rawValue),
         0
       ),
     ]
@@ -879,7 +879,7 @@ public actor MetalVolumeExecutor {
       SIMD4(
         Float(request.quality.sampleStepLength),
         Float(request.quality.referenceSampleLength),
-        0,
+        Float(request.scene.lighting.rawValue),
         0
       ),
     ]

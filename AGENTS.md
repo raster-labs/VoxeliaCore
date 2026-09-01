@@ -286,3 +286,25 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   platforms, nonresident behavior and domain boundaries. No tag, release,
   distribution, clinical, patient-use, throughput, latency or memory-capacity
   claim follows from this correctness successor.
+
+## D92 explicit physical-gradient lighting successor
+
+- The product owner's 2026-09-01 instruction to correct visibly flat Voxelia
+  presentation authorizes branch `codex/d92-gradient-headlight` from exact
+  promoted Core baseline `7927fc3e594046b3db78631fa8f4b1952c799985`.
+- D92 is limited to an additive renderer-neutral scene-lighting contract with
+  an explicit unlit state and one physically spaced, camera-aligned gradient
+  headlight; the existing scene initializer remains identity-compatible and
+  unlit.
+- Preserve the D87 resident four-buffer topology and all logical Metal buffer
+  bindings. Encode the lighting selector in the previously reserved component
+  of the existing ninth vector row; add no allocation, refusal, dependency,
+  product, medical meaning, UI, renderer-selection or fallback behavior.
+- Lighting evaluates bounded central differences only for contributing
+  samples, accounts for anisotropic voxel spacing and orientation, orients the
+  normal toward the camera, and clamps the resulting linear color. Existing
+  unlit CPU/Metal parity witnesses remain unchanged.
+- Rebuild and source-digest pin all four destination metallibs from the governed
+  shader with Xcode 26.2. This increment is a rendering-quality correction, not
+  a performance, diagnostic, clinical, patient-use, release or distribution
+  claim.
