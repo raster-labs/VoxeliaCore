@@ -4,6 +4,9 @@ import CoreGraphics
 @unsafe @preconcurrency import Metal
 @unsafe @preconcurrency import QuartzCore
 import VoxeliaRendering
+#if os(macOS)
+  @unsafe @preconcurrency import AppKit
+#endif
 
 #if !(os(macOS) || os(iOS) || os(tvOS) || os(visionOS))
   #error("VoxeliaMetal supports Apple operating systems only.")
@@ -17,15 +20,18 @@ final class MetalPresentationDrawableLease: @unchecked Sendable {
   let semantic: RenderPresentationTargetLeaseDescriptor
   let drawable: any CAMetalDrawable
   let drawableID: UInt64
+  let permitsScheduledFallback: Bool
 
   init(
     semantic: RenderPresentationTargetLeaseDescriptor,
     drawable: any CAMetalDrawable,
-    drawableID: UInt64
+    drawableID: UInt64,
+    permitsScheduledFallback: Bool
   ) {
     self.semantic = semantic
     self.drawable = drawable
     self.drawableID = drawableID
+    self.permitsScheduledFallback = permitsScheduledFallback
   }
 }
 
@@ -140,8 +146,28 @@ public final class MetalLayerPresentationTarget {
     return MetalPresentationDrawableLease(
       semantic: semantic,
       drawable: drawable,
-      drawableID: drawableID
+      drawableID: drawableID,
+      permitsScheduledFallback: isVisiblyHosted
     )
+  }
+
+  private var isVisiblyHosted: Bool {
+    #if os(macOS)
+      var candidate: CALayer? = layer
+      while let current = candidate {
+        if let view = current.delegate as? NSView,
+          !view.isHidden,
+          let window = unsafe view.window,
+          window.occlusionState.contains(.visible)
+        {
+          return true
+        }
+        candidate = current.superlayer
+      }
+      return false
+    #else
+      return true
+    #endif
   }
 
   func finish(drawableID: UInt64) throws {

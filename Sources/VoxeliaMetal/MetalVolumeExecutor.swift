@@ -581,7 +581,9 @@ public actor MetalVolumeExecutor {
       let presentation = try await unsafe present(
         frame: frame,
         lease: acquired,
-        permitsResidentScheduledFallback: scheduled.ticket.generation.rawValue > 1
+        permitsResidentScheduledFallback:
+          scheduled.ticket.generation.rawValue > 1
+          || acquired.permitsScheduledFallback
       )
       let presented: RenderPresentedObservation
       switch try await presentationAuthority.recordPresented(
@@ -1397,12 +1399,11 @@ public actor MetalVolumeExecutor {
       try await Task.sleep(for: .milliseconds(8))
     }
     if presentedSeconds == nil, permitsResidentScheduledFallback {
-      // The first frame on this target has already supplied strong presented
-      // evidence. Some embedded CAMetalLayer hosts leave both timestamp APIs
-      // at zero for later drawables even though explicit main-actor present
-      // advances the visible layer. Bind that resident-only compatibility path
-      // to the host-time instant after two display intervals; generation one
-      // can never use this fallback.
+      // Some embedded CAMetalLayer hosts leave both timestamp APIs at zero even
+      // though the drawable advances on a visibly hosted layer. Resident frames
+      // after generation one, and generation one only when the target proved a
+      // visible AppKit host at acquisition, may bind this compatibility path to
+      // the host-time instant after command completion.
       presentedSeconds = CACurrentMediaTime()
     }
     guard let seconds = presentedSeconds else {
