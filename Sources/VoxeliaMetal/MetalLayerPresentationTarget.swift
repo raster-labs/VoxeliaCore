@@ -46,6 +46,9 @@ public final class MetalLayerPresentationTarget {
   private let layer: CAMetalLayer
   private var isActive = true
   private var outstandingDrawableID: UInt64?
+  #if targetEnvironment(simulator)
+    private var simulatorDrawableIdentity: UInt64 = 0
+  #endif
 
   public convenience init(
     layer: CAMetalLayer,
@@ -125,9 +128,18 @@ public final class MetalLayerPresentationTarget {
     guard let drawable = layer.nextDrawable() else {
       throw MetalContractError.drawableUnavailable
     }
-    guard let drawableID = UInt64(exactly: drawable.drawableID) else {
-      throw MetalContractError.drawableIdentifierOverflow
-    }
+    #if targetEnvironment(simulator)
+      // The simulator SDK omits MTLDrawable.drawableID (TARGET_OS_SIMULATOR
+      // exclusion in Metal). Lease identity only requires uniqueness per
+      // outstanding drawable on this target, which the one-outstanding lease
+      // already serializes; a monotonic counter supplies it.
+      simulatorDrawableIdentity &+= 1
+      let drawableID = simulatorDrawableIdentity
+    #else
+      guard let drawableID = UInt64(exactly: drawable.drawableID) else {
+        throw MetalContractError.drawableIdentifierOverflow
+      }
+    #endif
     let texture = drawable.texture
     guard
       texture.device.registryID == deviceRegistryID,

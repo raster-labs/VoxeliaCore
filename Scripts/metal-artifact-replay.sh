@@ -45,6 +45,7 @@ compile_and_compare() {
 
 compile_and_compare macos macosx air64-apple-macos15.0
 compile_and_compare ios iphoneos air64-apple-ios18.0
+compile_and_compare ios-simulator iphonesimulator air64-apple-ios18.0-simulator
 compile_and_compare tvos appletvos air64-apple-tvos18.0
 compile_and_compare visionos xros air64-apple-xros2.0
 

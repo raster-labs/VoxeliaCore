@@ -27,6 +27,7 @@ run_probe() {
 
 run_probe macos macosx arm64-apple-macosx15.0
 run_probe ios iphoneos arm64-apple-ios18.0
+run_probe ios-simulator iphonesimulator arm64-apple-ios18.0-simulator
 run_probe tvos appletvos arm64-apple-tvos18.0
 run_probe visionos xros arm64-apple-xros2.0
 

@@ -108,6 +108,10 @@ public enum MetalShaderAuthority {
   private static var artifactPlatformName: String {
     #if os(macOS)
       "macos"
+    #elseif os(iOS) && targetEnvironment(simulator)
+      // The iOS Simulator executes device-independent AIR compiled for the
+      // iphonesimulator SDK; the device slice is not loadable there.
+      "ios-simulator"
     #elseif os(iOS)
       "ios"
     #elseif os(tvOS)

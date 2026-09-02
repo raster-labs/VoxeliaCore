@@ -1366,9 +1366,16 @@ public actor MetalVolumeExecutor {
     commandBuffer.addCompletedHandler { completed in
       commandCallback.record(completed.status == .completed)
     }
-    lease.drawable.addPresentedHandler { drawable in
-      presentedCallback.record(drawable.presentedTime)
-    }
+    #if !targetEnvironment(simulator)
+      // The simulator SDK omits addPresentedHandler/presentedTime entirely
+      // (TARGET_OS_SIMULATOR exclusion): simulator frames can never carry
+      // on-glass evidence and always bind the scheduled compatibility path
+      // below. The simulator is a development surface, never an evidence or
+      // qualification source.
+      lease.drawable.addPresentedHandler { drawable in
+        presentedCallback.record(drawable.presentedTime)
+      }
+    #endif
     // Schedule the drawable on the same command buffer that writes it.  A
     // CAMetalDrawable presented only after that command buffer has completed
     // can remain visibly latched by an embedded CAMetalLayer while never
@@ -1393,13 +1400,15 @@ public actor MetalVolumeExecutor {
         presentedSeconds = callbackSeconds
         break
       }
-      let propertySeconds = await MainActor.run {
-        lease.drawable.presentedTime
-      }
-      if propertySeconds.isFinite, propertySeconds > 0 {
-        presentedSeconds = propertySeconds
-        break
-      }
+      #if !targetEnvironment(simulator)
+        let propertySeconds = await MainActor.run {
+          lease.drawable.presentedTime
+        }
+        if propertySeconds.isFinite, propertySeconds > 0 {
+          presentedSeconds = propertySeconds
+          break
+        }
+      #endif
       try await Task.sleep(for: .milliseconds(8))
     }
     if presentedSeconds == nil, permitsResidentScheduledFallback {

@@ -373,3 +373,25 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
 - Keep the implementation generic and synthetic-only. Do not add DICOM,
   Medical, anatomy, UI, product, workflow, release, clinical or patient-use
   meaning. Replay the predecessor WLVOI checker only at its exact candidate.
+
+## iOS Simulator development-surface successor
+
+- Owner-directed successor (OneImage-on-iOS plan, 2026-09-02): the smallest
+  additive change enabling VoxeliaCore to compile and load on the iOS
+  Simulator from exact predecessor `20cb272ac9262976d05a5b9f23f47385435ae63d`.
+- The simulator SDK omits `MTLDrawable.drawableID`, `presentedTime` and
+  `addPresentedHandler` (TARGET_OS_SIMULATOR exclusions). Guard exactly those
+  three touch points with `targetEnvironment(simulator)`: lease identity comes
+  from a target-local monotonic counter, and presentation evidence always
+  binds the existing scheduled compatibility path. Device-platform bytes and
+  behavior are unchanged.
+- Add one governed destination artifact pair
+  (`VoxeliaVolume-ios-simulator.metallib` + manifest, target
+  `air64-apple-ios18.0-simulator`, same shader source digest) selected by an
+  explicit `os(iOS) && targetEnvironment(simulator)` branch in
+  `MetalShaderAuthority`; extend the artifact replay and platform probes with
+  the matching iphonesimulator legs.
+- The simulator is a development and product-integration surface only. It is
+  never a rendering-evidence, cadence, qualification or acceptance source; no
+  claim of any kind attaches to simulator execution. The four ARM64 device
+  platforms and their governed artifacts remain the qualification surface.

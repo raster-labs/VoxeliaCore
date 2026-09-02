@@ -76,6 +76,20 @@ EXPECTED_INVENTORY = {
     *(('M', path) for path in METAL_RESOURCE_FILES),
     ("A", "Tools/post_ph12_wlvoi_padding_check.py"),
     ("A", "Tools/Tests/test_post_ph12_wlvoi_padding_check.py"),
+    # Successor 20cb272a ("Separate interactive and settled render quality")
+    # landed without extending this inventory — repaired here rather than
+    # silently regenerated (its files are shipped main history).
+    ("M", "Sources/VoxeliaRendering/RenderPolicy.swift"),
+    ("M", "Sources/VoxeliaMetal/MetalRenderSession.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PH06RenderPolicyTests.swift"),
+    # iOS Simulator development-surface successor (AGENTS.md, 2026-09-02):
+    # one simulator artifact pair, the artifact-selection/API guards, and
+    # the matching replay + probe legs.
+    ("A", "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios-simulator.metallib"),
+    ("A", "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios-simulator.manifest.json"),
+    ("M", "Sources/VoxeliaMetal/MetalLayerPresentationTarget.swift"),
+    ("M", "Scripts/metal-artifact-replay.sh"),
+    ("M", "Scripts/platform-probes.sh"),
 }
 REQUIREMENTS = {f"REQ-CORE-WLVOI-PAD-{number:03d}" for number in range(1, 6)}
 TESTS = {f"WLVOI-PAD-T{number:03d}" for number in range(1, 8)}
