@@ -403,7 +403,8 @@ public final class MetalRenderSession {
         throw RenderingContractError.settledObservationDuringInteraction
       }
       commitment = nil
-      quality = policy.configuration.qualityRungs[policySnapshot.nextRungIndex]
+      quality = policy.configuration.settledQuality
+        ?? policy.configuration.qualityRungs[policySnapshot.nextRungIndex]
     }
     let descriptor = target.descriptor
     return (

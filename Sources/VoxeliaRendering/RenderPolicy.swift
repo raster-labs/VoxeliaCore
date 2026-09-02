@@ -87,6 +87,9 @@ public struct RenderPolicyInteractionIdentity: Hashable, Sendable, CustomStringC
 /// Ordered quality offers and the evidence required to move between them.
 public struct RenderPolicyConfiguration: Hashable, Sendable {
     public let qualityRungs: [RenderQualityCommitment]
+    /// Optional quality reserved for non-interactive presentations. When it is
+    /// absent, settled frames retain the original adaptive-rung behavior.
+    public let settledQuality: RenderQualityCommitment?
     public let interactiveBudget: RenderPolicyDuration
     public let settledBudget: RenderPolicyDuration
     public let promotionEvidenceCount: UInt64
@@ -95,6 +98,7 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
 
     public init(
         qualityRungs: [RenderQualityCommitment],
+        settledQuality: RenderQualityCommitment? = nil,
         interactiveBudget: RenderPolicyDuration,
         settledBudget: RenderPolicyDuration,
         promotionEvidenceCount: UInt64,
@@ -117,6 +121,7 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
             }
         }
         self.qualityRungs = qualityRungs
+        self.settledQuality = settledQuality
         self.interactiveBudget = interactiveBudget
         self.settledBudget = settledBudget
         self.promotionEvidenceCount = promotionEvidenceCount
@@ -130,6 +135,10 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
         encoder.append(settledBudget.nanoseconds)
         encoder.append(promotionEvidenceCount)
         encoder.append(UInt64(initialRungIndex))
+        if let settledQuality {
+            encoder.append("settled-quality")
+            encoder.append(settledQuality.contentIdentity)
+        }
         contentIdentity = encoder.finalize()
     }
 }

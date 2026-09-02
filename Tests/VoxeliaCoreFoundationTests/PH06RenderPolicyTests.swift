@@ -273,6 +273,25 @@ struct PH06RenderPolicyTests {
         #expect(policy.estimator.interactive == nil)
     }
 
+    @Test("settled quality is explicit and does not alter interactive authority")
+    func explicitSettledQuality() throws {
+        let settled = try quality(step: 0.25, pixels: 16, samples: 5)
+        let configured = try RenderPolicyConfiguration(
+            qualityRungs: [
+                quality(step: 2, pixels: 2, samples: 5),
+                quality(step: 1, pixels: 4, samples: 5),
+            ],
+            settledQuality: settled,
+            interactiveBudget: duration(100),
+            settledBudget: duration(1_000),
+            promotionEvidenceCount: 2,
+            initialRungIndex: 0
+        )
+        var policy = RenderPolicy(configuration: configured)
+        #expect(configured.settledQuality == settled)
+        #expect(try policy.beginInteraction(identity(9)).quality == configured.qualityRungs[0])
+    }
+
     @Test("policy refusal identities append without renumbering")
     func refusalRegistry() {
         let acceptedPH06Prefix = Array(RenderingRefusalRegistry.all.prefix(31))
