@@ -17,6 +17,34 @@ struct ImmutableByteStorageTests {
         #expect(first.contentDigest == second.contentDigest)
     }
 
+    @Test("owned byte buffers can be adopted without an eager copy")
+    func ownedBufferAdoption() throws {
+        var source: [UInt8] = [10, 20, 30, 40]
+        let sourceAddress = unsafe source.withUnsafeBufferPointer {
+            Int(bitPattern: $0.baseAddress)
+        }
+        let adopted = try ImmutableByteStorage(
+            adopting: source,
+            budget: ByteStorageBudget(maximumBytes: source.count)
+        )
+        let adoptedAddress = unsafe adopted.withUnsafeBytes {
+            Int(bitPattern: $0.baseAddress)
+        }
+
+        #expect(adoptedAddress == sourceAddress)
+        source[0] = 99
+        #expect(try adopted.byte(at: 0) == 10)
+        #expect(throws: StorageContractError.budgetExceeded(
+            requested: 4,
+            maximum: 3
+        )) {
+            try ImmutableByteStorage(
+                adopting: [10, 20, 30, 40],
+                budget: ByteStorageBudget(maximumBytes: 3)
+            )
+        }
+    }
+
     @Test("scoped byte access observes owned storage without a copy and budgets refuse")
     func scopedNoCopyAccessAndBudget() throws {
         let storage = try ImmutableByteStorage(

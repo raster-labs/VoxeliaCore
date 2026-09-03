@@ -90,6 +90,10 @@ EXPECTED_INVENTORY = {
     ("M", "Sources/VoxeliaMetal/MetalLayerPresentationTarget.swift"),
     ("M", "Scripts/metal-artifact-replay.sh"),
     ("M", "Scripts/platform-probes.sh"),
+    # RasterOneImage high-volume successor: an owned-buffer adoption API keeps
+    # immutable Array CoW semantics while avoiding a second full-volume copy.
+    ("M", "Sources/VoxeliaStorage/ImmutableByteStorage.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PH02StorageAndLayoutTests.swift"),
 }
 REQUIREMENTS = {f"REQ-CORE-WLVOI-PAD-{number:03d}" for number in range(1, 6)}
 TESTS = {f"WLVOI-PAD-T{number:03d}" for number in range(1, 8)}

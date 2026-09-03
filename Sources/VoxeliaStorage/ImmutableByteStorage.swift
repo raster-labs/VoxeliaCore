@@ -41,6 +41,28 @@ public struct ImmutableByteStorage: Hashable, Sendable {
         contentDigest = encoder.finalize()
     }
 
+    /// Adopts an already-owned Swift byte buffer without an eager second
+    /// allocation. Array copy-on-write preserves this value's immutability if
+    /// the caller still holds and later mutates an alias.
+    ///
+    /// Use this initializer only when the caller created the buffer solely for
+    /// immutable storage. `copying:` remains the explicit defensive-copy API
+    /// for buffers whose allocation provenance is not owned by the caller.
+    public init(adopting bytes: [UInt8], budget: ByteStorageBudget) throws {
+        guard bytes.count <= budget.maximumBytes else {
+            throw StorageContractError.budgetExceeded(
+                requested: bytes.count,
+                maximum: budget.maximumBytes
+            )
+        }
+        ownedBytes = bytes
+        var encoder = CanonicalDigestEncoder(
+            domain: try VoxeliaDigestDomain("voxelia.storage.immutable-bytes.v1")
+        )
+        encoder.append(bytes: bytes)
+        contentDigest = encoder.finalize()
+    }
+
     public var count: Int { ownedBytes.count }
 
     public func byte(at index: Int) throws -> UInt8 {
