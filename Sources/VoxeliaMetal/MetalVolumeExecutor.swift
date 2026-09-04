@@ -722,6 +722,24 @@ public actor MetalVolumeExecutor {
     let allocationShape: ResidentPresentationAllocationShape
   }
 
+  /// Nine geometry/camera/quality rows plus the tenth headlight-policy row.
+  static let vectorRowCount = 10
+
+  /// Tenth vector row: consumer-supplied headlight policy. An absent policy
+  /// encodes as (0, 1, 0, 0), which the shader treats as the historical hard
+  /// shading over a one-voxel stencil.
+  nonisolated private static func headlightPolicyRow(
+    _ policy: RenderHeadlightPolicy?
+  ) -> SIMD4<Float> {
+    guard let policy else { return SIMD4(0, 1, 0, 0) }
+    return SIMD4(
+      Float(policy.gradientConfidenceRamp),
+      Float(policy.gradientStencilRadius),
+      0,
+      0
+    )
+  }
+
   private struct ResidentPresentationAllocationShape {
     let volumeX: UInt32
     let volumeY: UInt32
@@ -830,6 +848,7 @@ public actor MetalVolumeExecutor {
         Float(request.scene.lighting.rawValue),
         volume.storedValueExclusion.lowerBound == nil ? 0 : 1
       ),
+      Self.headlightPolicyRow(request.scene.headlightPolicy),
     ]
     guard
       let x = UInt32(exactly: dimensions.x),
@@ -888,6 +907,7 @@ public actor MetalVolumeExecutor {
         Float(request.scene.lighting.rawValue),
         volume.storedValueExclusion.lowerBound == nil ? 0 : 1
       ),
+      Self.headlightPolicyRow(request.scene.headlightPolicy),
     ]
     return PreparedResidentExecution(
       controlRows: controlRows,
@@ -939,7 +959,7 @@ public actor MetalVolumeExecutor {
       viewportRows: rows,
       samplesPerRay: sampleCount,
       controlRowCount: controlRowCount,
-      vectorRowCount: 9,
+      vectorRowCount: Self.vectorRowCount,
       countRowCount: 2,
       outputByteCount: try checkedByteCount(
         count: request.viewport.pixelCount,

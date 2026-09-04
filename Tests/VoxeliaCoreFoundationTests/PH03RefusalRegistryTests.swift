@@ -38,6 +38,7 @@ struct PH03RefusalRegistryTests {
             .invalidImageDimensions(columns: 0, rows: 1),
             .rayCountMismatch(expected: 1, actual: 0),
             .pixelCountMismatch(expected: 1, actual: 0),
+            .invalidHeadlightPlan,
         ]
         let identities = errors.map(CPURefusalRegistry.identity)
         #expect(identities == CPURefusalRegistry.all)

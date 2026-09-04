@@ -99,26 +99,30 @@ static float3 physicalGradient(
     float3 xAxis,
     float3 yAxis,
     float3 zAxis,
+    float stencilRadius,
     bool hasStoredValueExclusion,
     thread bool &available
 ) {
+    // Central differences over `stencilRadius` voxels per side. Radius one is
+    // the historical stencil; a wider radius averages acquisition noise out of
+    // the surface normal at the cost of sub-stencil shading detail.
     const VoxeliaTrilinearSample xLow = trilinear(
-        samples, dimensions, index - float3(1, 0, 0)
+        samples, dimensions, index - float3(stencilRadius, 0, 0)
     );
     const VoxeliaTrilinearSample xHigh = trilinear(
-        samples, dimensions, index + float3(1, 0, 0)
+        samples, dimensions, index + float3(stencilRadius, 0, 0)
     );
     const VoxeliaTrilinearSample yLow = trilinear(
-        samples, dimensions, index - float3(0, 1, 0)
+        samples, dimensions, index - float3(0, stencilRadius, 0)
     );
     const VoxeliaTrilinearSample yHigh = trilinear(
-        samples, dimensions, index + float3(0, 1, 0)
+        samples, dimensions, index + float3(0, stencilRadius, 0)
     );
     const VoxeliaTrilinearSample zLow = trilinear(
-        samples, dimensions, index - float3(0, 0, 1)
+        samples, dimensions, index - float3(0, 0, stencilRadius)
     );
     const VoxeliaTrilinearSample zHigh = trilinear(
-        samples, dimensions, index + float3(0, 0, 1)
+        samples, dimensions, index + float3(0, 0, stencilRadius)
     );
     available = !hasStoredValueExclusion
         || (xLow.inside && xHigh.inside
@@ -130,9 +134,10 @@ static float3 physicalGradient(
     if (!available) {
         return float3(0.0f);
     }
-    return xAxis * ((xHigh.value - xLow.value) / (2.0f * spacing.x))
-        + yAxis * ((yHigh.value - yLow.value) / (2.0f * spacing.y))
-        + zAxis * ((zHigh.value - zLow.value) / (2.0f * spacing.z));
+    const float baseline = 2.0f * stencilRadius;
+    return xAxis * ((xHigh.value - xLow.value) / (baseline * spacing.x))
+        + yAxis * ((yHigh.value - yLow.value) / (baseline * spacing.y))
+        + zAxis * ((zHigh.value - zLow.value) / (baseline * spacing.z));
 }
 
 kernel void voxeliaVolumeRaycast(
@@ -168,6 +173,10 @@ kernel void voxeliaVolumeRaycast(
     const float referenceLength = vectors[8].y;
     const bool physicalGradientHeadlight = vectors[8].z >= 0.5f;
     const bool hasStoredValueExclusion = vectors[8].w >= 0.5f;
+    // Tenth row: consumer-supplied headlight policy. A non-positive ramp keeps
+    // the historical hard shading; the stencil radius is never below one.
+    const float gradientConfidenceRamp = vectors[9].x;
+    const float gradientStencilRadius = max(vectors[9].y, 1.0f);
 
     const float3 rayStart = cameraOrigin
         + cameraColumn * (float(position.x) * columnSpacing)
@@ -200,6 +209,7 @@ kernel void voxeliaVolumeRaycast(
                     volumeXAxis,
                     volumeYAxis,
                     volumeZAxis,
+                    gradientStencilRadius,
                     hasStoredValueExclusion,
                     gradientAvailable
                 );
@@ -212,12 +222,26 @@ kernel void voxeliaVolumeRaycast(
                     }
                     const float diffuse = max(dot(normal, towardCamera), 0.0f);
                     const float specular = pow(diffuse, 24.0f);
-                    classified.xyz = clamp(
+                    const float3 shaded = clamp(
                         classified.xyz * (0.22f + 0.72f * diffuse)
                             + float3(0.14f * specular),
                         float3(0.0f),
                         float3(1.0f)
                     );
+                    if (gradientConfidenceRamp > 0.0f) {
+                        // Gradient confidence: a gradient whose magnitude, in
+                        // calibrated units per millimetre, lies below the ramp
+                        // is dominated by acquisition noise and carries no
+                        // surface direction. Such samples keep their unshaded
+                        // material colour instead of a random shade, which
+                        // otherwise composites into visible grain and flicker.
+                        const float confidence = smoothstep(
+                            0.0f, gradientConfidenceRamp, gradientMagnitude
+                        );
+                        classified.xyz = mix(classified.xyz, shaded, confidence);
+                    } else {
+                        classified.xyz = shaded;
+                    }
                 }
             }
             classified.w *= scalar.coverage;

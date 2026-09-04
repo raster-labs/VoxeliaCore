@@ -395,3 +395,34 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   never a rendering-evidence, cadence, qualification or acceptance source; no
   claim of any kind attaches to simulator execution. The four ARM64 device
   platforms and their governed artifacts remain the qualification surface.
+
+## Gradient-confidence headlight successor
+
+- The product owner's 2026-09-04 instruction to correct visible grain in the
+  integrated Voxelia 3D presentation, with the correction placed in the
+  Voxelia stack rather than the product, authorizes branch
+  `claude/gradient-confidence-headlight` from exact Core baseline
+  `32100515e01972f7b4707dce36c13b1373ae1ca0`.
+- Diagnosis: the D92 headlight shades every contributing sample from an
+  unbounded central-difference gradient, so acquisition noise in homogeneous
+  regions produces random normals and random darkening that composite into
+  grain at rest and flicker in motion. Sparse interactive sampling multiplies
+  the effect but remains a consumer-owned policy outside this increment.
+- This increment is limited to a consumer-supplied `RenderHeadlightPolicy`
+  (finite non-negative confidence ramp in calibrated units per millimetre;
+  stencil radius one through four voxels) carried by a policy-bearing
+  `RenderScene` initializer and an optional `RenderMaterialMapping` field,
+  encoded in one additional tenth vector row, a `smoothstep` blend between the
+  unshaded and shaded colour in the governed shader, an independent CPU
+  headlight oracle, and a deterministic synthetic grain witness.
+- Core defines no scalar-domain ramp value; the consumer that understands the
+  scalar domain supplies it. An absent policy encodes as (0, 1, 0, 0) and
+  executes the previous arithmetic, so previous lit output, scene and
+  material identities are preserved. Two typed refusals are added
+  (`VOX-REN-051`, `VOX-CPU-016`).
+- Preserve the D87 four-buffer topology and all logical Metal buffer bindings;
+  rebuild and source-digest pin all five destination metallibs with Xcode
+  26.2. Extend the live WLVOI-03 checker inventory rather than rewriting the
+  predecessor checker. Committed tests use independently generated values.
+- This is a rendering-quality correction, not a performance, diagnostic,
+  clinical, patient-use, release or distribution claim.

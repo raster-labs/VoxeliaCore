@@ -59,4 +59,5 @@ public enum RenderingContractError: Error, Equatable, Sendable {
     case presentationTargetRequiresPresentationOnly
     case presentationAlreadyCommitted
     case presentationCommitMismatch
+    case invalidHeadlightPolicy
 }

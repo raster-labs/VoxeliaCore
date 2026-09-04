@@ -1,0 +1,65 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_gradient_confidence_headlight_governance",
+ "repository": "Raster-Lab/VoxeliaCore",
+ "recordId": "POST-PH12-GRADIENT-CONFIDENCE-HEADLIGHT-001",
+ "authority": {
+  "kind": "product_owner_instruction",
+  "date": "2026-09-04",
+  "statement": "Visible grain in the integrated RasterOneImage Voxelia 3D presentation; the correction belongs in the Voxelia stack, not in the product.",
+  "diagnosis": "The physical-gradient headlight shades every contributing sample from a central-difference gradient with no confidence bound, so acquisition noise in homogeneous regions yields random normals and random darkening that composite into grain at rest and flicker in motion. Sparse interactive sampling multiplies the effect but is a separate, consumer-owned policy."
+ },
+ "entryBase": {
+  "commit": "32100515e01972f7b4707dce36c13b1373ae1ca0",
+  "tree": "beb32319060a4fbb78c8fe9e879ebfca8bfc16cb"
+ },
+ "implementation": {
+  "branch": "claude/gradient-confidence-headlight",
+  "phase": "POST-PH12-GRADIENT-CONFIDENCE-HEADLIGHT",
+  "candidateCommitRecordedExternallyAfterQualification": true
+ },
+ "scope": {
+  "consumerSuppliedHeadlightPolicy": true,
+  "policyFields": [
+   "gradientConfidenceRamp (calibrated units per millimetre, finite, >= 0)",
+   "gradientStencilRadius (voxels, 1...4)"
+  ],
+  "policyCarriedBy": [
+   "RenderScene (policy-bearing initializer, scene identity v3)",
+   "RenderMaterialMapping (optional, identity v2 only when present)"
+  ],
+  "shaderEncoding": "tenth vector row (ramp, radius, 0, 0); absent policy encodes (0, 1, 0, 0)",
+  "historicalOutputPreserved": "zero ramp with radius one executes the previous arithmetic and reproduces the previous output byte-for-byte",
+  "cpuOracleForLitOutput": true,
+  "deterministicSyntheticGrainWitness": true,
+  "fiveDestinationMetallibsRebuilt": true,
+  "newRefusals": [
+   "VOX-REN-051 invalidHeadlightPolicy",
+   "VOX-CPU-016 invalidHeadlightPlan"
+  ],
+  "domainValuesDefinedInCore": false
+ },
+ "preserved": {
+  "packageProductAndDependencyGraph": true,
+  "residentFourBufferTopology": true,
+  "logicalMetalBufferBindings": true,
+  "unlitCPUAndMetalParityWitnesses": true,
+  "dicomMedicalAndApplicationNeutralProductionSources": true,
+  "syntheticOnlyCommittedTests": true,
+  "predecessorCheckerRewritten": false
+ },
+ "notDecided": [
+  "which ramp or radius any scalar domain should use (consumer/Medical-owned)",
+  "interactive sampling density (consumer-owned)",
+  "renderer default, cadence, clinical, patient-use, release or distribution"
+ ],
+ "patientDerivedMaterialUsed": false,
+ "protectedRealImageMaterialUsed": false,
+ "acceptanceClaim": false,
+ "mainMergeClaim": false,
+ "tagClaim": false,
+ "releaseClaim": false,
+ "clinicalClaim": false,
+ "patientUseClaim": false,
+ "performanceClaim": false
+}

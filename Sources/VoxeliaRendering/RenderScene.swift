@@ -18,12 +18,54 @@ public enum RenderVolumeLighting: UInt8, Hashable, Sendable {
     case physicalGradientHeadlight = 1
 }
 
+/// Consumer-supplied confidence policy for the physical-gradient headlight.
+///
+/// Core measures gradients in calibrated scalar units per millimetre but has
+/// no opinion about which magnitudes are meaningful for a given source; the
+/// consumer that understands the scalar domain supplies the ramp. Below the
+/// ramp a sample's gradient is treated as acquisition noise with no surface
+/// direction and keeps its unshaded material colour; at and above it the
+/// full headlight applies. Zero preserves the historical hard shading
+/// byte-for-byte. The stencil radius widens the central-difference baseline
+/// used for the normal; one is the historical stencil.
+public struct RenderHeadlightPolicy: Hashable, Sendable {
+    public static let minimumGradientStencilRadius = 1
+    public static let maximumGradientStencilRadius = 4
+
+    /// Gradient magnitude, in calibrated scalar units per millimetre, at
+    /// which shading reaches full strength. Zero disables the ramp.
+    public let gradientConfidenceRamp: Double
+    /// Central-difference half-width in voxels along each axis.
+    public let gradientStencilRadius: Int
+    public let contentIdentity: VoxeliaDigest
+
+    public init(gradientConfidenceRamp: Double, gradientStencilRadius: Int) throws {
+        guard gradientConfidenceRamp.isFinite, gradientConfidenceRamp >= 0,
+              gradientStencilRadius >= Self.minimumGradientStencilRadius,
+              gradientStencilRadius <= Self.maximumGradientStencilRadius else {
+            throw RenderingContractError.invalidHeadlightPolicy
+        }
+        self.gradientConfidenceRamp = gradientConfidenceRamp == 0 ? 0 : gradientConfidenceRamp
+        self.gradientStencilRadius = gradientStencilRadius
+        var encoder = CanonicalDigestEncoder(
+            domain: try VoxeliaDigestDomain("voxelia.rendering.headlight-policy.v1")
+        )
+        try encoder.append(self.gradientConfidenceRamp)
+        encoder.append(UInt64(gradientStencilRadius))
+        contentIdentity = encoder.finalize()
+    }
+}
+
 public struct RenderScene: Hashable, Sendable {
     public let volume: NativeScalarVolume
     public let camera: ParallelRenderCamera
     public let transferFunction: RenderTransferFunction
     public let background: RenderLinearRGBA
     public let lighting: RenderVolumeLighting
+    /// Present only when the consumer supplied a headlight policy through the
+    /// policy-bearing initializer. Absent means the historical hard shading
+    /// over a one-voxel stencil.
+    public let headlightPolicy: RenderHeadlightPolicy?
     public let contentIdentity: VoxeliaDigest
 
     public init(
@@ -37,6 +79,7 @@ public struct RenderScene: Hashable, Sendable {
         self.transferFunction = transferFunction
         self.background = background
         lighting = .none
+        headlightPolicy = nil
         var encoder = CanonicalDigestEncoder(
             domain: try VoxeliaDigestDomain("voxelia.rendering.scene.v1")
         )
@@ -62,6 +105,7 @@ public struct RenderScene: Hashable, Sendable {
         self.transferFunction = transferFunction
         self.background = background
         self.lighting = lighting
+        headlightPolicy = nil
         var encoder = CanonicalDigestEncoder(
             domain: try VoxeliaDigestDomain("voxelia.rendering.scene.v2")
         )
@@ -73,6 +117,40 @@ public struct RenderScene: Hashable, Sendable {
         try encoder.append(background.blue)
         try encoder.append(background.opacity)
         encoder.append(lighting.rawValue)
+        contentIdentity = encoder.finalize()
+    }
+
+    /// Policy-bearing initializer. The policy is meaningful only for the
+    /// physical-gradient headlight; supplying it for an unlit scene refuses.
+    public init(
+        volume: NativeScalarVolume,
+        camera: ParallelRenderCamera,
+        transferFunction: RenderTransferFunction,
+        background: RenderLinearRGBA,
+        lighting: RenderVolumeLighting,
+        headlightPolicy: RenderHeadlightPolicy
+    ) throws {
+        guard lighting == .physicalGradientHeadlight else {
+            throw RenderingContractError.invalidHeadlightPolicy
+        }
+        self.volume = volume
+        self.camera = camera
+        self.transferFunction = transferFunction
+        self.background = background
+        self.lighting = lighting
+        self.headlightPolicy = headlightPolicy
+        var encoder = CanonicalDigestEncoder(
+            domain: try VoxeliaDigestDomain("voxelia.rendering.scene.v3")
+        )
+        encoder.append(volume.contentIdentity)
+        encoder.append(camera.contentIdentity)
+        encoder.append(transferFunction.contentIdentity)
+        try encoder.append(background.red)
+        try encoder.append(background.green)
+        try encoder.append(background.blue)
+        try encoder.append(background.opacity)
+        encoder.append(lighting.rawValue)
+        encoder.append(headlightPolicy.contentIdentity)
         contentIdentity = encoder.finalize()
     }
 }

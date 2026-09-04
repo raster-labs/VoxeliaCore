@@ -196,10 +196,10 @@ struct PH08ResourcePerformanceTests {
     #expect(StorageRefusalRegistry.all.count == 12)
     #expect(StorageRefusalRegistry.all[2].code == "VOX-STO-003")
     #expect(StorageRefusalRegistry.all.last?.code == "VOX-STO-012")
-    #expect(RenderingRefusalRegistry.all.count == 50)
+    #expect(RenderingRefusalRegistry.all.count == 51)
     #expect(RenderingRefusalRegistry.all[40].code == "VOX-REN-041")
     #expect(RenderingRefusalRegistry.all[44].code == "VOX-REN-045")
-    #expect(RenderingRefusalRegistry.all.last?.code == "VOX-REN-050")
+    #expect(RenderingRefusalRegistry.all.last?.code == "VOX-REN-051")
   }
 
   private func samples(count: Int) throws -> [RenderPerformanceSample] {

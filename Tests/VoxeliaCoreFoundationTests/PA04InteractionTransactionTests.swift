@@ -403,7 +403,7 @@ struct PA04InteractionTransactionTests {
             InteractionRefusalRegistry.all,
             MetalRefusalRegistry.all,
         ].flatMap { $0 }
-        #expect(allRows.count == 167)
+        #expect(allRows.count == 169)
         #expect(Set(allRows.map(\.code)).count == allRows.count)
     }
 }

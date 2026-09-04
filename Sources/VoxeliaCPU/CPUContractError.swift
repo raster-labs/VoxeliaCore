@@ -24,4 +24,5 @@ public enum CPUContractError: Error, Equatable, Sendable {
     case invalidImageDimensions(columns: Int, rows: Int)
     case rayCountMismatch(expected: Int, actual: Int)
     case pixelCountMismatch(expected: Int, actual: Int)
+    case invalidHeadlightPlan
 }

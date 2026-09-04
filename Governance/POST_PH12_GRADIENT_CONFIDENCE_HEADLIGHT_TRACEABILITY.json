@@ -1,0 +1,53 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_gradient_confidence_headlight_traceability",
+ "recordId": "POST-PH12-GRADIENT-CONFIDENCE-HEADLIGHT-001",
+ "tests": [
+  {
+   "id": "GCH-T001",
+   "name": "GradientConfidenceHeadlightTests.policyContract",
+   "requirements": [
+    "REQ-CORE-GCH-001"
+   ]
+  },
+  {
+   "id": "GCH-T002",
+   "name": "GradientConfidenceHeadlightTests.sceneIdentity",
+   "requirements": [
+    "REQ-CORE-GCH-001",
+    "REQ-CORE-GCH-002"
+   ]
+  },
+  {
+   "id": "GCH-T003",
+   "name": "GradientConfidenceHeadlightTests.governedShaderContract + Tools/post_ph12_wlvoi_padding_check.py source tokens",
+   "requirements": [
+    "REQ-CORE-GCH-003",
+    "REQ-CORE-GCH-006"
+   ]
+  },
+  {
+   "id": "GCH-T004",
+   "name": "GradientConfidenceHeadlightTests.historicalParity",
+   "requirements": [
+    "REQ-CORE-GCH-002",
+    "REQ-CORE-GCH-004"
+   ]
+  },
+  {
+   "id": "GCH-T005",
+   "name": "GradientConfidenceHeadlightTests.policyParity",
+   "requirements": [
+    "REQ-CORE-GCH-003",
+    "REQ-CORE-GCH-004"
+   ]
+  },
+  {
+   "id": "GCH-T006",
+   "name": "GradientConfidenceHeadlightTests.grainWitness",
+   "requirements": [
+    "REQ-CORE-GCH-005"
+   ]
+  }
+ ]
+}

@@ -94,6 +94,26 @@ EXPECTED_INVENTORY = {
     # immutable Array CoW semantics while avoiding a second full-volume copy.
     ("M", "Sources/VoxeliaStorage/ImmutableByteStorage.swift"),
     ("M", "Tests/VoxeliaCoreFoundationTests/PH02StorageAndLayoutTests.swift"),
+    # Gradient-confidence headlight successor (AGENTS.md, 2026-09-04): the
+    # physical-gradient headlight takes a consumer-supplied confidence ramp and
+    # stencil radius through a tenth vector row; lit output gains a CPU oracle
+    # and a deterministic synthetic grain witness; five metallibs rebuilt.
+    ("M", "Sources/VoxeliaRendering/RenderScene.swift"),
+    ("M", "Sources/VoxeliaRendering/RenderingContractError.swift"),
+    ("M", "Sources/VoxeliaRendering/RenderingRefusalRegistry.swift"),
+    ("M", "Sources/VoxeliaRendering/ScalarPresentationMapping.swift"),
+    ("M", "Sources/VoxeliaCPU/CPUContractError.swift"),
+    ("M", "Sources/VoxeliaCPU/CPURefusalRegistry.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/D92PhysicalGradientLightingTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PH08ResourcePerformanceTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PostPH12PresentationTargetTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PH03RefusalRegistryTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PH09ConsolidatedAcceptanceTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PA04InteractionTransactionTests.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/GradientConfidenceHeadlightTests.swift"),
+    ("A", "Governance/POST_PH12_GRADIENT_CONFIDENCE_HEADLIGHT_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_GRADIENT_CONFIDENCE_HEADLIGHT_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_GRADIENT_CONFIDENCE_HEADLIGHT_TRACEABILITY.json"),
 }
 REQUIREMENTS = {f"REQ-CORE-WLVOI-PAD-{number:03d}" for number in range(1, 6)}
 TESTS = {f"WLVOI-PAD-T{number:03d}" for number in range(1, 8)}
@@ -227,6 +247,10 @@ def source_contract_errors(sources: dict[str, str]) -> list[str]:
             "calibratedIncludedValue(x: x, y: y, z: z)",
             "MetalScalarSampleEncoding.excluded",
             "volume.storedValueExclusion.lowerBound == nil ? 0 : 1",
+            # Gradient-confidence headlight successor: tenth policy row.
+            "static let vectorRowCount = 10",
+            "Self.headlightPolicyRow(request.scene.headlightPolicy)",
+            "guard let policy else { return SIMD4(0, 1, 0, 0) }",
         ),
         "Sources/VoxeliaMetal/MetalVolumeResidency.swift": (
             "volume.storedValueExclusion.excludes(stored)",
@@ -241,6 +265,11 @@ def source_contract_errors(sources: dict[str, str]) -> list[str]:
             "classified.w *= scalar.coverage",
             "hasStoredValueExclusion",
             "gradientAvailable && gradientMagnitude > 0.0001f",
+            # Gradient-confidence headlight successor.
+            "const float gradientConfidenceRamp = vectors[9].x;",
+            "const float gradientStencilRadius = max(vectors[9].y, 1.0f);",
+            "if (gradientConfidenceRamp > 0.0f) {",
+            "classified.xyz = mix(classified.xyz, shaded, confidence);",
         ),
     }
     for relative, tokens in required_tokens.items():

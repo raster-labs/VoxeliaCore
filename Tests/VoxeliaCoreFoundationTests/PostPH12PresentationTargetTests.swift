@@ -333,7 +333,7 @@ struct PostPH12PresentationTargetTests {
 
     @Test("new refusals append without renumbering accepted identities")
     func refusalRegistryAppendOnly() {
-        #expect(RenderingRefusalRegistry.all.count == 50)
+        #expect(RenderingRefusalRegistry.all.count == 51)
         #expect(
             RenderingRefusalRegistry.identity(for: .presentationTargetViewportMismatch).code
                 == "VOX-REN-046"
@@ -353,6 +353,10 @@ struct PostPH12PresentationTargetTests {
         #expect(
             RenderingRefusalRegistry.identity(for: .presentationCommitMismatch).code
                 == "VOX-REN-050"
+        )
+        #expect(
+            RenderingRefusalRegistry.identity(for: .invalidHeadlightPolicy).code
+                == "VOX-REN-051"
         )
     }
 

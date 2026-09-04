@@ -57,16 +57,37 @@ public enum RenderMaterialScalarBinding: Hashable, Sendable {
 public struct RenderMaterialMapping: Hashable, Sendable {
     public let transferFunction: RenderTransferFunction
     public let scalarBinding: RenderMaterialScalarBinding
+    /// Optional shading confidence the material's author declares for the
+    /// physical-gradient headlight. Absent keeps the v1 identity and the
+    /// historical hard shading.
+    public let headlightPolicy: RenderHeadlightPolicy?
     public let contentIdentity: VoxeliaDigest
 
     public init(
         transferFunction: RenderTransferFunction,
         scalarBinding: RenderMaterialScalarBinding
     ) throws {
+        try self.init(
+            transferFunction: transferFunction,
+            scalarBinding: scalarBinding,
+            headlightPolicy: nil
+        )
+    }
+
+    public init(
+        transferFunction: RenderTransferFunction,
+        scalarBinding: RenderMaterialScalarBinding,
+        headlightPolicy: RenderHeadlightPolicy?
+    ) throws {
         self.transferFunction = transferFunction
         self.scalarBinding = scalarBinding
+        self.headlightPolicy = headlightPolicy
         var encoder = CanonicalDigestEncoder(
-            domain: try VoxeliaDigestDomain("voxelia.rendering.material-mapping.v1")
+            domain: try VoxeliaDigestDomain(
+                headlightPolicy == nil
+                    ? "voxelia.rendering.material-mapping.v1"
+                    : "voxelia.rendering.material-mapping.v2"
+            )
         )
         encoder.append(transferFunction.contentIdentity)
         switch scalarBinding {
@@ -75,6 +96,9 @@ public struct RenderMaterialMapping: Hashable, Sendable {
         case .windowRelative(let reference):
             encoder.append(UInt8(1))
             encoder.append(reference.contentIdentity)
+        }
+        if let headlightPolicy {
+            encoder.append(headlightPolicy.contentIdentity)
         }
         contentIdentity = encoder.finalize()
     }
