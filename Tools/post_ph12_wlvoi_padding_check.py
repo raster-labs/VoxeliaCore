@@ -114,6 +114,16 @@ EXPECTED_INVENTORY = {
     ("A", "Governance/POST_PH12_GRADIENT_CONFIDENCE_HEADLIGHT_GOVERNANCE.json"),
     ("A", "Governance/POST_PH12_GRADIENT_CONFIDENCE_HEADLIGHT_REQUIREMENTS.json"),
     ("A", "Governance/POST_PH12_GRADIENT_CONFIDENCE_HEADLIGHT_TRACEABILITY.json"),
+    # Presentation reconstruction successor (AGENTS.md, 2026-09-06): a quality
+    # commitment may carry an edge-clamped box-average radius that the
+    # presentation fragment applies while mapping the ray raster onto the
+    # drawable; readback intents refuse it; five metallibs rebuilt.
+    ("M", "Sources/VoxeliaRendering/RenderTransaction.swift"),
+    ("M", "Sources/VoxeliaRendering/RenderPolicy.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/PresentationReconstructionTests.swift"),
+    ("A", "Governance/POST_PH12_PRESENTATION_RECONSTRUCTION_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_RECONSTRUCTION_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_RECONSTRUCTION_TRACEABILITY.json"),
 }
 REQUIREMENTS = {f"REQ-CORE-WLVOI-PAD-{number:03d}" for number in range(1, 6)}
 TESTS = {f"WLVOI-PAD-T{number:03d}" for number in range(1, 8)}
@@ -251,6 +261,9 @@ def source_contract_errors(sources: dict[str, str]) -> list[str]:
             "static let vectorRowCount = 10",
             "Self.headlightPolicyRow(request.scene.headlightPolicy)",
             "guard let policy else { return SIMD4(0, 1, 0, 0) }",
+            # Presentation reconstruction successor: fourth count of row two.
+            "SIMD4(columns, rows, sampleCount, reconstructionRadius)",
+            "exactly: request.quality.presentationReconstructionRadius",
         ),
         "Sources/VoxeliaMetal/MetalVolumeResidency.swift": (
             "volume.storedValueExclusion.excludes(stored)",
@@ -270,6 +283,11 @@ def source_contract_errors(sources: dict[str, str]) -> list[str]:
             "const float gradientStencilRadius = max(vectors[9].y, 1.0f);",
             "if (gradientConfidenceRamp > 0.0f) {",
             "classified.xyz = mix(classified.xyz, shaded, confidence);",
+            # Presentation reconstruction successor.
+            "const uint reconstructionRadius = counts[1].w;",
+            "if (reconstructionRadius == 0u) {",
+            "const int radius = int(min(reconstructionRadius, 4u));",
+            "accumulated / neighbourCount",
         ),
     }
     for relative, tokens in required_tokens.items():

@@ -1,0 +1,48 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_presentation_reconstruction_requirements",
+ "recordId": "POST-PH12-PRESENTATION-RECONSTRUCTION-001",
+ "requirements": [
+  {
+   "id": "REQ-CORE-PRR-001",
+   "statement": "A quality commitment carries a validated presentation reconstruction radius of zero to four ray-raster pixels; the radius is identity-bearing only when it is positive and every historical commitment identity is preserved.",
+   "verification": [
+    "PRR-T001"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PRR-002",
+   "statement": "A request whose commitment carries a positive radius is admitted only with the presentation-only output intent; a readback intent is refused with a typed refusal.",
+   "verification": [
+    "PRR-T002"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PRR-003",
+   "statement": "A policy configuration refuses a quality rung that reconstructs more than a lower rung.",
+   "verification": [
+    "PRR-T003"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PRR-004",
+   "statement": "The governed presentation fragment reads the radius from the fourth count of the second count row, applies an edge-clamped box average over the committed neighbourhood while mapping the ray raster onto the drawable, and passes radius zero unchanged.",
+   "verification": [
+    "PRR-T004",
+    "PRR-T005"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PRR-005",
+   "statement": "Both executor preparation paths pack the committed radius; the five destination metallibs are rebuilt and source-digest pinned.",
+   "verification": [
+    "PRR-T004"
+   ],
+   "truthState": "implemented_and_tested"
+  }
+ ]
+}

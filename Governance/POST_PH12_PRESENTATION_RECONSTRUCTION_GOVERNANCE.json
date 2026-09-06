@@ -1,0 +1,61 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_presentation_reconstruction_governance",
+ "repository": "Raster-Lab/VoxeliaCore",
+ "recordId": "POST-PH12-PRESENTATION-RECONSTRUCTION-001",
+ "authority": {
+  "kind": "product_owner_instruction",
+  "date": "2026-09-06",
+  "statement": "Grain remains visible during interactive motion on a high-gradient material in the integrated RasterOneImage Voxelia 3D presentation after the gradient-confidence headlight; the correction belongs in the Voxelia stack, not in the product.",
+  "diagnosis": "A bounded interactive ray raster is magnified onto the drawable one ray per raster pixel. Where genuine gradients are strong the headlight confidence cannot suppress per-ray shading variation, so every moving frame carries a different high-frequency pattern that reads as grain in motion. A presentation-time reconstruction over neighbouring rays removes most of the per-frame variation without changing any ray; the exact settled frame stays unfiltered because its commitment carries no radius."
+ },
+ "entryBase": {
+  "commit": "4d9bdf91571baffcc601ced52b9d13424aa0d301",
+  "tree": "43b30cf83deaacbc8c1617f5a190c2388bf72f0c"
+ },
+ "implementation": {
+  "branch": "claude/gradient-confidence-headlight",
+  "phase": "POST-PH12-PRESENTATION-RECONSTRUCTION",
+  "candidateCommitRecordedExternallyAfterQualification": true
+ },
+ "scope": {
+  "commitmentField": "RenderQualityCommitment.presentationReconstructionRadius (ray-raster pixels, 0...4; zero is the historical value)",
+  "identity": "quality-commitment identity v1 preserved byte-for-byte at radius zero; v2 binds the radius only when one is committed",
+  "intentRule": "a request whose commitment carries a radius is admitted only with the presentation-only output intent; readback intents refuse",
+  "rungRule": "a higher quality rung never carries a larger radius than a lower rung",
+  "shaderEncoding": "fourth count of the second count row; the presentation fragment applies an edge-clamped box average over the committed neighbourhood and passes radius zero unchanged",
+  "raysUnchanged": true,
+  "readbackUnchanged": true,
+  "consumerSelects": "the consumer commits the radius per quality rung; Core defines no default radius"
+ },
+ "refusals": [
+  {
+   "code": "VOX-REN-052",
+   "case": "invalidPresentationReconstruction"
+  },
+  {
+   "code": "VOX-REN-053",
+   "case": "presentationReconstructionRequiresPresentationOnly"
+  }
+ ],
+ "artifacts": {
+  "shaderSourceSha256": "ef114fba01ac8aa8956649ee9838f3a29c02a02480fd8bb240463cd772bc99a2",
+  "metallibs": [
+   "macos",
+   "ios",
+   "ios-simulator",
+   "tvos",
+   "visionos"
+  ],
+  "compiler": "Apple metal 32023.864 (Metal Toolchain 17C7003j)"
+ },
+ "claims": {
+  "renderingQualityCorrection": true,
+  "performance": false,
+  "diagnostic": false,
+  "clinical": false,
+  "patientUse": false,
+  "release": false,
+  "distribution": false
+ }
+}

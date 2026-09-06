@@ -426,3 +426,34 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   predecessor checker. Committed tests use independently generated values.
 - This is a rendering-quality correction, not a performance, diagnostic,
   clinical, patient-use, release or distribution claim.
+
+## Presentation reconstruction successor
+
+- The product owner's 2026-09-06 observation that grain remains visible
+  during interactive motion on a high-gradient material after the
+  gradient-confidence headlight, with the correction again placed in the
+  Voxelia stack, extends branch `claude/gradient-confidence-headlight` from
+  exact Core baseline `4d9bdf91571baffcc601ced52b9d13424aa0d301`.
+- Diagnosis: a bounded interactive ray raster is magnified onto the drawable
+  one ray per raster pixel. Where genuine gradients are strong the headlight
+  confidence cannot suppress per-ray shading variation, so every moving frame
+  carries a different high-frequency pattern that reads as grain in motion.
+- This increment is limited to an optional
+  `RenderQualityCommitment.presentationReconstructionRadius` (zero to four
+  ray-raster pixels; zero is the historical value and keeps the historical
+  identity byte-for-byte), packed as the fourth count of the second count row
+  and applied by the presentation fragment as an edge-clamped box average
+  while it maps the ray raster onto the drawable. Rays are unchanged, the
+  readback path is unchanged, and a request that reads back refuses a
+  positive radius. A higher quality rung never reconstructs more than a lower
+  one. Two typed refusals are added (`VOX-REN-052`, `VOX-REN-053`).
+- Core defines no default radius; the consumer commits it per quality rung
+  from its own interaction policy, so an exact settled frame that commits no
+  radius is presented unfiltered.
+- Preserve the D87 four-buffer topology and all logical Metal buffer bindings;
+  rebuild and source-digest pin all five destination metallibs with Xcode
+  26.2. Extend the live WLVOI-03 checker inventory rather than rewriting the
+  predecessor checker. Committed tests use independently generated values and
+  a GPU witness of the staged presentation fragment.
+- This is a rendering-quality correction, not a performance, diagnostic,
+  clinical, patient-use, release or distribution claim.

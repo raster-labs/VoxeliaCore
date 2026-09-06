@@ -857,7 +857,10 @@ public actor MetalVolumeExecutor {
       let controls = UInt32(exactly: request.scene.transferFunction.controlPoints.count),
       let columns = UInt32(exactly: request.viewport.columns),
       let rows = UInt32(exactly: request.viewport.rows),
-      let sampleCount = UInt32(exactly: request.samplesPerRay)
+      let sampleCount = UInt32(exactly: request.samplesPerRay),
+      let reconstructionRadius = UInt32(
+        exactly: request.quality.presentationReconstructionRadius
+      )
     else {
       throw MetalContractError.resourceSizeOverflow
     }
@@ -869,7 +872,10 @@ public actor MetalVolumeExecutor {
       samples: samples,
       controlRows: controlRows,
       vectors: vectors,
-      counts: [SIMD4(x, y, z, controls), SIMD4(columns, rows, sampleCount, 0)],
+      counts: [
+        SIMD4(x, y, z, controls),
+        SIMD4(columns, rows, sampleCount, reconstructionRadius),
+      ],
       outputByteCount: outputByteCount
     )
   }
@@ -909,6 +915,13 @@ public actor MetalVolumeExecutor {
       ),
       Self.headlightPolicyRow(request.scene.headlightPolicy),
     ]
+    guard
+      let reconstructionRadius = UInt32(
+        exactly: request.quality.presentationReconstructionRadius
+      )
+    else {
+      throw MetalContractError.resourceSizeOverflow
+    }
     return PreparedResidentExecution(
       controlRows: controlRows,
       vectors: vectors,
@@ -923,7 +936,7 @@ public actor MetalVolumeExecutor {
           allocationShape.viewportColumns,
           allocationShape.viewportRows,
           allocationShape.samplesPerRay,
-          0
+          reconstructionRadius
         ),
       ],
       allocationShape: allocationShape

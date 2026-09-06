@@ -12,11 +12,21 @@ import VoxeliaCore
 import VoxeliaStorage
 
 public struct RenderQualityCommitment: Hashable, Sendable {
+    /// Largest presentation reconstruction radius a commitment may carry, in
+    /// ray-raster pixels.
+    public static let maximumPresentationReconstructionRadius = 4
+
     public let sampleStepLength: Double
     public let referenceSampleLength: Double
     public let maximumPixelCount: UInt64
     public let maximumSamplesPerRay: UInt64
     public let maximumTotalSamples: UInt64
+    /// Radius, in ray-raster pixels, of the edge-clamped box average the
+    /// presentation pass applies while it maps the ray raster onto the
+    /// drawable. Zero, the historical value, presents every ray unchanged.
+    /// The reconstruction exists only at presentation: a request that reads
+    /// its output back never carries one.
+    public let presentationReconstructionRadius: Int
     public let contentIdentity: VoxeliaDigest
 
     public init(
@@ -26,25 +36,57 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         maximumSamplesPerRay: UInt64,
         maximumTotalSamples: UInt64
     ) throws {
+        try self.init(
+            sampleStepLength: sampleStepLength,
+            referenceSampleLength: referenceSampleLength,
+            maximumPixelCount: maximumPixelCount,
+            maximumSamplesPerRay: maximumSamplesPerRay,
+            maximumTotalSamples: maximumTotalSamples,
+            presentationReconstructionRadius: 0
+        )
+    }
+
+    public init(
+        sampleStepLength: Double,
+        referenceSampleLength: Double,
+        maximumPixelCount: UInt64,
+        maximumSamplesPerRay: UInt64,
+        maximumTotalSamples: UInt64,
+        presentationReconstructionRadius: Int
+    ) throws {
         guard sampleStepLength.isFinite, referenceSampleLength.isFinite,
               sampleStepLength > 0, referenceSampleLength > 0,
               maximumPixelCount > 0, maximumSamplesPerRay > 0,
               maximumTotalSamples > 0 else {
             throw RenderingContractError.invalidQualityCommitment
         }
+        guard presentationReconstructionRadius >= 0,
+              presentationReconstructionRadius
+                  <= Self.maximumPresentationReconstructionRadius else {
+            throw RenderingContractError.invalidPresentationReconstruction
+        }
         self.sampleStepLength = sampleStepLength
         self.referenceSampleLength = referenceSampleLength
         self.maximumPixelCount = maximumPixelCount
         self.maximumSamplesPerRay = maximumSamplesPerRay
         self.maximumTotalSamples = maximumTotalSamples
+        self.presentationReconstructionRadius = presentationReconstructionRadius
+        // Every historical commitment identity is preserved byte-for-byte:
+        // the successor domain binds the radius only when one is committed.
+        let domain = presentationReconstructionRadius == 0
+            ? "voxelia.rendering.quality-commitment.v1"
+            : "voxelia.rendering.quality-commitment.v2"
         var encoder = CanonicalDigestEncoder(
-            domain: try VoxeliaDigestDomain("voxelia.rendering.quality-commitment.v1")
+            domain: try VoxeliaDigestDomain(domain)
         )
         try encoder.append(sampleStepLength)
         try encoder.append(referenceSampleLength)
         encoder.append(maximumPixelCount)
         encoder.append(maximumSamplesPerRay)
         encoder.append(maximumTotalSamples)
+        if presentationReconstructionRadius > 0 {
+            encoder.append(UInt64(presentationReconstructionRadius))
+        }
         contentIdentity = encoder.finalize()
     }
 }
@@ -141,6 +183,13 @@ public struct RenderRequest: Hashable, Sendable {
             throw RenderingContractError.totalSampleBudgetExceeded(
                 required: total, maximum: quality.maximumTotalSamples
             )
+        }
+        // A presentation reconstruction is applied only while the ray raster
+        // is mapped onto a drawable; an output that is read back would carry
+        // rays the reconstruction never touched, so such a pairing is refused.
+        guard quality.presentationReconstructionRadius == 0
+            || outputIntent == .presentationOnly else {
+            throw RenderingContractError.presentationReconstructionRequiresPresentationOnly
         }
         self.scene = scene
         self.viewport = viewport

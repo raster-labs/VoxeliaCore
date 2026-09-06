@@ -281,9 +281,28 @@ fragment half4 voxeliaPresentationFragment(
 ) {
     const uint columns = counts[1].x;
     const uint rows = counts[1].y;
+    const uint reconstructionRadius = counts[1].w;
     const uint2 position = uint2(input.position.xy);
     if (position.x >= columns || position.y >= rows) {
         return half4(0.0h);
     }
-    return half4(clamp(pixels[position.x + position.y * columns], 0.0f, 1.0f));
+    if (reconstructionRadius == 0u) {
+        return half4(clamp(pixels[position.x + position.y * columns], 0.0f, 1.0f));
+    }
+    // Presentation reconstruction: an edge-clamped box average over the
+    // committed neighbourhood of the ray raster, applied only while the
+    // raster is mapped onto the drawable. The rays themselves are unchanged.
+    const int radius = int(min(reconstructionRadius, 4u));
+    const int lastColumn = int(columns) - 1;
+    const int lastRow = int(rows) - 1;
+    float4 accumulated = float4(0.0f);
+    for (int rowOffset = -radius; rowOffset <= radius; ++rowOffset) {
+        const uint row = uint(clamp(int(position.y) + rowOffset, 0, lastRow));
+        for (int columnOffset = -radius; columnOffset <= radius; ++columnOffset) {
+            const uint column = uint(clamp(int(position.x) + columnOffset, 0, lastColumn));
+            accumulated += pixels[column + row * columns];
+        }
+    }
+    const float neighbourCount = float((2 * radius + 1) * (2 * radius + 1));
+    return half4(clamp(accumulated / neighbourCount, 0.0f, 1.0f));
 }

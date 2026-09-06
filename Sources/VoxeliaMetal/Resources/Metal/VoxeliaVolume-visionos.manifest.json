@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
-  "sourceSha256": "2d7b390d8be42eb762fac5c15219aa7c772c3c5578dd24ca6f01e49f0f800bf5",
-  "metallibSha256": "c579e9e9e961a9b2e21df8b0f716c72921817d4d83bb16da7ac022852888bbd7",
+  "sourceSha256": "ef114fba01ac8aa8956649ee9838f3a29c02a02480fd8bb240463cd772bc99a2",
+  "metallibSha256": "f507ba7fabc8f1c764f06436c3b3e62cbc1d99dcda1ac6ce724be1d59b44c7b7",
   "compiler": "Apple metal 32023.864 (Metal Toolchain 17C7003j)",
   "target": "air64-apple-xros2.0",
   "entryPoints": ["voxeliaVolumeRaycast", "voxeliaPresentationVertex", "voxeliaPresentationFragment"]
