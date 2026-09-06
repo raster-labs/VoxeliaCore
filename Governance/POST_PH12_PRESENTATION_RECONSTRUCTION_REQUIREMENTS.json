@@ -43,6 +43,31 @@
     "PRR-T004"
    ],
    "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PRR-006",
+   "statement": "A quality commitment carries a validated presentation history weight in [0, 1); the weight is identity-bearing only when positive, a positive weight is admitted only with the presentation-only intent, and a higher rung never blends more history than a lower rung.",
+   "verification": [
+    "PRR-T006"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PRR-007",
+   "statement": "The governed presentation fragment blends the committed share of the last presented raster into the spatially reconstructed current raster, writes the result back as history, keeps the first frame of an interaction unblended and never touches the history without a weight.",
+   "verification": [
+    "PRR-T004",
+    "PRR-T007"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PRR-008",
+   "statement": "The session-owned history raster is allocated at the presented viewport, accounted in the ledger while allocated, re-allocated on a viewport change, emptied at every interaction begin and resize, released to zero at close, and refuses beyond the budget; a blended commitment without a history refuses.",
+   "verification": [
+    "PRR-T008"
+   ],
+   "truthState": "implemented_and_tested"
   }
  ]
 }

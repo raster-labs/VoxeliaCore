@@ -26,7 +26,15 @@
   "shaderEncoding": "fourth count of the second count row; the presentation fragment applies an edge-clamped box average over the committed neighbourhood and passes radius zero unchanged",
   "raysUnchanged": true,
   "readbackUnchanged": true,
-  "consumerSelects": "the consumer commits the radius per quality rung; Core defines no default radius"
+  "consumerSelects": "the consumer commits the radius per quality rung; Core defines no default radius",
+  "temporalSuccessor": {
+   "commitmentField": "RenderQualityCommitment.presentationHistoryWeight (share in [0, 1) of the last presented raster of one interaction; zero is the historical value)",
+   "identity": "quality-commitment identity v3 binds radius and history weight only when a weight is committed; v1 and v2 unchanged",
+   "history": "MetalPresentationHistory: session-owned raster allocated on first blended frame at the presented viewport, ledger-accounted while allocated, emptied at every interaction begin and resize, released at close",
+   "shaderEncoding": "tenth vector row z (weight) and w (history holds a presented frame); the presentation fragment blends after the spatial reconstruction and writes the result back as history",
+   "intentRule": "a positive weight is admitted only with the presentation-only output intent",
+   "rungRule": "a higher quality rung never carries a larger history weight than a lower rung"
+  }
  },
  "refusals": [
   {
@@ -36,10 +44,14 @@
   {
    "code": "VOX-REN-053",
    "case": "presentationReconstructionRequiresPresentationOnly"
+  },
+  {
+   "code": "VOX-MTL-038",
+   "case": "presentationHistoryUnavailable"
   }
  ],
  "artifacts": {
-  "shaderSourceSha256": "ef114fba01ac8aa8956649ee9838f3a29c02a02480fd8bb240463cd772bc99a2",
+  "shaderSourceSha256": "4b5ec016ce9b6cea19ae4e3492d86e7e9b9037e4a8f97079a48578ccdce385fa",
   "metallibs": [
    "macos",
    "ios",

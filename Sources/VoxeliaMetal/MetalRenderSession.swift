@@ -107,6 +107,7 @@ public final class MetalRenderSession {
   private let presentationAuthority: RenderPresentationAuthority
   private let ledger: BoundedResourceLedger
   private let residency: MetalVolumeResidency
+  private let history: MetalPresentationHistory
   private let timingCapacity: Int
   private var policy: RenderPolicy
   private var pacingEstimator = ModeSeparatedRenderEstimator()
@@ -161,8 +162,27 @@ public final class MetalRenderSession {
     self.ledger = ledger
     self.residency = residency
     self.sessionIdentity = sessionIdentity
+    history = MetalPresentationHistory(
+      reservationIdentity: try Self.historyReservationIdentity(sessionIdentity)
+    )
     timingCapacity = observationCapacity
     policy = RenderPolicy(configuration: policyConfiguration)
+  }
+
+  /// The session's presentation history raster: allocated and ledger-accounted
+  /// only while a committed history weight is presented, emptied at every
+  /// interaction begin and resize, and released at close.
+  public var presentationHistory: MetalPresentationHistory { history }
+
+  private static func historyReservationIdentity(
+    _ sessionIdentity: ExecutionSessionIdentity
+  ) throws -> ResourceReservationIdentity {
+    try ResourceReservationIdentity(
+      opaqueIdentity: VoxeliaOpaqueIdentity(
+        domain: try VoxeliaDigestDomain("voxelia.metal.render-session-history.v1"),
+        canonicalPayload: sessionIdentity.digest.bytes
+      )
+    )
   }
 
   public func publish(
@@ -275,13 +295,20 @@ public final class MetalRenderSession {
   public func resize(to viewport: RenderViewport) throws {
     try requireOpen()
     try target.resize(to: viewport)
+    // A resized raster never blends into a history of another size; the
+    // next blended frame re-allocates and starts a new accumulation.
+    history.reset()
   }
 
   public func beginInteraction(
     _ identity: RenderPolicyInteractionIdentity
   ) throws -> RenderPolicyCommitment {
     try requireOpen()
-    return try policy.beginInteraction(identity)
+    let commitment = try policy.beginInteraction(identity)
+    // Every interaction starts its own accumulation: no frame of a previous
+    // interaction is ever blended into this one.
+    history.reset()
+    return commitment
   }
 
   public func concludeInteraction(
@@ -328,7 +355,8 @@ public final class MetalRenderSession {
         presentationAuthority: presentationAuthority,
         target: target,
         ledger: ledger,
-        reservationIdentity: reservationIdentity
+        reservationIdentity: reservationIdentity,
+        history: history
       )
       switch decision {
       case .executionSuppressed(let reason):
@@ -444,6 +472,7 @@ public final class MetalRenderSession {
       _ = try await residency.close()
       target.invalidate()
       currentResidentVolume = nil
+      try await history.release(ledger: ledger)
       let resources = await ledger.snapshot()
       guard resources.activeReservationCount == 0,
             resources.residentBytes == 0,

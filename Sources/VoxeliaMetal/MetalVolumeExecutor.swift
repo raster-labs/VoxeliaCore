@@ -263,7 +263,8 @@ public actor MetalVolumeExecutor {
     presentationAuthority: RenderPresentationAuthority,
     target: MetalLayerPresentationTarget,
     ledger: BoundedResourceLedger,
-    reservationIdentity: ResourceReservationIdentity
+    reservationIdentity: ResourceReservationIdentity,
+    history: MetalPresentationHistory? = nil
   ) async throws -> MetalDirectPresentationDecision {
     try Task.checkCancellation()
     let request = scheduled.request
@@ -275,7 +276,10 @@ public actor MetalVolumeExecutor {
       break
     }
     let targetDescriptor = await target.descriptor
-    let prepared = try prepare(request)
+    let historyBuffer = try await preparedHistoryBuffer(
+      for: request, history: history, ledger: ledger
+    )
+    let prepared = try prepare(request, history: history)
     let requestedBytes = try modeledResourceBytes(
       for: prepared,
       outputOptions: .storageModePrivate,
@@ -349,8 +353,10 @@ public actor MetalVolumeExecutor {
       try Task.checkCancellation()
       let presentation = try await unsafe present(
         frame: frame,
-        lease: acquired
+        lease: acquired,
+        history: historyBuffer
       )
+      history?.markPresented()
       let presented: RenderPresentedObservation
       switch try await presentationAuthority.recordPresented(
         presentationPermit,
@@ -399,7 +405,8 @@ public actor MetalVolumeExecutor {
     presentationAuthority: RenderPresentationAuthority,
     target: MetalLayerPresentationTarget,
     ledger: BoundedResourceLedger,
-    reservationIdentity: ResourceReservationIdentity
+    reservationIdentity: ResourceReservationIdentity,
+    history: MetalPresentationHistory? = nil
   ) async throws -> MetalResidentDirectPresentationDecision {
     try Task.checkCancellation()
     let request = scheduled.request
@@ -411,6 +418,9 @@ public actor MetalVolumeExecutor {
       break
     }
     let targetDescriptor = await target.descriptor
+    let historyBuffer = try await preparedHistoryBuffer(
+      for: request, history: history, ledger: ledger
+    )
     let useToken = try await residency.acquire(
       residentVolume,
       expectedVolumeIdentity: request.scene.volume.contentIdentity,
@@ -421,7 +431,7 @@ public actor MetalVolumeExecutor {
     var useReleased = false
     let physicalLifetime = MetalPhysicalAllocationLifetimeProbe()
     do {
-      let prepared = try prepareResident(request)
+      let prepared = try prepareResident(request, history: history)
       let requestedBytes = try modeledResidentFrameResourceBytes(
         for: prepared.allocationShape,
         perAllocationGranularityBytes: ledger.budget.allocationGranularityBytes
@@ -448,8 +458,10 @@ public actor MetalVolumeExecutor {
         target: target,
         targetDescriptor: targetDescriptor,
         permit: permit,
-        physicalLifetime: physicalLifetime
+        physicalLifetime: physicalLifetime,
+        historyBuffer: historyBuffer
       )
+      if case .presented = decision { history?.markPresented() }
       let lifetime = physicalLifetime.snapshot()
       guard lifetime.liveAllocationCount == 0,
             !lifetime.hasAccountingViolation else {
@@ -515,7 +527,8 @@ public actor MetalVolumeExecutor {
     target: MetalLayerPresentationTarget,
     targetDescriptor: RenderPresentationTargetDescriptor,
     permit: ResourceReservationPermit,
-    physicalLifetime: MetalPhysicalAllocationLifetimeProbe
+    physicalLifetime: MetalPhysicalAllocationLifetimeProbe,
+    historyBuffer: (any MTLBuffer)? = nil
   ) async throws -> ResidentPresentationWorkDecision {
     let residentLease = try await residency.borrow(useToken)
     var drawableLease: MetalPresentationDrawableLease?
@@ -581,6 +594,7 @@ public actor MetalVolumeExecutor {
       let presentation = try await unsafe present(
         frame: frame,
         lease: acquired,
+        history: historyBuffer,
         permitsResidentScheduledFallback:
           scheduled.ticket.generation.rawValue > 1
           || acquired.permitsScheduledFallback
@@ -660,6 +674,7 @@ public actor MetalVolumeExecutor {
   private final class PreparedPresentationFrame: @unchecked Sendable {
     let outputBuffer: any MTLBuffer
     let countBuffer: any MTLBuffer
+    let vectorBuffer: any MTLBuffer
     let cpuEncodingDuration: RenderPolicyDuration
     let gpuRenderDuration: RenderPolicyDuration
     let actualAllocatedBytes: UInt64
@@ -670,6 +685,7 @@ public actor MetalVolumeExecutor {
     init(
       outputBuffer: any MTLBuffer,
       countBuffer: any MTLBuffer,
+      vectorBuffer: any MTLBuffer,
       cpuEncodingDuration: RenderPolicyDuration,
       gpuRenderDuration: RenderPolicyDuration,
       actualAllocatedBytes: UInt64,
@@ -679,6 +695,7 @@ public actor MetalVolumeExecutor {
     ) {
       self.outputBuffer = outputBuffer
       self.countBuffer = countBuffer
+      self.vectorBuffer = vectorBuffer
       self.cpuEncodingDuration = cpuEncodingDuration
       self.gpuRenderDuration = gpuRenderDuration
       self.actualAllocatedBytes = actualAllocatedBytes
@@ -728,6 +745,37 @@ public actor MetalVolumeExecutor {
   /// Tenth vector row: consumer-supplied headlight policy. An absent policy
   /// encodes as (0, 1, 0, 0), which the shader treats as the historical hard
   /// shading over a one-voxel stencil.
+  /// Tenth vector row: the headlight policy in x/y, the presentation history
+  /// weight in z and, in w, whether the history raster already holds a
+  /// presented frame of this interaction.
+  nonisolated private static func presentationPolicyRow(
+    _ row: SIMD4<Float>,
+    quality: RenderQualityCommitment,
+    history: MetalPresentationHistory?
+  ) -> SIMD4<Float> {
+    var policyRow = row
+    policyRow.z = Float(quality.presentationHistoryWeight)
+    policyRow.w = quality.presentationHistoryWeight > 0
+      && history?.holdsPresentedRaster == true ? 1 : 0
+    return policyRow
+  }
+
+  /// Allocates the session's history raster for a commitment that blends
+  /// history; a commitment without a history weight never touches it.
+  private func preparedHistoryBuffer(
+    for request: RenderRequest,
+    history: MetalPresentationHistory?,
+    ledger: BoundedResourceLedger
+  ) async throws -> (any MTLBuffer)? {
+    guard request.quality.presentationHistoryWeight > 0 else { return nil }
+    guard let history else {
+      throw MetalContractError.presentationHistoryUnavailable
+    }
+    return try await history.prepare(
+      viewport: request.viewport, device: device, ledger: ledger
+    )
+  }
+
   nonisolated private static func headlightPolicyRow(
     _ policy: RenderHeadlightPolicy?
   ) -> SIMD4<Float> {
@@ -798,7 +846,10 @@ public actor MetalVolumeExecutor {
     let gpuDuration: RenderPolicyDuration
   }
 
-  private func prepare(_ request: RenderRequest) throws -> PreparedExecution {
+  private func prepare(
+    _ request: RenderRequest,
+    history: MetalPresentationHistory? = nil
+  ) throws -> PreparedExecution {
     let volume = request.scene.volume
     let dimensions = volume.layout.dimensions
     var samples = [Float]()
@@ -848,7 +899,11 @@ public actor MetalVolumeExecutor {
         Float(request.scene.lighting.rawValue),
         volume.storedValueExclusion.lowerBound == nil ? 0 : 1
       ),
-      Self.headlightPolicyRow(request.scene.headlightPolicy),
+      Self.presentationPolicyRow(
+        Self.headlightPolicyRow(request.scene.headlightPolicy),
+        quality: request.quality,
+        history: history
+      ),
     ]
     guard
       let x = UInt32(exactly: dimensions.x),
@@ -880,7 +935,10 @@ public actor MetalVolumeExecutor {
     )
   }
 
-  private func prepareResident(_ request: RenderRequest) throws -> PreparedResidentExecution {
+  private func prepareResident(
+    _ request: RenderRequest,
+    history: MetalPresentationHistory? = nil
+  ) throws -> PreparedResidentExecution {
     let allocationShape = try residentPresentationAllocationShape(request)
     var controlRows = [SIMD4<Float>]()
     controlRows.reserveCapacity(request.scene.transferFunction.controlPoints.count * 2)
@@ -913,7 +971,11 @@ public actor MetalVolumeExecutor {
         Float(request.scene.lighting.rawValue),
         volume.storedValueExclusion.lowerBound == nil ? 0 : 1
       ),
-      Self.headlightPolicyRow(request.scene.headlightPolicy),
+      Self.presentationPolicyRow(
+        Self.headlightPolicyRow(request.scene.headlightPolicy),
+        quality: request.quality,
+        history: history
+      ),
     ]
     guard
       let reconstructionRadius = UInt32(
@@ -1298,6 +1360,7 @@ public actor MetalVolumeExecutor {
     return PreparedPresentationFrame(
       outputBuffer: outputBuffer,
       countBuffer: countBuffer,
+      vectorBuffer: vectorBuffer,
       cpuEncodingDuration: try RenderPolicyDuration(
         nanoseconds: max(1, committed - started)
       ),
@@ -1361,6 +1424,7 @@ public actor MetalVolumeExecutor {
     return PreparedPresentationFrame(
       outputBuffer: outputBuffer,
       countBuffer: countBuffer,
+      vectorBuffer: vectorBuffer,
       cpuEncodingDuration: try RenderPolicyDuration(
         nanoseconds: max(1, committed - started)
       ),
@@ -1376,6 +1440,7 @@ public actor MetalVolumeExecutor {
   private func present(
     frame: PreparedPresentationFrame,
     lease: MetalPresentationDrawableLease,
+    history: (any MTLBuffer)? = nil,
     permitsResidentScheduledFallback: Bool = false
   ) async throws -> PresentedFrame {
     let pass = MTLRenderPassDescriptor()
@@ -1391,6 +1456,10 @@ public actor MetalVolumeExecutor {
     encoder.setRenderPipelineState(presentationPipeline)
     encoder.setFragmentBuffer(frame.outputBuffer, offset: 0, index: 0)
     encoder.setFragmentBuffer(frame.countBuffer, offset: 0, index: 1)
+    encoder.setFragmentBuffer(frame.vectorBuffer, offset: 0, index: 2)
+    // Without a history weight the fragment never touches slot three; the
+    // output buffer stands in so every declared binding is satisfied.
+    encoder.setFragmentBuffer(history ?? frame.outputBuffer, offset: 0, index: 3)
     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
     encoder.endEncoding()
 

@@ -124,6 +124,13 @@ EXPECTED_INVENTORY = {
     ("A", "Governance/POST_PH12_PRESENTATION_RECONSTRUCTION_GOVERNANCE.json"),
     ("A", "Governance/POST_PH12_PRESENTATION_RECONSTRUCTION_REQUIREMENTS.json"),
     ("A", "Governance/POST_PH12_PRESENTATION_RECONSTRUCTION_TRACEABILITY.json"),
+    # Temporal successor of the presentation reconstruction (AGENTS.md,
+    # 2026-09-06): a session-owned, ledger-accounted history raster blended by
+    # the presentation fragment; refusal VOX-MET-038.
+    ("A", "Sources/VoxeliaMetal/MetalPresentationHistory.swift"),
+    ("M", "Sources/VoxeliaMetal/MetalContractError.swift"),
+    ("M", "Sources/VoxeliaMetal/MetalRefusalRegistry.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PH08MetalDeviceTests.swift"),
 }
 REQUIREMENTS = {f"REQ-CORE-WLVOI-PAD-{number:03d}" for number in range(1, 6)}
 TESTS = {f"WLVOI-PAD-T{number:03d}" for number in range(1, 8)}
@@ -264,6 +271,9 @@ def source_contract_errors(sources: dict[str, str]) -> list[str]:
             # Presentation reconstruction successor: fourth count of row two.
             "SIMD4(columns, rows, sampleCount, reconstructionRadius)",
             "exactly: request.quality.presentationReconstructionRadius",
+            # Temporal successor: tenth row z/w and the history binding.
+            "policyRow.z = Float(quality.presentationHistoryWeight)",
+            "encoder.setFragmentBuffer(history ?? frame.outputBuffer, offset: 0, index: 3)",
         ),
         "Sources/VoxeliaMetal/MetalVolumeResidency.swift": (
             "volume.storedValueExclusion.excludes(stored)",
@@ -288,6 +298,10 @@ def source_contract_errors(sources: dict[str, str]) -> list[str]:
             "if (reconstructionRadius == 0u) {",
             "const int radius = int(min(reconstructionRadius, 4u));",
             "accumulated / neighbourCount",
+            # Temporal successor.
+            "const float historyWeight = vectors[9].z;",
+            "reconstructed = mix(reconstructed, history[index], historyWeight);",
+            "history[index] = reconstructed;",
         ),
     }
     for relative, tokens in required_tokens.items():

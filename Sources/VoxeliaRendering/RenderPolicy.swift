@@ -118,7 +118,9 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
                   higher.maximumSamplesPerRay >= lower.maximumSamplesPerRay,
                   higher.maximumTotalSamples > lower.maximumTotalSamples,
                   higher.presentationReconstructionRadius
-                      <= lower.presentationReconstructionRadius else {
+                      <= lower.presentationReconstructionRadius,
+                  higher.presentationHistoryWeight
+                      <= lower.presentationHistoryWeight else {
                 throw RenderingContractError.invalidPolicyRungOrder(index: index)
             }
         }

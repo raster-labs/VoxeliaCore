@@ -457,3 +457,13 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   a GPU witness of the staged presentation fragment.
 - This is a rendering-quality correction, not a performance, diagnostic,
   clinical, patient-use, release or distribution claim.
+- Temporal successor (same owner instruction, 2026-09-06): the spatial box
+  average alone left a per-frame boiling on a genuine-gradient material, so a
+  commitment may also carry `presentationHistoryWeight` (share in [0, 1) of
+  the last presented raster of one interaction; zero is the historical value
+  and keeps the v1/v2 identities). A session-owned `MetalPresentationHistory`
+  raster is allocated on the first blended frame at the presented viewport,
+  ledger-accounted while allocated, emptied at every interaction begin and
+  resize, and released at close; the presentation fragment blends after the
+  spatial reconstruction and writes the result back. A blended commitment
+  without a history refuses (`VOX-MTL-038`). Core defines no default weight.

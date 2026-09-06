@@ -27,6 +27,11 @@ public struct RenderQualityCommitment: Hashable, Sendable {
     /// The reconstruction exists only at presentation: a request that reads
     /// its output back never carries one.
     public let presentationReconstructionRadius: Int
+    /// Share, in [0, 1), of the previously presented raster that the
+    /// presentation pass blends into the current one and retains as history
+    /// for the next frame. Zero, the historical value, presents every frame
+    /// independently. Like the radius it exists only at presentation.
+    public let presentationHistoryWeight: Double
     public let contentIdentity: VoxeliaDigest
 
     public init(
@@ -54,6 +59,26 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         maximumTotalSamples: UInt64,
         presentationReconstructionRadius: Int
     ) throws {
+        try self.init(
+            sampleStepLength: sampleStepLength,
+            referenceSampleLength: referenceSampleLength,
+            maximumPixelCount: maximumPixelCount,
+            maximumSamplesPerRay: maximumSamplesPerRay,
+            maximumTotalSamples: maximumTotalSamples,
+            presentationReconstructionRadius: presentationReconstructionRadius,
+            presentationHistoryWeight: 0
+        )
+    }
+
+    public init(
+        sampleStepLength: Double,
+        referenceSampleLength: Double,
+        maximumPixelCount: UInt64,
+        maximumSamplesPerRay: UInt64,
+        maximumTotalSamples: UInt64,
+        presentationReconstructionRadius: Int,
+        presentationHistoryWeight: Double
+    ) throws {
         guard sampleStepLength.isFinite, referenceSampleLength.isFinite,
               sampleStepLength > 0, referenceSampleLength > 0,
               maximumPixelCount > 0, maximumSamplesPerRay > 0,
@@ -62,7 +87,10 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         }
         guard presentationReconstructionRadius >= 0,
               presentationReconstructionRadius
-                  <= Self.maximumPresentationReconstructionRadius else {
+                  <= Self.maximumPresentationReconstructionRadius,
+              presentationHistoryWeight.isFinite,
+              presentationHistoryWeight >= 0,
+              presentationHistoryWeight < 1 else {
             throw RenderingContractError.invalidPresentationReconstruction
         }
         self.sampleStepLength = sampleStepLength
@@ -71,11 +99,18 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         self.maximumSamplesPerRay = maximumSamplesPerRay
         self.maximumTotalSamples = maximumTotalSamples
         self.presentationReconstructionRadius = presentationReconstructionRadius
+        self.presentationHistoryWeight = presentationHistoryWeight
         // Every historical commitment identity is preserved byte-for-byte:
-        // the successor domain binds the radius only when one is committed.
-        let domain = presentationReconstructionRadius == 0
-            ? "voxelia.rendering.quality-commitment.v1"
-            : "voxelia.rendering.quality-commitment.v2"
+        // the v2 domain binds the radius only when one is committed and the
+        // v3 domain binds radius and history weight only when a weight is.
+        let domain: String
+        if presentationHistoryWeight > 0 {
+            domain = "voxelia.rendering.quality-commitment.v3"
+        } else if presentationReconstructionRadius > 0 {
+            domain = "voxelia.rendering.quality-commitment.v2"
+        } else {
+            domain = "voxelia.rendering.quality-commitment.v1"
+        }
         var encoder = CanonicalDigestEncoder(
             domain: try VoxeliaDigestDomain(domain)
         )
@@ -84,10 +119,19 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         encoder.append(maximumPixelCount)
         encoder.append(maximumSamplesPerRay)
         encoder.append(maximumTotalSamples)
-        if presentationReconstructionRadius > 0 {
+        if presentationReconstructionRadius > 0 || presentationHistoryWeight > 0 {
             encoder.append(UInt64(presentationReconstructionRadius))
         }
+        if presentationHistoryWeight > 0 {
+            try encoder.append(presentationHistoryWeight)
+        }
         contentIdentity = encoder.finalize()
+    }
+
+    /// True when the commitment asks the presentation pass to reconstruct
+    /// (spatially, temporally or both) rather than present each ray as is.
+    public var presentsReconstruction: Bool {
+        presentationReconstructionRadius > 0 || presentationHistoryWeight > 0
     }
 }
 
@@ -187,7 +231,7 @@ public struct RenderRequest: Hashable, Sendable {
         // A presentation reconstruction is applied only while the ray raster
         // is mapped onto a drawable; an output that is read back would carry
         // rays the reconstruction never touched, so such a pairing is refused.
-        guard quality.presentationReconstructionRadius == 0
+        guard !quality.presentsReconstruction
             || outputIntent == .presentationOnly else {
             throw RenderingContractError.presentationReconstructionRequiresPresentationOnly
         }

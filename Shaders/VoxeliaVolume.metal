@@ -277,32 +277,51 @@ vertex VoxeliaPresentationVertex voxeliaPresentationVertex(
 fragment half4 voxeliaPresentationFragment(
     VoxeliaPresentationVertex input [[stage_in]],
     const device float4 *pixels [[buffer(0)]],
-    const device uint4 *counts [[buffer(1)]]
+    const device uint4 *counts [[buffer(1)]],
+    const device float4 *vectors [[buffer(2)]],
+    device float4 *history [[buffer(3)]]
 ) {
     const uint columns = counts[1].x;
     const uint rows = counts[1].y;
     const uint reconstructionRadius = counts[1].w;
+    // Tenth vector row, z and w: the committed history weight and whether the
+    // history raster already holds a presented frame of this interaction.
+    const float historyWeight = vectors[9].z;
+    const bool historyPresented = vectors[9].w >= 0.5f;
     const uint2 position = uint2(input.position.xy);
     if (position.x >= columns || position.y >= rows) {
         return half4(0.0h);
     }
+    const uint index = position.x + position.y * columns;
+    float4 reconstructed;
     if (reconstructionRadius == 0u) {
-        return half4(clamp(pixels[position.x + position.y * columns], 0.0f, 1.0f));
-    }
-    // Presentation reconstruction: an edge-clamped box average over the
-    // committed neighbourhood of the ray raster, applied only while the
-    // raster is mapped onto the drawable. The rays themselves are unchanged.
-    const int radius = int(min(reconstructionRadius, 4u));
-    const int lastColumn = int(columns) - 1;
-    const int lastRow = int(rows) - 1;
-    float4 accumulated = float4(0.0f);
-    for (int rowOffset = -radius; rowOffset <= radius; ++rowOffset) {
-        const uint row = uint(clamp(int(position.y) + rowOffset, 0, lastRow));
-        for (int columnOffset = -radius; columnOffset <= radius; ++columnOffset) {
-            const uint column = uint(clamp(int(position.x) + columnOffset, 0, lastColumn));
-            accumulated += pixels[column + row * columns];
+        reconstructed = pixels[index];
+    } else {
+        // Presentation reconstruction: an edge-clamped box average over the
+        // committed neighbourhood of the ray raster, applied only while the
+        // raster is mapped onto the drawable. The rays themselves are unchanged.
+        const int radius = int(min(reconstructionRadius, 4u));
+        const int lastColumn = int(columns) - 1;
+        const int lastRow = int(rows) - 1;
+        float4 accumulated = float4(0.0f);
+        for (int rowOffset = -radius; rowOffset <= radius; ++rowOffset) {
+            const uint row = uint(clamp(int(position.y) + rowOffset, 0, lastRow));
+            for (int columnOffset = -radius; columnOffset <= radius; ++columnOffset) {
+                const uint column = uint(clamp(int(position.x) + columnOffset, 0, lastColumn));
+                accumulated += pixels[column + row * columns];
+            }
         }
+        const float neighbourCount = float((2 * radius + 1) * (2 * radius + 1));
+        reconstructed = accumulated / neighbourCount;
     }
-    const float neighbourCount = float((2 * radius + 1) * (2 * radius + 1));
-    return half4(clamp(accumulated / neighbourCount, 0.0f, 1.0f));
+    if (historyWeight > 0.0f) {
+        // Temporal reconstruction: blend the committed share of the last
+        // presented raster of this interaction into the current one and keep
+        // the result as the history for the next frame.
+        if (historyPresented) {
+            reconstructed = mix(reconstructed, history[index], historyWeight);
+        }
+        history[index] = reconstructed;
+    }
+    return half4(clamp(reconstructed, 0.0f, 1.0f));
 }

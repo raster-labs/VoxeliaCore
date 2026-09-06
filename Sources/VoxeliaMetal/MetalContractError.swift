@@ -36,6 +36,7 @@ public enum MetalContractError: Error, Equatable, Sendable {
   case presentationCommandEncodingFailed
   case presentedTimeUnavailable
   case presentationTimeout
+  case presentationHistoryUnavailable
   case residentVolumeForeignHandle
   case residentVolumeEvicted
   case residentVolumeMissing
