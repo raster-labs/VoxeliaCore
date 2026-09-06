@@ -35,4 +35,8 @@ public enum ImagingContractError: Error, Equatable, Sendable {
     case geometryDimensionMismatch
     case storageByteCountMismatch(expected: Int, actual: Int)
     case indexOutOfBounds(axis: VolumeAxis, index: Int, upperBound: Int)
+    case invalidReductionFactor(axis: VolumeAxis, value: Int)
+    case invalidReductionTarget(value: Double)
+    case unsupportedReductionLayout
+    case reductionBudgetExceeded(required: Int, maximum: Int)
 }

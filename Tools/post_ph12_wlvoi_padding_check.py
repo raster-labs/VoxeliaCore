@@ -131,6 +131,17 @@ EXPECTED_INVENTORY = {
     ("M", "Sources/VoxeliaMetal/MetalContractError.swift"),
     ("M", "Sources/VoxeliaMetal/MetalRefusalRegistry.swift"),
     ("M", "Tests/VoxeliaCoreFoundationTests/PH08MetalDeviceTests.swift"),
+    # Presentation-field successor (AGENTS.md, 2026-09-06): integer box
+    # reduction of a scalar volume per axis, exclusion-aware, identity-bearing;
+    # four imaging refusals VOX-IMG-013...016.
+    ("A", "Sources/VoxeliaImaging/ScalarVolumeBoxReduction.swift"),
+    ("M", "Sources/VoxeliaImaging/ImagingContractError.swift"),
+    ("M", "Sources/VoxeliaImaging/ImagingRefusalRegistry.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PH02RefusalRegistryTests.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/ScalarVolumeBoxReductionTests.swift"),
+    ("A", "Governance/POST_PH12_VOLUME_BOX_REDUCTION_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_VOLUME_BOX_REDUCTION_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_VOLUME_BOX_REDUCTION_TRACEABILITY.json"),
 }
 REQUIREMENTS = {f"REQ-CORE-WLVOI-PAD-{number:03d}" for number in range(1, 6)}
 TESTS = {f"WLVOI-PAD-T{number:03d}" for number in range(1, 8)}

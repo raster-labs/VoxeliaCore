@@ -1,0 +1,57 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_volume_box_reduction_governance",
+ "repository": "Raster-Lab/VoxeliaCore",
+ "recordId": "POST-PH12-VOLUME-BOX-REDUCTION-001",
+ "authority": {
+  "kind": "product_owner_instruction",
+  "date": "2026-09-06",
+  "statement": "Interactive and settled presentations of a thin-kernel, sub-millimetre CT remain grainy after the headlight confidence, the spatial and the temporal presentation reconstructions; the owner directed that both presentations read one reduced field, with the mechanism in the Voxelia stack.",
+  "diagnosis": "Acquisition noise in a thin-kernel 0.3 mm series classifies as tissue and fogs every presentation; a box average over a small integer block per axis suppresses that noise at its source, lets a bounded interactive raster be sharper at lower cost, and gives the exact and the interactive presentation the same field."
+ },
+ "entryBase": {
+  "commit": "d40a2770ba09c8e7397fcc7e0360136f941a4723",
+  "tree": "83a8ec5d8af514e1f8c663d547283a4a719b161e"
+ },
+ "implementation": {
+  "branch": "claude/gradient-confidence-headlight",
+  "phase": "POST-PH12-VOLUME-BOX-REDUCTION",
+  "candidateCommitRecordedExternallyAfterQualification": true
+ },
+ "scope": {
+  "mechanism": "ScalarVolumeBoxReduction.reduce(_:by:maximumByteCount:) reduces a single-component scalar volume by ScalarVolumeReductionFactors (1...8 per axis) with an exact rounded box mean in the stored-value domain",
+  "exclusion": "excluded stored values never contribute; an output voxel is excluded when fewer than half of its block's voxels are included",
+  "geometry": "spacing scales by the factor and the first voxel centre moves half a block inward along each axis; calibration, polarity, bit layout, byte order and exclusion are carried unchanged",
+  "identity": "voxelia.imaging.box-reduction.v1 binds the source content identity and the three factors; identity factors return the source itself",
+  "factorDerivation": "ScalarVolumeReductionFactors.nearest(toTargetSpacing:for:) rounds each axis ratio to the nearest integer, never below one; the target value belongs to the consumer that understands the scalar domain",
+  "noDefaultInCore": true,
+  "noShaderChange": true
+ },
+ "refusals": [
+  {
+   "code": "VOX-IMG-013",
+   "case": "invalidReductionFactor"
+  },
+  {
+   "code": "VOX-IMG-014",
+   "case": "invalidReductionTarget"
+  },
+  {
+   "code": "VOX-IMG-015",
+   "case": "unsupportedReductionLayout"
+  },
+  {
+   "code": "VOX-IMG-016",
+   "case": "reductionBudgetExceeded"
+  }
+ ],
+ "claims": {
+  "renderingQualityCorrection": true,
+  "performance": false,
+  "diagnostic": false,
+  "clinical": false,
+  "patientUse": false,
+  "release": false,
+  "distribution": false
+ }
+}

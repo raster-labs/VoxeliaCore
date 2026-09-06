@@ -24,6 +24,10 @@ public enum ImagingRefusalRegistry {
         row("010", .safety, "geometryDimensionMismatch"),
         row("011", .safety, "storageByteCountMismatch"),
         row("012", .operational, "indexOutOfBounds"),
+        row("013", .operational, "invalidReductionFactor"),
+        row("014", .operational, "invalidReductionTarget"),
+        row("015", .safety, "unsupportedReductionLayout"),
+        row("016", .safety, "reductionBudgetExceeded"),
     ]
 
     public static func identity(for error: ImagingContractError) -> VoxeliaRefusalIdentity {
@@ -40,6 +44,10 @@ public enum ImagingRefusalRegistry {
         case .geometryDimensionMismatch: all[9]
         case .storageByteCountMismatch: all[10]
         case .indexOutOfBounds: all[11]
+        case .invalidReductionFactor: all[12]
+        case .invalidReductionTarget: all[13]
+        case .unsupportedReductionLayout: all[14]
+        case .reductionBudgetExceeded: all[15]
         }
     }
 

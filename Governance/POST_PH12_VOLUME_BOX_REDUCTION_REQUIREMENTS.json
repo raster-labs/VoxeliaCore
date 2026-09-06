@@ -1,0 +1,40 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_volume_box_reduction_requirements",
+ "recordId": "POST-PH12-VOLUME-BOX-REDUCTION-001",
+ "requirements": [
+  {
+   "id": "REQ-CORE-VBR-001",
+   "statement": "Reduction factors are integers from one to eight per axis; a factor is derivable from a positive finite target spacing by nearest rounding, never below one; invalid factors and targets refuse with typed refusals.",
+   "verification": [
+    "VBR-T001"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-VBR-002",
+   "statement": "Every output voxel is the rounded stored-value mean of the source voxels its block covers, partial edge blocks included; the reduced geometry preserves the voxel-centre world extent exactly and carries calibration, polarity, bit layout and exclusion unchanged; the result identity binds source and factors and identity factors return the source.",
+   "verification": [
+    "VBR-T002",
+    "VBR-T004"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-VBR-003",
+   "statement": "Excluded stored values never contribute and an output voxel whose block has fewer than half of its voxels included is excluded.",
+   "verification": [
+    "VBR-T003"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-VBR-004",
+   "statement": "Multi-component layouts and outputs beyond the byte budget refuse with typed refusals before any allocation is retained.",
+   "verification": [
+    "VBR-T005"
+   ],
+   "truthState": "implemented_and_tested"
+  }
+ ]
+}

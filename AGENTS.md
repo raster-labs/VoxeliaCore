@@ -467,3 +467,28 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   resize, and released at close; the presentation fragment blends after the
   spatial reconstruction and writes the result back. A blended commitment
   without a history refuses (`VOX-MTL-038`). Core defines no default weight.
+
+## Presentation-field successor (volume box reduction)
+
+- The product owner's 2026-09-06 direction, after the headlight confidence and
+  the spatial and temporal presentation reconstructions still left a
+  thin-kernel 0.3 mm CT grainy in motion and hazy at rest, is that both the
+  interactive and the settled presentation read one reduced field, with the
+  mechanism in the Voxelia stack. This increment extends branch
+  `claude/gradient-confidence-headlight` from exact Core baseline
+  `d40a2770ba09c8e7397fcc7e0360136f941a4723`.
+- This increment is limited to `ScalarVolumeBoxReduction` in VoxeliaImaging:
+  an exact rounded box mean in the stored-value domain by
+  `ScalarVolumeReductionFactors` (one to eight per axis), exclusion-aware
+  (excluded values never contribute; under half coverage stays excluded),
+  with the voxel-centre geometry preserved exactly and calibration, polarity,
+  bit layout, byte order and exclusion carried unchanged. The result identity
+  binds the source content and the factors; identity factors return the
+  source. `nearest(toTargetSpacing:for:)` derives factors from a target
+  spacing by nearest rounding, never below one; the target value is the
+  consumer's. Four imaging refusals are added (`VOX-IMG-013` to `-016`).
+- Core defines no default factor or target, publishes no second resident
+  volume and changes no shader; the consumer reduces before residency so the
+  exact and the interactive presentation share one field.
+- This is a rendering-quality correction, not a performance, diagnostic,
+  clinical, patient-use, release or distribution claim.

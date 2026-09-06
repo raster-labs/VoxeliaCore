@@ -1,0 +1,42 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_volume_box_reduction_traceability",
+ "recordId": "POST-PH12-VOLUME-BOX-REDUCTION-001",
+ "tests": [
+  {
+   "id": "VBR-T001",
+   "name": "ScalarVolumeBoxReductionTests.factorsContract",
+   "requirements": [
+    "REQ-CORE-VBR-001"
+   ]
+  },
+  {
+   "id": "VBR-T002",
+   "name": "ScalarVolumeBoxReductionTests.exactAverages",
+   "requirements": [
+    "REQ-CORE-VBR-002"
+   ]
+  },
+  {
+   "id": "VBR-T003",
+   "name": "ScalarVolumeBoxReductionTests.exclusionCoverage",
+   "requirements": [
+    "REQ-CORE-VBR-003"
+   ]
+  },
+  {
+   "id": "VBR-T004",
+   "name": "ScalarVolumeBoxReductionTests.signedSixteenBit",
+   "requirements": [
+    "REQ-CORE-VBR-002"
+   ]
+  },
+  {
+   "id": "VBR-T005",
+   "name": "ScalarVolumeBoxReductionTests.refusals",
+   "requirements": [
+    "REQ-CORE-VBR-004"
+   ]
+  }
+ ]
+}
