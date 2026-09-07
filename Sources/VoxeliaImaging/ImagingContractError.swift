@@ -42,4 +42,5 @@ public enum ImagingContractError: Error, Equatable, Sendable {
     case invalidExclusionPolicy
     case unsupportedExclusionLayout
     case exclusionBudgetExceeded(required: Int, maximum: Int)
+    case noUnusedStoredValue
 }

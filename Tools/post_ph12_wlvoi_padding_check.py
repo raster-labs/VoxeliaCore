@@ -158,6 +158,8 @@ EXPECTED_INVENTORY = {
     ("A", "Governance/POST_PH12_PRESENTATION_RASTER_MAPPING_TRACEABILITY.json"),
     ("A", "Sources/VoxeliaImaging/ScalarVolumeSupportExclusion.swift"),
     ("A", "Tests/VoxeliaCoreFoundationTests/ScalarVolumeSupportExclusionTests.swift"),
+    ("A", "Sources/VoxeliaImaging/ScalarVolumeExclusionSentinel.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/ScalarVolumeExclusionSentinelTests.swift"),
     ("A", "Governance/POST_PH12_PRESENTATION_FIELD_SUPPORT_EXCLUSION_GOVERNANCE.json"),
     ("A", "Governance/POST_PH12_PRESENTATION_FIELD_SUPPORT_EXCLUSION_REQUIREMENTS.json"),
     ("A", "Governance/POST_PH12_PRESENTATION_FIELD_SUPPORT_EXCLUSION_TRACEABILITY.json"),

@@ -26,10 +26,12 @@
   "refusals": [
    "VOX-IMG-017 invalidExclusionPolicy",
    "VOX-IMG-018 unsupportedExclusionLayout (multi-component layout)",
-   "VOX-IMG-019 exclusionBudgetExceeded"
+   "VOX-IMG-019 exclusionBudgetExceeded",
+   "VOX-IMG-020 noUnusedStoredValue"
   ],
   "noShaderChange": true,
-  "coreDefinesNoValue": "Core defines no threshold, density, count, fraction or face value; the consumer supplies them and discloses the report"
+  "coreDefinesNoValue": "Core defines no threshold, density, count, fraction or face value; the consumer supplies them and discloses the report",
+  "sentinel": "ScalarVolumeExclusionSentinel.adopt gives a volume without a stored-value exclusion range a sentinel: the stored value just below the smallest observed value, or just above the largest, whichever the significant-bit layout represents; bytes are shared and unchanged, only the exclusion range and identity differ; a volume whose values fill the representable range refuses (VOX-IMG-020) rather than aliasing a real value; a volume that already excludes is returned as it is"
  },
  "claims": {
   "renderingQualityCorrection": true,

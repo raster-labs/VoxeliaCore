@@ -580,8 +580,16 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   identity binds the source and the policy. Three imaging refusals are added
   (`VOX-IMG-017` invalid policy, `-018` multi-component layout, `-019` over
   the voxel budget).
+- `ScalarVolumeExclusionSentinel.adopt` gives a volume without a
+  stored-value exclusion range (a series carrying no padding value) a
+  sentinel: the stored value just below the smallest observed value, or just
+  above the largest, whichever the significant-bit layout represents; the
+  bytes are shared and unchanged, only the exclusion range and the identity
+  differ; a volume whose values fill the representable range refuses
+  (`VOX-IMG-020`) rather than aliasing a real value.
 - Core defines no threshold, density, count, fraction or face value and
-  changes no shader; the consumer supplies the values, applies the exclusion
-  before residency and discloses the report and any decline.
+  changes no shader; the consumer supplies the values, adopts a sentinel when
+  the source has none, applies the exclusion before residency and discloses
+  the report and any decline.
 - This is a rendering-quality correction, not a performance, diagnostic,
   clinical, patient-use, release or distribution claim.

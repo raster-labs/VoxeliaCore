@@ -30,6 +30,13 @@
    "requirements": [
     "REQ-CORE-PSE-004"
    ]
+  },
+  {
+   "id": "PSE-T005",
+   "name": "ScalarVolumeExclusionSentinelTests (adoptsBelowMinimum, adoptsAboveMaximumOrRefuses)",
+   "requirements": [
+    "REQ-CORE-PSE-005"
+   ]
   }
  ]
 }
