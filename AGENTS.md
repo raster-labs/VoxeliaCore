@@ -676,3 +676,28 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   frame/history or replacement admission. Reclamation never releases a cache
   held by another active operation, and genuine resource shortages still refuse.
 - No clinical, patient-use, release or distribution claim is made.
+
+## Constant-field reconstruction successor
+
+- The owner's 2026-09-07 instruction to correct visible grain during zoom,
+  rotate and spin authorizes a narrow numerical correction from exact Core
+  baseline `bf77962977e2123416a1f1da69c238d59feaf17a` and tree
+  `59e6be3505bc4dc07befad940a61277d8a0767ac` on the current successor branch.
+- A synthetic constant field exposed changing nonzero central differences
+  from rounded Float trilinear products and sums. The existing hard headlight
+  amplifies those numerical differences although the field has no gradient.
+  The governed shader must return the first included value unchanged when
+  every positive-weight, non-excluded contributor compares exactly equal.
+  Zero-weight and excluded corners cannot disqualify that constant support.
+- Preserve the weighted arithmetic for every heterogeneous footprint and the
+  existing half-voxel bounds, edge clamping, exclusion sentinel, coverage and
+  all-excluded result. Do not add a tolerance, gradient threshold, material
+  value, rendering policy, public API, refusal, allocation or shader binding.
+  Genuine gradients retain the existing headlight arithmetic.
+- Add independent synthetic GPU witnesses in `ConstantFieldHeadlightTests.swift`
+  for constant-field motion, included support, finite constants and genuine
+  ramp shading. Extend the live WLVOI-03 checker inventory and successor
+  records; preserve predecessor records. Rebuild all five destination
+  metallibs and refresh their source authority with Xcode 26.2.
+- This is a numerical rendering-quality correction. Verification does not
+  establish a performance, clinical, patient-use, release or distribution claim.

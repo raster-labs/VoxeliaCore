@@ -1,0 +1,44 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_constant_field_reconstruction_governance",
+ "repository": "Raster-Lab/VoxeliaCore",
+ "recordId": "POST-PH12-CONSTANT-FIELD-RECONSTRUCTION-001",
+ "authority": {
+  "kind": "product_owner_instruction",
+  "date": "2026-09-07",
+  "statement": "Review and correct visible grain during zoom, rotate and spin while preserving the three runtime ownership layers."
+ },
+ "entryBase": {
+  "commit": "bf77962977e2123416a1f1da69c238d59feaf17a",
+  "tree": "59e6be3505bc4dc07befad940a61277d8a0767ac"
+ },
+ "implementation": {
+  "branch": "claude/gradient-confidence-headlight",
+  "phase": "POST-PH12-CONSTANT-FIELD-RECONSTRUCTION"
+ },
+ "scope": {
+  "diagnosis": "Rounded Float trilinear products and sums can create position-dependent scalar differences in an exactly constant synthetic field. The existing hard headlight can amplify the resulting false central differences into changing shade.",
+  "correction": "Return the first included scalar unchanged when all positive-weight, non-excluded contributors compare exactly equal. Detect equality within the existing contributor loop; use no tolerance or gradient threshold.",
+  "compatibility": "Retain the existing weighted accumulation and normalization for heterogeneous footprints, half-voxel bounds, edge clamping, exclusion sentinel, coverage and all-excluded result. Numerically equal signed zeros qualify as constant support; no signed-zero bit-pattern claim is made. Preserve genuine-gradient headlight arithmetic, scalar-domain values, consumer policies, identities, public API, refusals, allocations and shader bindings.",
+  "artifacts": "Rebuild all five destination metallibs from the governed shader and refresh source-digest authority using Xcode 26.2.",
+  "shaderSourceSha256": "7e49c74080eaf8bb492604c143ee37141be2f8b8f974de89de480e0605ee596d",
+  "evidence": "Independently generated finite scalar fields only; no source-study data. Permanent GPU witnesses cover motion, included support, finite extrema and genuine gradients."
+ },
+ "verification": {
+  "baselineSourceSha256": "edcf7c38854ea3273cfec53fa4d16bae22b01bb432483123380a2b93369898c1",
+  "baselineRegression": "All four permanent methods executed against the preceding staged artifact. Constant-field motion and included-support regressions failed; finite-extrema and genuine-ramp witnesses passed.",
+  "correctedArtifactStatus": "focused_tests_passed",
+  "correctedRegression": "All four permanent physical GPU methods passed against the successor artifact with Xcode 26.2. Constant-field material and inter-pose differences were zero; support, finite-extrema and genuine-ramp witnesses passed.",
+  "focusedSuite": "23 tests in four suites passed: four constant-field, four history-raster motion, nine block-skipping and six gradient-confidence witnesses.",
+  "heterogeneousDevelopmentComparison": "Separate synthetic included and excluded ramp comparisons each covered 72 frames and 2,654,208 Float components between baseline and corrected artifacts, with zero changed bits. This diagnostic supports compatibility and is not a performance or qualification verdict.",
+  "fullVerificationStatus": "passed",
+  "fullVerification": "Scripts/verify.sh exited 0 on 2026-09-07: lint, conformance, build, complete tests, platform probes and five-artifact replay passed."
+ },
+ "claims": {
+  "renderingQualityCorrection": true,
+  "performance": false,
+  "clinical": false,
+  "patientUse": false,
+  "release": false
+ }
+}

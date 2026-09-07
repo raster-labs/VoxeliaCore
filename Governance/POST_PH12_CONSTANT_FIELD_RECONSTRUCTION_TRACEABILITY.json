@@ -1,0 +1,27 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_constant_field_reconstruction_traceability",
+ "recordId": "POST-PH12-CONSTANT-FIELD-RECONSTRUCTION-001",
+ "tests": [
+  {
+   "id": "CFR-T001",
+   "name": "ConstantFieldHeadlightTests.flatFieldMotionInvariant",
+   "requirements": ["REQ-CORE-CFR-001"]
+  },
+  {
+   "id": "CFR-T002",
+   "name": "ConstantFieldHeadlightTests.constantIncludedSupport",
+   "requirements": ["REQ-CORE-CFR-002"]
+  },
+  {
+   "id": "CFR-T003",
+   "name": "ConstantFieldHeadlightTests.finiteConstantExtrema",
+   "requirements": ["REQ-CORE-CFR-003"]
+  },
+  {
+   "id": "CFR-T004",
+   "name": "ConstantFieldHeadlightTests.genuineRampShading",
+   "requirements": ["REQ-CORE-CFR-004"]
+  }
+ ]
+}

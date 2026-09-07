@@ -34,6 +34,9 @@ static VoxeliaTrilinearSample trilinear(
     float accumulated = 0.0f;
     float includedWeight = 0.0f;
     bool encounteredExcludedCorner = false;
+    bool hasIncludedValue = false;
+    bool constantIncludedValue = true;
+    float firstIncludedValue = 0.0f;
     for (uint corner = 0; corner < 8; ++corner) {
         const uint3 offset = uint3(corner & 1, (corner >> 1) & 1, corner >> 2);
         const float weight =
@@ -51,6 +54,12 @@ static VoxeliaTrilinearSample trilinear(
             encounteredExcludedCorner = true;
             continue;
         }
+        if (!hasIncludedValue) {
+            firstIncludedValue = sample;
+            hasIncludedValue = true;
+        } else if (sample != firstIncludedValue) {
+            constantIncludedValue = false;
+        }
         accumulated += weight * sample;
         includedWeight += weight;
     }
@@ -58,10 +67,13 @@ static VoxeliaTrilinearSample trilinear(
         return {0.0f, 0.0f, true};
     }
     if (!encounteredExcludedCorner) {
-        return {accumulated, 1.0f, true};
+        // A convex combination of equal contributors is that exact value.
+        // Preserve it before rounded products can create a false gradient
+        // that the hard headlight would amplify into changing surface shade.
+        return {constantIncludedValue ? firstIncludedValue : accumulated, 1.0f, true};
     }
     return {
-        accumulated / includedWeight,
+        constantIncludedValue ? firstIncludedValue : accumulated / includedWeight,
         clamp(includedWeight, 0.0f, 1.0f),
         true,
     };

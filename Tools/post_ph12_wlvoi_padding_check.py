@@ -190,6 +190,13 @@ EXPECTED_INVENTORY = {
     ("A", "Governance/POST_PH12_PRESENTATION_HISTORY_RASTER_CORRECTION_GOVERNANCE.json"),
     ("A", "Governance/POST_PH12_PRESENTATION_HISTORY_RASTER_CORRECTION_REQUIREMENTS.json"),
     ("A", "Governance/POST_PH12_PRESENTATION_HISTORY_RASTER_CORRECTION_TRACEABILITY.json"),
+    # Constant-field reconstruction successor (AGENTS.md, 2026-09-07):
+    # exact equal included contributors cannot acquire a rounded gradient.
+    # The governed shader and its artifacts are already inventoried above.
+    ("A", "Tests/VoxeliaCoreFoundationTests/ConstantFieldHeadlightTests.swift"),
+    ("A", "Governance/POST_PH12_CONSTANT_FIELD_RECONSTRUCTION_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_CONSTANT_FIELD_RECONSTRUCTION_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_CONSTANT_FIELD_RECONSTRUCTION_TRACEABILITY.json"),
 }
 REQUIREMENTS = {f"REQ-CORE-WLVOI-PAD-{number:03d}" for number in range(1, 6)}
 TESTS = {f"WLVOI-PAD-T{number:03d}" for number in range(1, 8)}
@@ -372,6 +379,13 @@ def source_contract_errors(sources: dict[str, str]) -> list[str]:
             "const device float2 *blockRanges [[buffer(5)]]",
             "const uint blockEdge = counts[2].w;",
             "range.x > range.y || range.y <= zeroBelow || range.x >= zeroAbove",
+            # Constant-field reconstruction successor: equality is exact and
+            # heterogeneous footprints retain their weighted arithmetic.
+            "bool constantIncludedValue = true;",
+            "else if (sample != firstIncludedValue)",
+            "constantIncludedValue = false;",
+            "constantIncludedValue ? firstIncludedValue : accumulated, 1.0f, true",
+            "constantIncludedValue ? firstIncludedValue : accumulated / includedWeight",
         ),
     }
     for relative, tokens in required_tokens.items():
@@ -473,6 +487,12 @@ def witness_errors(root: Path = ROOT) -> list[str]:
             "inclusiveLowerBound: -32_768",
             "MetalScalarSampleEncoding.excludedBitPattern",
             "lifetimePhysicalReleaseCount == 1",
+        ),
+        "ConstantFieldHeadlightTests.swift": (
+            "func flatFieldMotionInvariant(",
+            "func constantIncludedSupport(",
+            "func finiteConstantExtrema(",
+            "func genuineRampShading(",
         ),
     }
     directory = root / "Tests/VoxeliaCoreFoundationTests"
