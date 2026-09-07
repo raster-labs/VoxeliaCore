@@ -102,6 +102,22 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
     public let interactivePresentationEvidence: RenderPresentationEvidence
     public let contentIdentity: VoxeliaDigest
 
+    /// A higher rung never marches fewer rays than a lower one: an absent
+    /// ray raster is the full presented viewport and therefore never below a
+    /// committed raster, while a committed raster never sits above an
+    /// absent one.
+    static func rayRasterOrdered(
+        lower: RenderQualityCommitment,
+        higher: RenderQualityCommitment
+    ) -> Bool {
+        switch (lower.presentationRayRaster, higher.presentationRayRaster) {
+        case (nil, nil), (.some, nil): true
+        case (nil, .some): false
+        case (.some(let low), .some(let high)):
+            high.pixelCount >= low.pixelCount
+        }
+    }
+
     public init(
         qualityRungs: [RenderQualityCommitment],
         settledQuality: RenderQualityCommitment? = nil,
@@ -127,7 +143,8 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
                   higher.presentationReconstructionRadius
                       <= lower.presentationReconstructionRadius,
                   higher.presentationHistoryWeight
-                      <= lower.presentationHistoryWeight else {
+                      <= lower.presentationHistoryWeight,
+                  Self.rayRasterOrdered(lower: lower, higher: higher) else {
                 throw RenderingContractError.invalidPolicyRungOrder(index: index)
             }
         }

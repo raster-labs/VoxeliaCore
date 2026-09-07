@@ -62,4 +62,6 @@ public enum RenderingContractError: Error, Equatable, Sendable {
     case invalidHeadlightPolicy
     case invalidPresentationReconstruction
     case presentationReconstructionRequiresPresentationOnly
+    case invalidPresentationRayRaster
+    case invalidPresentationHistoryMotion
 }

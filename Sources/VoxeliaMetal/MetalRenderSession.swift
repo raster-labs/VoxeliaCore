@@ -178,8 +178,10 @@ public final class MetalRenderSession {
   }
 
   /// The session's presentation history raster: allocated and ledger-accounted
-  /// only while a committed history weight is presented, emptied at every
-  /// interaction begin and resize, and released at close.
+  /// only while a frame writes it (a committed history weight, a retaining
+  /// commitment or the `replace` directive), emptied at every resize and at
+  /// every interaction begin under a commitment that does not retain it, and
+  /// released at close.
   public var presentationHistory: MetalPresentationHistory { history }
 
   private static func historyReservationIdentity(
@@ -313,9 +315,14 @@ public final class MetalRenderSession {
   ) throws -> RenderPolicyCommitment {
     try requireOpen()
     let commitment = try policy.beginInteraction(identity)
-    // Every interaction starts its own accumulation: no frame of a previous
-    // interaction is ever blended into this one.
-    history.reset()
+    // An interaction under a commitment that does not retain the history
+    // starts its own accumulation: no frame of a previous interaction is
+    // blended into it. A retaining commitment continues from the raster the
+    // history holds (the settled frame that retained it, or the last blended
+    // frame); a resize still starts afresh.
+    if !commitment.quality.retainsPresentationHistory {
+      history.reset()
+    }
     return commitment
   }
 
@@ -334,7 +341,8 @@ public final class MetalRenderSession {
 
   public func submit(
     scene: RenderScene,
-    mode: RenderPolicyMode
+    mode: RenderPolicyMode,
+    historyDirective: RenderPresentationHistoryDirective = .blend
   ) async throws -> MetalRenderSessionFrameDecision {
     try beginOperation()
     defer { finishOperation() }
@@ -379,7 +387,8 @@ public final class MetalRenderSession {
         reservationIdentity: reservationIdentity,
         history: history,
         evidence: evidence,
-        onGlass: onGlass
+        onGlass: onGlass,
+        historyDirective: historyDirective
       )
       switch decision {
       case .executionSuppressed(let reason):

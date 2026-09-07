@@ -1,0 +1,42 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_presentation_raster_mapping_governance",
+ "repository": "Raster-Lab/VoxeliaCore",
+ "recordId": "POST-PH12-PRESENTATION-RASTER-MAPPING-001",
+ "authority": {
+  "kind": "product_owner_instruction",
+  "date": "2026-09-07",
+  "statement": "After the cadence correction the integrated RasterOneImage Voxelia 3D presentation still does not meet the owner's quality bar in motion; the correction belongs in the Voxelia stack.",
+  "diagnosis": "Numerical audit of screen recordings: moving frames keep about one twentieth of the settled frame's high-frequency energy because a 960-pixel drawable is magnified 2.7 times by the compositor after a box average and a history blend at the ray raster; the visible settle pop is dominated by temporal-history lag at gesture end; every gesture start and settle resizes the drawable and empties the history."
+ },
+ "entryBase": {
+  "commit": "9302458307c9934642bbc9524c721adde1e388be",
+  "tree": "89622b5c0decbf53ddb0eac94721212dff77ceec"
+ },
+ "implementation": {
+  "branch": "claude/gradient-confidence-headlight",
+  "phase": "POST-PH12-PRESENTATION-RASTER-MAPPING",
+  "candidateCommitRecordedExternallyAfterQualification": true
+ },
+ "scope": {
+  "commitment": "RenderQualityCommitment.presentationRayRaster (rays marched at a raster no larger than the presented viewport; the presentation pass reconstructs every presented pixel with the edge-clamped Mitchell-Netravali kernel, B = C = 1/3, end rays on end pixels), presentationHistoryMotionScale (history weight attenuated linearly to zero by the ray-raster displacement of the volume corners between consecutive presented cameras) and retainsPresentationHistory (the presented raster is written into the history without a weight and an interaction under such a commitment continues from the retained history); identities v1-v3 byte-identical, v4 binds all presentation fields only when one of the three is committed",
+  "request": "RenderRequest.rayRaster and RenderResult.rayRaster; the pixel budget and the admitted samples are the ray raster's; a ray raster larger than the viewport or paired with a box radius refuses (VOX-REN-054), a motion scale without a weight or non-positive refuses (VOX-REN-055), and every mapping commitment is presentation-only (VOX-REN-053)",
+  "directive": "RenderPresentationHistoryDirective.blend (historical) and .replace (a frame presented without any history share and written as the new history) on MetalRenderSession.submit",
+  "history": "MetalPresentationHistory keeps the camera and the camera-independent scene identity (RenderScene.presentationContentIdentity) of the raster it holds; a raster of other content is never blended; the session empties the history at every resize and at every interaction begin under a commitment that does not retain it",
+  "executor": "a third count row carries the presented raster and the history-write flag on both preparation paths; resident frames march the ray raster and present it onto the drawable; the transient path refuses mapping commitments (VOX-MTL-039) rather than ignoring them",
+  "shader": "voxeliaPresentationFragment maps a smaller ray raster with the Mitchell-Netravali kernel, clamps the reconstruction before blending, and writes the history only when the frame's flag says so; a one-to-one raster runs the historical arithmetic unchanged",
+  "shaderSourceSha256": "b0287703a0c5fcc1c57409323255ab60d72d2dc80ff39a6e6e0c0f21e7a16df6",
+  "newRefusals": [
+   "VOX-REN-054",
+   "VOX-REN-055",
+   "VOX-MTL-039"
+  ]
+ },
+ "claims": {
+  "renderingQualityCorrection": true,
+  "performance": false,
+  "clinical": false,
+  "patientUse": false,
+  "release": false
+ }
+}

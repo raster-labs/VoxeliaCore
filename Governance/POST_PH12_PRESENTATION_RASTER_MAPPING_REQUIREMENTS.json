@@ -1,0 +1,63 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_presentation_raster_mapping_requirements",
+ "recordId": "POST-PH12-PRESENTATION-RASTER-MAPPING-001",
+ "requirements": [
+  {
+   "id": "REQ-CORE-PRM-001",
+   "statement": "A quality commitment may carry a ray raster, a history motion scale and history retention; each validates, the three bind the v4 identity only when committed, and every historical identity is preserved byte for byte.",
+   "verification": [
+    "PRM-T001"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PRM-002",
+   "statement": "A request under a ray-raster commitment is admitted on the ray raster's pixel count, exposes the ray raster it marches, refuses a raster larger than its viewport, and refuses any readback intent.",
+   "verification": [
+    "PRM-T002"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PRM-003",
+   "statement": "A higher quality rung never marches fewer rays than a lower one; an absent raster is unbounded.",
+   "verification": [
+    "PRM-T003"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PRM-004",
+   "statement": "The staged presentation fragment reconstructs a smaller ray raster onto the presented raster with the Mitchell-Netravali kernel (constants reproduced exactly, linear ramps reproduced where every tap is inside, end rays on end pixels), writes the history only on request, blends at presented resolution, and leaves a one-to-one raster byte-identical to the historical path.",
+   "verification": [
+    "PRM-T004"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PRM-005",
+   "statement": "The motion displacement is the mean ray-raster shift of the volume corners between two cameras; a frame writes the history under a weight, a retaining commitment or the replace directive and under nothing else.",
+   "verification": [
+    "PRM-T005"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PRM-006",
+   "statement": "A session empties its history at interaction begin under a commitment that does not retain it, keeps it under a retaining commitment, and still empties it at every resize.",
+   "verification": [
+    "PRM-T006"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PRM-007",
+   "statement": "The history raster records the camera and the camera-independent content identity of the frame it holds and offers it only to frames of the same content.",
+   "verification": [
+    "PRM-T007"
+   ],
+   "truthState": "implemented_and_tested"
+  }
+ ]
+}

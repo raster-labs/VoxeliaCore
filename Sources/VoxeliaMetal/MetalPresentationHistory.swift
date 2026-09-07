@@ -30,6 +30,8 @@ public final class MetalPresentationHistory: @unchecked Sendable {
   private var viewport: RenderViewport?
   private var permit: ResourceReservationPermit?
   private var holdsPresentedFrame = false
+  private var presentedCamera: ParallelRenderCamera?
+  private var presentedContentIdentity: VoxeliaDigest?
 
   public init(reservationIdentity: ResourceReservationIdentity) {
     self.reservationIdentity = reservationIdentity
@@ -50,10 +52,31 @@ public final class MetalPresentationHistory: @unchecked Sendable {
     lock.withLock { viewport }
   }
 
+  /// Camera of the frame the history raster currently holds, if any.
+  public var presentedRasterCamera: ParallelRenderCamera? {
+    lock.withLock { holdsPresentedFrame ? presentedCamera : nil }
+  }
+
+  /// Camera of the held frame when it presents the given content (a scene's
+  /// `presentationContentIdentity`); a raster of other content is never
+  /// blended into a frame of this one.
+  public func presentedRaster(
+    of contentIdentity: VoxeliaDigest
+  ) -> ParallelRenderCamera? {
+    lock.withLock {
+      holdsPresentedFrame && presentedContentIdentity == contentIdentity
+        ? presentedCamera : nil
+    }
+  }
+
   /// Empties the history without releasing the raster: the next blended frame
   /// starts a new accumulation.
   public func reset() {
-    lock.withLock { holdsPresentedFrame = false }
+    lock.withLock {
+      holdsPresentedFrame = false
+      presentedCamera = nil
+      presentedContentIdentity = nil
+    }
   }
 
   /// Bytes the history reserves for a viewport.
@@ -96,13 +119,22 @@ public final class MetalPresentationHistory: @unchecked Sendable {
       permit = reserved
       self.viewport = viewport
       holdsPresentedFrame = false
+      presentedCamera = nil
+      presentedContentIdentity = nil
     }
     return allocated
   }
 
   /// Records that the raster now holds a presented frame.
-  func markPresented() {
-    lock.withLock { holdsPresentedFrame = true }
+  func markPresented(
+    camera: ParallelRenderCamera,
+    contentIdentity: VoxeliaDigest
+  ) {
+    lock.withLock {
+      holdsPresentedFrame = true
+      presentedCamera = camera
+      presentedContentIdentity = contentIdentity
+    }
   }
 
   /// Releases the raster and its reservation, if any.
@@ -113,6 +145,8 @@ public final class MetalPresentationHistory: @unchecked Sendable {
       permit = nil
       viewport = nil
       holdsPresentedFrame = false
+      presentedCamera = nil
+      presentedContentIdentity = nil
       return current
     }
     if let released {

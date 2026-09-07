@@ -509,3 +509,44 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   on-glass evidence. No shader, refusal or residency change.
 - This is a cadence correction, not a performance, diagnostic, clinical,
   patient-use, release or distribution claim.
+
+## Presentation raster mapping successor
+
+- A numerical audit of the built product's screen recordings (2026-09-07)
+  showed that moving frames kept about one twentieth of the settled frame's
+  high-frequency energy: the rays were marched into a 960-pixel drawable that
+  the compositor magnified 2.7 times after the box average and the history
+  blend ran at the ray raster; the visible settle pop was dominated by the
+  temporal history's lag at gesture end; and every gesture start and settle
+  resized the drawable and emptied the history. This increment extends branch
+  `claude/gradient-confidence-headlight` from exact Core baseline
+  `9302458307c9934642bbc9524c721adde1e388be`.
+- `RenderQualityCommitment` gains `presentationRayRaster` (the rays are
+  marched at a raster no larger than the presented viewport and the
+  presentation pass reconstructs every presented pixel with the edge-clamped
+  Mitchell–Netravali kernel, B = C = 1/3, end rays on end pixels),
+  `presentationHistoryMotionScale` (the history weight falls linearly to zero
+  with the ray-raster displacement of the volume corners between consecutive
+  presented cameras) and `retainsPresentationHistory` (the presented raster is
+  written into the history without a weight, and an interaction under such a
+  commitment continues from the retained history). The v4 identity binds all
+  presentation fields only when one of the three is committed; v1–v3 stay
+  byte-identical. `RenderRequest`/`RenderResult` expose `rayRaster`; the pixel
+  budget and the admitted samples are the ray raster's. Refusals
+  `VOX-REN-054` (ray raster larger than the viewport or paired with a box
+  radius), `VOX-REN-055` (motion scale without a weight or non-positive) and
+  `VOX-MTL-039` (mapping commitment on the transient presentation path) are
+  added; mapping commitments are presentation-only (`VOX-REN-053`).
+- `MetalRenderSession.submit` takes a `RenderPresentationHistoryDirective`
+  (`blend`, historical; `replace` presents without any history share and
+  writes the frame as the new history). The history keeps the camera and the
+  camera-independent scene identity (`RenderScene.presentationContentIdentity`)
+  of the raster it holds and never offers a raster of other content; the
+  session empties it at every resize and at every interaction begin under a
+  commitment that does not retain it. The executor packs a third count row
+  (presented raster, history-write flag) on both preparation paths; a
+  one-to-one raster runs the historical fragment arithmetic unchanged.
+- Core defines no raster size, weight, scale or directive policy; the
+  consumer commits them. Five metallibs are rebuilt with the replay recipe.
+- This is a rendering-quality correction, not a performance, diagnostic,
+  clinical, patient-use, release or distribution claim.

@@ -378,14 +378,25 @@ struct PresentationReconstructionTests {
     #expect(resources.activeReservationCount == 1)
     let smallBytes = try MetalPresentationHistory.requiredBytes(for: small)
     #expect(resources.residentBytes >= smallBytes)
-    history.markPresented()
+    let fixture = try Fixture.make()
+    history.markPresented(
+      camera: fixture.scene.camera,
+      contentIdentity: fixture.scene.presentationContentIdentity
+    )
     #expect(history.holdsPresentedRaster)
+    #expect(history.presentedRasterCamera == fixture.scene.camera)
+    #expect(
+      history.presentedRaster(of: fixture.scene.presentationContentIdentity)
+        == fixture.scene.camera
+    )
+    #expect(history.presentedRaster(of: fixture.scene.volume.contentIdentity) == nil)
     let same = try await history.prepare(viewport: small, device: device, ledger: ledger)
     let keptRaster = ObjectIdentifier(same as AnyObject) == ObjectIdentifier(raster as AnyObject)
     #expect(keptRaster)
     #expect(history.holdsPresentedRaster)
     history.reset()
     #expect(!history.holdsPresentedRaster)
+    #expect(history.presentedRasterCamera == nil)
     #expect(history.isAllocated)
     let wide = try RenderViewport(columns: 48, rows: 16)
     let replaced = try await history.prepare(viewport: wide, device: device, ledger: ledger)
@@ -416,6 +427,265 @@ struct PresentationReconstructionTests {
   }
 
   // MARK: - Helpers
+
+
+  // MARK: - Presentation raster mapping successor
+
+  @Test("ray raster, motion scale and retention validate and bind the v4 identity only when committed")
+  func rasterMappingContract() throws {
+    let historicalBlended = try Self.commitment(historyWeight: 0.5)
+    let plainV4Shape = try Self.mapped(weight: 0.5)
+    #expect(plainV4Shape == historicalBlended)
+    #expect(plainV4Shape.contentIdentity == historicalBlended.contentIdentity)
+    let raster = try RenderViewport(columns: 4, rows: 2)
+    let mapped = try Self.mapped(rayRaster: raster)
+    let mappedRetaining = try Self.mapped(rayRaster: raster, retains: true)
+    let retainingOnly = try Self.mapped(retains: true)
+    let motion = try Self.mapped(weight: 0.5, motionScale: 6)
+    let identities = [
+      historicalBlended.contentIdentity, mapped.contentIdentity,
+      mappedRetaining.contentIdentity, retainingOnly.contentIdentity,
+      motion.contentIdentity, try Self.commitment().contentIdentity,
+    ]
+    #expect(Set(identities).count == identities.count)
+    #expect(mapped.presentationRayRaster == raster)
+    #expect(mapped.mapsPresentation)
+    #expect(!mapped.presentsReconstruction)
+    #expect(retainingOnly.mapsPresentation)
+    #expect(try Self.mapped(rayRaster: raster).contentIdentity == mapped.contentIdentity)
+    let viewport = try RenderViewport(columns: 8, rows: 8)
+    #expect(mapped.rayViewport(for: viewport) == raster)
+    #expect(historicalBlended.rayViewport(for: viewport) == viewport)
+    #expect(throws: RenderingContractError.invalidPresentationRayRaster) {
+      try Self.mapped(rayRaster: raster, radius: 1)
+    }
+    #expect(throws: RenderingContractError.invalidPresentationHistoryMotion) {
+      try Self.mapped(motionScale: 6)
+    }
+    for scale in [0, -1, Double.nan, Double.infinity] {
+      #expect(throws: RenderingContractError.invalidPresentationHistoryMotion) {
+        try Self.mapped(weight: 0.5, motionScale: scale)
+      }
+    }
+  }
+
+  @Test("a request marches the committed ray raster and is admitted on its pixel count")
+  func rasterMappingRequest() throws {
+    let fixture = try Fixture.make()
+    let raster = try RenderViewport(columns: 4, rows: 2)
+    // Eight ray pixels fit a budget of eight even though the presented
+    // viewport holds sixty-four.
+    let mapped = try Self.mapped(rayRaster: raster, maximumPixelCount: 8)
+    let request = try RenderRequest(
+      scene: fixture.scene,
+      viewport: fixture.viewport,
+      quality: mapped,
+      outputProfile: .displayPremultipliedRGBA8,
+      outputIntent: .presentationOnly
+    )
+    #expect(request.rayRaster == raster)
+    #expect(request.viewport == fixture.viewport)
+    #expect(request.maximumAdmittedSamples == 8 * request.samplesPerRay)
+    let unmapped = try RenderRequest(
+      scene: fixture.scene,
+      viewport: fixture.viewport,
+      quality: Self.commitment(),
+      outputProfile: .displayPremultipliedRGBA8,
+      outputIntent: .presentationOnly
+    )
+    #expect(unmapped.rayRaster == fixture.viewport)
+    #expect(unmapped.contentIdentity != request.contentIdentity)
+    #expect(throws: RenderingContractError.invalidPresentationRayRaster) {
+      try RenderRequest(
+        scene: fixture.scene,
+        viewport: fixture.viewport,
+        quality: Self.mapped(rayRaster: RenderViewport(columns: 16, rows: 2)),
+        outputProfile: .displayPremultipliedRGBA8,
+        outputIntent: .presentationOnly
+      )
+    }
+    for quality in [mapped, try Self.mapped(retains: true)] {
+      #expect(
+        throws: RenderingContractError.presentationReconstructionRequiresPresentationOnly
+      ) {
+        try RenderRequest(
+          scene: fixture.scene,
+          viewport: fixture.viewport,
+          quality: quality,
+          outputProfile: .linearPremultipliedRGBA64,
+          outputIntent: .offscreenReadback
+        )
+      }
+    }
+  }
+
+  @Test("a higher rung never marches fewer rays than a lower one")
+  func rasterMappingRungOrder() throws {
+    let budget = try RenderPolicyDuration(nanoseconds: 1_000_000)
+    func rung(_ raster: RenderViewport?, samples: UInt64) throws -> RenderQualityCommitment {
+      try RenderQualityCommitment(
+        sampleStepLength: 0.5,
+        referenceSampleLength: 0.5,
+        maximumPixelCount: 1_000,
+        maximumSamplesPerRay: samples,
+        maximumTotalSamples: 1_000 * samples,
+        presentationReconstructionRadius: 0,
+        presentationHistoryWeight: 0,
+        presentationRayRaster: raster,
+        presentationHistoryMotionScale: nil,
+        retainsPresentationHistory: false
+      )
+    }
+    let small = try RenderViewport(columns: 8, rows: 4)
+    let large = try RenderViewport(columns: 16, rows: 8)
+    func configuration(_ rungs: [RenderQualityCommitment]) throws -> RenderPolicyConfiguration {
+      try RenderPolicyConfiguration(
+        qualityRungs: rungs,
+        interactiveBudget: budget,
+        settledBudget: budget,
+        promotionEvidenceCount: 1,
+        initialRungIndex: 0
+      )
+    }
+    _ = try configuration([rung(small, samples: 10), rung(large, samples: 20)])
+    _ = try configuration([rung(small, samples: 10), rung(nil, samples: 20)])
+    #expect(throws: RenderingContractError.invalidPolicyRungOrder(index: 1)) {
+      try configuration([rung(large, samples: 10), rung(small, samples: 20)])
+    }
+    #expect(throws: RenderingContractError.invalidPolicyRungOrder(index: 1)) {
+      try configuration([rung(nil, samples: 10), rung(large, samples: 20)])
+    }
+  }
+
+  @Test("the staged fragment maps a smaller ray raster onto the presented raster and writes history on request")
+  func rasterMappingWitness() throws {
+    guard let device = MTLCreateSystemDefaultDevice() else {
+      Issue.record("A physical Metal device is required")
+      return
+    }
+    let harness = try FragmentHarness(device: device)
+    let rayColumns = 4
+    let rayRows = 3
+    let columns = 9
+    let rows = 7
+    // A constant raster reproduces exactly: the kernel partitions unity.
+    let constant = [SIMD4<Float>](
+      repeating: SIMD4(0.25, 0.5, 0.75, 1), count: rayColumns * rayRows
+    )
+    let constantOut = try harness.present(
+      pixels: constant, columns: rayColumns, rows: rayRows, radius: 0,
+      presentationColumns: columns, presentationRows: rows
+    )
+    #expect(constantOut.count == columns * rows)
+    #expect(Self.maximumError(constantOut, [SIMD4<Float>](repeating: constant[0], count: columns * rows)) <= 1e-5)
+    // A horizontal ramp is reproduced where every tap lies inside the raster
+    // (columns 3...5 of the presented raster sample rays 1 to 2).
+    var ramp = [SIMD4<Float>]()
+    for _ in 0..<rayRows {
+      for column in 0..<rayColumns {
+        let value = Float(column) / Float(rayColumns - 1)
+        ramp.append(SIMD4(value, value, value, 1))
+      }
+    }
+    let rampOut = try harness.present(
+      pixels: ramp, columns: rayColumns, rows: rayRows, radius: 0,
+      presentationColumns: columns, presentationRows: rows
+    )
+    for column in 3...5 {
+      let expected = Float(column) * Float(rayColumns - 1) / Float(columns - 1) / Float(rayColumns - 1)
+      let observed = rampOut[column + 3 * columns].x
+      #expect(abs(observed - expected) <= 1e-4)
+    }
+    // End rays sit on the end presented pixels: the mapped corner is the
+    // clamped kernel of the corner ray (0.944 of ray 0 and 0.056 of ray 1).
+    let corner = rampOut[0].x
+    #expect(abs(corner - (1.0 / 18.0) * ramp[1].x) <= 1e-4)
+    // History write without a weight (retention): the presented raster lands
+    // in the history; without the flag the history is untouched.
+    let history = try harness.makeSharedBuffer(
+      [SIMD4<Float>](repeating: SIMD4(9, 9, 9, 9), count: columns * rows)
+    )
+    _ = try harness.present(
+      pixels: ramp, columns: rayColumns, rows: rayRows, radius: 0,
+      history: history, presentationColumns: columns, presentationRows: rows,
+      historyWrite: false
+    )
+    #expect(harness.contents(of: history, count: columns * rows)[10].x == 9)
+    let written = try harness.present(
+      pixels: ramp, columns: rayColumns, rows: rayRows, radius: 0,
+      history: history, presentationColumns: columns, presentationRows: rows,
+      historyWrite: true
+    )
+    // The presented readback is half-rounded; the history keeps the float raster.
+    #expect(Self.maximumError(harness.contents(of: history, count: columns * rows), written) <= 1e-3)
+    // A blended frame at presented resolution mixes the history it wrote.
+    let blended = try harness.present(
+      pixels: constant, columns: rayColumns, rows: rayRows, radius: 0,
+      historyWeight: 0.5, historyPresented: true, history: history,
+      presentationColumns: columns, presentationRows: rows
+    )
+    var expected = [SIMD4<Float>]()
+    for value in written { expected.append(0.5 * constant[0] + 0.5 * value) }
+    #expect(Self.maximumError(blended, expected) <= 2e-3)
+    // A one-to-one third row leaves the historical path byte-identical.
+    let identity = try harness.present(
+      pixels: ramp, columns: rayColumns, rows: rayRows, radius: 0
+    )
+    #expect(Self.maximumError(identity, ramp) <= 1e-3)
+  }
+
+  @Test("the motion displacement is the mean ray-raster shift of the volume corners")
+  func motionDisplacement() throws {
+    let fixture = try Fixture.make()
+    let camera = fixture.scene.camera
+    let shifted = try ParallelRenderCamera(
+      nearPlaneOrigin: FinitePoint3D(
+        x: camera.nearPlaneOrigin.x - 3,
+        y: camera.nearPlaneOrigin.y + 4,
+        z: camera.nearPlaneOrigin.z
+      ),
+      columnDirection: camera.columnDirection,
+      rowDirection: camera.rowDirection,
+      viewDirection: camera.viewDirection,
+      columnSpacing: camera.columnSpacing,
+      rowSpacing: camera.rowSpacing,
+      depth: camera.depth
+    )
+    let displacement = try MetalVolumeExecutor.presentationMotionDisplacement(
+      from: camera, to: shifted, geometry: fixture.scene.volume.geometry
+    )
+    #expect(abs(displacement - 5) <= 1e-9)
+    let still = try MetalVolumeExecutor.presentationMotionDisplacement(
+      from: camera, to: camera, geometry: fixture.scene.volume.geometry
+    )
+    #expect(still == 0)
+    #expect(MetalVolumeExecutor.writesPresentationHistory(try Self.commitment(), directive: .blend) == false)
+    #expect(MetalVolumeExecutor.writesPresentationHistory(try Self.commitment(), directive: .replace))
+    #expect(MetalVolumeExecutor.writesPresentationHistory(try Self.mapped(retains: true), directive: .blend))
+    #expect(MetalVolumeExecutor.writesPresentationHistory(try Self.commitment(historyWeight: 0.5), directive: .blend))
+  }
+
+  private static func mapped(
+    rayRaster: RenderViewport? = nil,
+    radius: Int = 0,
+    weight: Double = 0,
+    motionScale: Double? = nil,
+    retains: Bool = false,
+    maximumPixelCount: UInt64 = 64
+  ) throws -> RenderQualityCommitment {
+    try RenderQualityCommitment(
+      sampleStepLength: 0.5,
+      referenceSampleLength: 0.5,
+      maximumPixelCount: maximumPixelCount,
+      maximumSamplesPerRay: 64,
+      maximumTotalSamples: 4_096,
+      presentationReconstructionRadius: radius,
+      presentationHistoryWeight: weight,
+      presentationRayRaster: rayRaster,
+      presentationHistoryMotionScale: motionScale,
+      retainsPresentationHistory: retains
+    )
+  }
 
   private static func opaque(_ domain: String, _ byte: UInt8) throws -> VoxeliaOpaqueIdentity {
     VoxeliaOpaqueIdentity(
@@ -588,11 +858,23 @@ struct PresentationReconstructionTests {
     func present(
       pixels: [SIMD4<Float>], columns: Int, rows: Int, radius: UInt32,
       historyWeight: Float = 0, historyPresented: Bool = false,
-      history: (any MTLBuffer)? = nil
+      history: (any MTLBuffer)? = nil,
+      presentationColumns: Int? = nil, presentationRows: Int? = nil,
+      historyWrite: Bool? = nil
     ) throws -> [SIMD4<Float>] {
+      let rayColumns = columns
+      let rayRows = rows
+      let columns = presentationColumns ?? rayColumns
+      let rows = presentationRows ?? rayRows
+      // Third count row as the executor packs it: the presented raster and
+      // whether the frame writes the history (a blended frame does).
       let counts = [
         SIMD4<UInt32>(0, 0, 0, 0),
-        SIMD4<UInt32>(UInt32(columns), UInt32(rows), 1, radius),
+        SIMD4<UInt32>(UInt32(rayColumns), UInt32(rayRows), 1, radius),
+        SIMD4<UInt32>(
+          UInt32(columns), UInt32(rows),
+          (historyWrite ?? (historyWeight > 0)) ? 1 : 0, 0
+        ),
       ]
       var vectors = [SIMD4<Float>](repeating: SIMD4(repeating: 0), count: 10)
       vectors[9] = SIMD4(0, 1, historyWeight, historyPresented ? 1 : 0)

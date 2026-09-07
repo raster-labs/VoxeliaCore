@@ -277,7 +277,7 @@ public actor MetalVolumeExecutor {
     }
     let targetDescriptor = await target.descriptor
     let historyBuffer = try await preparedHistoryBuffer(
-      for: request, history: history, ledger: ledger
+      for: request, history: history, ledger: ledger, directive: .blend
     )
     let prepared = try prepare(request, history: history)
     let requestedBytes = try modeledResourceBytes(
@@ -356,7 +356,12 @@ public actor MetalVolumeExecutor {
         lease: acquired,
         history: historyBuffer
       )
-      history?.markPresented()
+      if request.quality.presentationHistoryWeight > 0 {
+        history?.markPresented(
+          camera: request.scene.camera,
+          contentIdentity: request.scene.presentationContentIdentity
+        )
+      }
       let presented: RenderPresentedObservation
       switch try await presentationAuthority.recordPresented(
         presentationPermit,
@@ -408,7 +413,8 @@ public actor MetalVolumeExecutor {
     reservationIdentity: ResourceReservationIdentity,
     history: MetalPresentationHistory? = nil,
     evidence: RenderPresentationEvidence = .onGlass,
-    onGlass: OnGlassSink? = nil
+    onGlass: OnGlassSink? = nil,
+    historyDirective: RenderPresentationHistoryDirective = .blend
   ) async throws -> MetalResidentDirectPresentationDecision {
     try Task.checkCancellation()
     let request = scheduled.request
@@ -421,7 +427,7 @@ public actor MetalVolumeExecutor {
     }
     let targetDescriptor = await target.descriptor
     let historyBuffer = try await preparedHistoryBuffer(
-      for: request, history: history, ledger: ledger
+      for: request, history: history, ledger: ledger, directive: historyDirective
     )
     let useToken = try await residency.acquire(
       residentVolume,
@@ -433,7 +439,9 @@ public actor MetalVolumeExecutor {
     var useReleased = false
     let physicalLifetime = MetalPhysicalAllocationLifetimeProbe()
     do {
-      let prepared = try prepareResident(request, history: history)
+      let prepared = try prepareResident(
+        request, history: history, directive: historyDirective
+      )
       let requestedBytes = try modeledResidentFrameResourceBytes(
         for: prepared.allocationShape,
         perAllocationGranularityBytes: ledger.budget.allocationGranularityBytes
@@ -465,7 +473,13 @@ public actor MetalVolumeExecutor {
         evidence: evidence,
         onGlass: onGlass
       )
-      if case .presented = decision { history?.markPresented() }
+      if case .presented = decision,
+         Self.writesPresentationHistory(request.quality, directive: historyDirective) {
+        history?.markPresented(
+          camera: request.scene.camera,
+          contentIdentity: request.scene.presentationContentIdentity
+        )
+      }
       let lifetime = physicalLifetime.snapshot()
       guard lifetime.liveAllocationCount == 0,
             !lifetime.hasAccountingViolation else {
@@ -751,6 +765,10 @@ public actor MetalVolumeExecutor {
   /// Nine geometry/camera/quality rows plus the tenth headlight-policy row.
   static let vectorRowCount = 10
 
+  /// Count rows of a presented frame: volume shape, ray raster, and the
+  /// presentation raster the rays are mapped onto with its history-write flag.
+  static let presentationCountRowCount = 3
+
   /// Tenth vector row: consumer-supplied headlight policy. An absent policy
   /// encodes as (0, 1, 0, 0), which the shader treats as the historical hard
   /// shading over a one-voxel stencil.
@@ -769,14 +787,101 @@ public actor MetalVolumeExecutor {
     return policyRow
   }
 
+  /// Tenth vector row of a resident presented frame: the history weight this
+  /// frame blends with (the committed weight, attenuated linearly by the
+  /// ray-raster displacement of the volume since the frame the history holds
+  /// when a motion scale is committed, and zero under the `replace`
+  /// directive) and whether the history holds a raster of this content.
+  nonisolated private static func presentationPolicyRow(
+    _ row: SIMD4<Float>,
+    request: RenderRequest,
+    history: MetalPresentationHistory?,
+    directive: RenderPresentationHistoryDirective
+  ) throws -> SIMD4<Float> {
+    var policyRow = row
+    let quality = request.quality
+    let presented = history?.presentedRaster(
+      of: request.scene.presentationContentIdentity
+    )
+    var weight = quality.presentationHistoryWeight
+    if directive == .replace {
+      weight = 0
+    } else if weight > 0,
+              let scale = quality.presentationHistoryMotionScale,
+              let presented {
+      let displacement = try presentationMotionDisplacement(
+        from: presented,
+        to: request.scene.camera,
+        geometry: request.scene.volume.geometry
+      )
+      weight *= max(0, 1 - displacement / scale)
+    }
+    policyRow.z = Float(weight)
+    policyRow.w = weight > 0 && presented != nil ? 1 : 0
+    return policyRow
+  }
+
+  /// Mean ray-raster displacement of the volume's eight corner voxel centres
+  /// between two parallel cameras, in pixels of the current camera's raster.
+  nonisolated static func presentationMotionDisplacement(
+    from previous: ParallelRenderCamera,
+    to current: ParallelRenderCamera,
+    geometry: VoxelCenterGeometry
+  ) throws -> Double {
+    let dimensions = geometry.dimensions
+    var total = 0.0
+    for corner in 0..<8 {
+      let index = try FinitePoint3D(
+        x: corner & 1 == 0 ? 0 : Double(dimensions.x - 1),
+        y: corner & 2 == 0 ? 0 : Double(dimensions.y - 1),
+        z: corner & 4 == 0 ? 0 : Double(dimensions.z - 1)
+      )
+      let world = try geometry.indexToWorld.transform(index)
+      let before = try rasterPosition(of: world, in: previous)
+      let after = try rasterPosition(of: world, in: current)
+      let dx = after.column - before.column
+      let dy = after.row - before.row
+      total += (dx * dx + dy * dy).squareRoot()
+    }
+    let mean = total / 8
+    guard mean.isFinite else {
+      throw MetalContractError.presentationHistoryUnavailable
+    }
+    return mean
+  }
+
+  nonisolated private static func rasterPosition(
+    of point: FinitePoint3D,
+    in camera: ParallelRenderCamera
+  ) throws -> (column: Double, row: Double) {
+    let offset = try camera.nearPlaneOrigin.displacement(to: point)
+    return (
+      column: try offset.dot(camera.columnDirection.vector) / camera.columnSpacing,
+      row: try offset.dot(camera.rowDirection.vector) / camera.rowSpacing
+    )
+  }
+
+  /// True when a presented frame under `quality` writes the session history:
+  /// a blended frame, a retaining commitment, or the `replace` directive.
+  nonisolated static func writesPresentationHistory(
+    _ quality: RenderQualityCommitment,
+    directive: RenderPresentationHistoryDirective
+  ) -> Bool {
+    quality.presentationHistoryWeight > 0
+      || quality.retainsPresentationHistory
+      || directive == .replace
+  }
+
   /// Allocates the session's history raster for a commitment that blends
   /// history; a commitment without a history weight never touches it.
   private func preparedHistoryBuffer(
     for request: RenderRequest,
     history: MetalPresentationHistory?,
-    ledger: BoundedResourceLedger
+    ledger: BoundedResourceLedger,
+    directive: RenderPresentationHistoryDirective
   ) async throws -> (any MTLBuffer)? {
-    guard request.quality.presentationHistoryWeight > 0 else { return nil }
+    guard Self.writesPresentationHistory(request.quality, directive: directive)
+    else { return nil }
     guard let history else {
       throw MetalContractError.presentationHistoryUnavailable
     }
@@ -804,6 +909,8 @@ public actor MetalVolumeExecutor {
     let controlPointCount: UInt32
     let viewportColumns: UInt32
     let viewportRows: UInt32
+    let presentationColumns: UInt32
+    let presentationRows: UInt32
     let samplesPerRay: UInt32
     let controlRowCount: Int
     let vectorRowCount: Int
@@ -937,6 +1044,15 @@ public actor MetalVolumeExecutor {
       count: request.viewport.pixelCount,
       stride: MemoryLayout<SIMD4<Float>>.stride
     )
+    // A transient frame presents one ray per pixel and writes the history
+    // only when it blends; the ray-raster, motion and retention mappings are
+    // resident-session presentation and are refused here, never ignored.
+    guard request.quality.presentationRayRaster == nil,
+          request.quality.presentationHistoryMotionScale == nil,
+          !request.quality.retainsPresentationHistory
+    else {
+      throw MetalContractError.presentationMappingRequiresResidency
+    }
     return PreparedExecution(
       samples: samples,
       controlRows: controlRows,
@@ -944,6 +1060,7 @@ public actor MetalVolumeExecutor {
       counts: [
         SIMD4(x, y, z, controls),
         SIMD4(columns, rows, sampleCount, reconstructionRadius),
+        SIMD4(columns, rows, request.quality.presentationHistoryWeight > 0 ? 1 : 0, 0),
       ],
       outputByteCount: outputByteCount
     )
@@ -951,7 +1068,8 @@ public actor MetalVolumeExecutor {
 
   private func prepareResident(
     _ request: RenderRequest,
-    history: MetalPresentationHistory? = nil
+    history: MetalPresentationHistory? = nil,
+    directive: RenderPresentationHistoryDirective = .blend
   ) throws -> PreparedResidentExecution {
     let allocationShape = try residentPresentationAllocationShape(request)
     var controlRows = [SIMD4<Float>]()
@@ -985,10 +1103,11 @@ public actor MetalVolumeExecutor {
         Float(request.scene.lighting.rawValue),
         volume.storedValueExclusion.lowerBound == nil ? 0 : 1
       ),
-      Self.presentationPolicyRow(
+      try Self.presentationPolicyRow(
         Self.headlightPolicyRow(request.scene.headlightPolicy),
-        quality: request.quality,
-        history: history
+        request: request,
+        history: history,
+        directive: directive
       ),
     ]
     guard
@@ -1014,6 +1133,12 @@ public actor MetalVolumeExecutor {
           allocationShape.samplesPerRay,
           reconstructionRadius
         ),
+        SIMD4(
+          allocationShape.presentationColumns,
+          allocationShape.presentationRows,
+          Self.writesPresentationHistory(request.quality, directive: directive) ? 1 : 0,
+          0
+        ),
       ],
       allocationShape: allocationShape
     )
@@ -1029,8 +1154,10 @@ public actor MetalVolumeExecutor {
       let y = UInt32(exactly: dimensions.y),
       let z = UInt32(exactly: dimensions.z),
       let controls = UInt32(exactly: controlPointCount),
-      let columns = UInt32(exactly: request.viewport.columns),
-      let rows = UInt32(exactly: request.viewport.rows),
+      let columns = UInt32(exactly: request.rayRaster.columns),
+      let rows = UInt32(exactly: request.rayRaster.rows),
+      let presentationColumns = UInt32(exactly: request.viewport.columns),
+      let presentationRows = UInt32(exactly: request.viewport.rows),
       let sampleCount = UInt32(exactly: request.samplesPerRay)
     else {
       throw MetalContractError.resourceSizeOverflow
@@ -1046,12 +1173,14 @@ public actor MetalVolumeExecutor {
       controlPointCount: controls,
       viewportColumns: columns,
       viewportRows: rows,
+      presentationColumns: presentationColumns,
+      presentationRows: presentationRows,
       samplesPerRay: sampleCount,
       controlRowCount: controlRowCount,
       vectorRowCount: Self.vectorRowCount,
-      countRowCount: 2,
+      countRowCount: Self.presentationCountRowCount,
       outputByteCount: try checkedByteCount(
-        count: request.viewport.pixelCount,
+        count: request.rayRaster.pixelCount,
         stride: MemoryLayout<SIMD4<Float>>.stride
       )
     )
@@ -1419,13 +1548,15 @@ public actor MetalVolumeExecutor {
     encoder.setBuffer(vectorBuffer, offset: 0, index: 2)
     encoder.setBuffer(countBuffer, offset: 0, index: 3)
     encoder.setBuffer(outputBuffer, offset: 0, index: 4)
-    let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
+    let rayColumns = Int(prepared.allocationShape.viewportColumns)
+    let rayRows = Int(prepared.allocationShape.viewportRows)
+    let threadWidth = max(1, min(pipeline.threadExecutionWidth, rayColumns))
     let threadHeight = max(
       1,
-      min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, request.viewport.rows)
+      min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, rayRows)
     )
     encoder.dispatchThreads(
-      MTLSize(width: request.viewport.columns, height: request.viewport.rows, depth: 1),
+      MTLSize(width: rayColumns, height: rayRows, depth: 1),
       threadsPerThreadgroup: MTLSize(width: threadWidth, height: threadHeight, depth: 1)
     )
     encoder.endEncoding()

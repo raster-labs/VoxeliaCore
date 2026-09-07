@@ -90,6 +90,17 @@ public enum RenderPresentationCommitDecision: Hashable, Sendable {
 }
 
 /// What a presented observation's instant attests.
+/// How one presented frame treats the session's presentation history.
+/// `blend`, the historical behaviour, applies the commitment's history weight
+/// (attenuated by camera motion when a motion scale is committed).
+/// `replace` presents the frame without any share of the history and writes
+/// it as the new history, so a frame at a final pose carries no lag from the
+/// poses before it.
+public enum RenderPresentationHistoryDirective: String, Hashable, Sendable {
+    case blend
+    case replace
+}
+
 public enum RenderPresentationEvidence: String, Hashable, Sendable {
     /// The drawable's on-glass timestamp was observed before the frame
     /// returned (the historical evidence).

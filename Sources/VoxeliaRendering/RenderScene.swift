@@ -67,6 +67,11 @@ public struct RenderScene: Hashable, Sendable {
     /// over a one-voxel stencil.
     public let headlightPolicy: RenderHeadlightPolicy?
     public let contentIdentity: VoxeliaDigest
+    /// Identity of everything a presentation of this scene shows apart from
+    /// the camera: the volume, the transfer function, the background, the
+    /// lighting and the headlight policy. A retained presentation history is
+    /// keyed on it so a raster of other content is never blended in.
+    public let presentationContentIdentity: VoxeliaDigest
 
     public init(
         volume: NativeScalarVolume,
@@ -91,6 +96,13 @@ public struct RenderScene: Hashable, Sendable {
         try encoder.append(background.blue)
         try encoder.append(background.opacity)
         contentIdentity = encoder.finalize()
+        presentationContentIdentity = try Self.presentationIdentity(
+            volume: volume,
+            transferFunction: transferFunction,
+            background: background,
+            lighting: lighting,
+            headlightPolicy: headlightPolicy
+        )
     }
 
     public init(
@@ -118,6 +130,13 @@ public struct RenderScene: Hashable, Sendable {
         try encoder.append(background.opacity)
         encoder.append(lighting.rawValue)
         contentIdentity = encoder.finalize()
+        presentationContentIdentity = try Self.presentationIdentity(
+            volume: volume,
+            transferFunction: transferFunction,
+            background: background,
+            lighting: lighting,
+            headlightPolicy: headlightPolicy
+        )
     }
 
     /// Policy-bearing initializer. The policy is meaningful only for the
@@ -152,5 +171,37 @@ public struct RenderScene: Hashable, Sendable {
         encoder.append(lighting.rawValue)
         encoder.append(headlightPolicy.contentIdentity)
         contentIdentity = encoder.finalize()
+        presentationContentIdentity = try Self.presentationIdentity(
+            volume: volume,
+            transferFunction: transferFunction,
+            background: background,
+            lighting: lighting,
+            headlightPolicy: headlightPolicy
+        )
     }
+
+    private static func presentationIdentity(
+        volume: NativeScalarVolume,
+        transferFunction: RenderTransferFunction,
+        background: RenderLinearRGBA,
+        lighting: RenderVolumeLighting,
+        headlightPolicy: RenderHeadlightPolicy?
+    ) throws -> VoxeliaDigest {
+        var encoder = CanonicalDigestEncoder(
+            domain: try VoxeliaDigestDomain("voxelia.rendering.scene-presentation.v1")
+        )
+        encoder.append(volume.contentIdentity)
+        encoder.append(transferFunction.contentIdentity)
+        try encoder.append(background.red)
+        try encoder.append(background.green)
+        try encoder.append(background.blue)
+        try encoder.append(background.opacity)
+        encoder.append(lighting.rawValue)
+        if let headlightPolicy {
+            try encoder.append(headlightPolicy.gradientConfidenceRamp)
+            encoder.append(UInt64(headlightPolicy.gradientStencilRadius))
+        }
+        return encoder.finalize()
+    }
+
 }

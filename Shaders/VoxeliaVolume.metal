@@ -274,6 +274,26 @@ vertex VoxeliaPresentationVertex voxeliaPresentationVertex(
     return output;
 }
 
+// Mitchell–Netravali reconstruction weight (B = C = 1/3) at a distance of
+// `t` ray-raster pixels from the sample.
+static inline float voxeliaMitchellWeight(float t) {
+    const float b = 1.0f / 3.0f;
+    const float c = 1.0f / 3.0f;
+    const float x = fabs(t);
+    if (x < 1.0f) {
+        return ((12.0f - 9.0f * b - 6.0f * c) * x * x * x
+                + (-18.0f + 12.0f * b + 6.0f * c) * x * x
+                + (6.0f - 2.0f * b)) / 6.0f;
+    }
+    if (x < 2.0f) {
+        return ((-b - 6.0f * c) * x * x * x
+                + (6.0f * b + 30.0f * c) * x * x
+                + (-12.0f * b - 48.0f * c) * x
+                + (8.0f * b + 24.0f * c)) / 6.0f;
+    }
+    return 0.0f;
+}
+
 fragment half4 voxeliaPresentationFragment(
     VoxeliaPresentationVertex input [[stage_in]],
     const device float4 *pixels [[buffer(0)]],
@@ -284,17 +304,53 @@ fragment half4 voxeliaPresentationFragment(
     const uint columns = counts[1].x;
     const uint rows = counts[1].y;
     const uint reconstructionRadius = counts[1].w;
-    // Tenth vector row, z and w: the committed history weight and whether the
-    // history raster already holds a presented frame of this interaction.
+    // Third count row: the presented raster the rays are mapped onto and
+    // whether this frame writes the history raster. A zero raster maps the
+    // rays one to one.
+    const uint presentationColumns = counts[2].x == 0u ? columns : counts[2].x;
+    const uint presentationRows = counts[2].y == 0u ? rows : counts[2].y;
+    const bool historyWrite = counts[2].z != 0u;
+    // Tenth vector row, z and w: the history weight this frame blends with
+    // and whether the history raster holds a presented frame to blend.
     const float historyWeight = vectors[9].z;
     const bool historyPresented = vectors[9].w >= 0.5f;
     const uint2 position = uint2(input.position.xy);
-    if (position.x >= columns || position.y >= rows) {
+    if (position.x >= presentationColumns || position.y >= presentationRows) {
         return half4(0.0h);
     }
-    const uint index = position.x + position.y * columns;
+    const uint index = position.x + position.y * presentationColumns;
     float4 reconstructed;
-    if (reconstructionRadius == 0u) {
+    if (presentationColumns != columns || presentationRows != rows) {
+        // Presentation raster mapping: the ray raster is smaller than the
+        // presented one and its end rays sit on the end presented pixels, so
+        // each presented pixel is reconstructed from the sixteen nearest rays
+        // with the edge-clamped Mitchell–Netravali kernel. The rays
+        // themselves are unchanged.
+        const float2 scale = float2(
+            columns > 1u ? float(columns - 1u) / float(max(presentationColumns, 2u) - 1u) : 0.0f,
+            rows > 1u ? float(rows - 1u) / float(max(presentationRows, 2u) - 1u) : 0.0f);
+        const float2 sample = float2(position) * scale;
+        const int2 base = int2(floor(sample));
+        const float2 fraction = sample - float2(base);
+        const int lastColumn = int(columns) - 1;
+        const int lastRow = int(rows) - 1;
+        float4 accumulated = float4(0.0f);
+        float weightSum = 0.0f;
+        for (int rowOffset = -1; rowOffset <= 2; ++rowOffset) {
+            const float rowWeight = voxeliaMitchellWeight(float(rowOffset) - fraction.y);
+            const uint row = uint(clamp(base.y + rowOffset, 0, lastRow));
+            for (int columnOffset = -1; columnOffset <= 2; ++columnOffset) {
+                const float weight = rowWeight
+                    * voxeliaMitchellWeight(float(columnOffset) - fraction.x);
+                const uint column = uint(clamp(base.x + columnOffset, 0, lastColumn));
+                accumulated += pixels[column + row * columns] * weight;
+                weightSum += weight;
+            }
+        }
+        // The kernel's negative lobes never leave the displayable range in
+        // the raster that is blended forward.
+        reconstructed = clamp(accumulated / weightSum, 0.0f, 1.0f);
+    } else if (reconstructionRadius == 0u) {
         reconstructed = pixels[index];
     } else {
         // Presentation reconstruction: an edge-clamped box average over the
@@ -314,13 +370,13 @@ fragment half4 voxeliaPresentationFragment(
         const float neighbourCount = float((2 * radius + 1) * (2 * radius + 1));
         reconstructed = accumulated / neighbourCount;
     }
-    if (historyWeight > 0.0f) {
-        // Temporal reconstruction: blend the committed share of the last
-        // presented raster of this interaction into the current one and keep
-        // the result as the history for the next frame.
-        if (historyPresented) {
-            reconstructed = mix(reconstructed, history[index], historyWeight);
-        }
+    // Temporal reconstruction: blend this frame's share of the history
+    // raster into the current one, and keep the result as the history for
+    // the next frame when this frame writes it.
+    if (historyWeight > 0.0f && historyPresented) {
+        reconstructed = mix(reconstructed, history[index], historyWeight);
+    }
+    if (historyWrite) {
         history[index] = reconstructed;
     }
     return half4(clamp(reconstructed, 0.0f, 1.0f));

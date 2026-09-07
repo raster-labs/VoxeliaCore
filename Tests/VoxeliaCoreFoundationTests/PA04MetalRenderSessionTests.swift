@@ -68,7 +68,8 @@ struct PA04MetalRenderSessionTests {
   }
 
   private func policy(
-    interactivePresentationEvidence: RenderPresentationEvidence = .onGlass
+    interactivePresentationEvidence: RenderPresentationEvidence = .onGlass,
+    retainsPresentationHistory: Bool = false
   ) throws -> RenderPolicyConfiguration {
     try RenderPolicyConfiguration(
       qualityRungs: [
@@ -77,7 +78,12 @@ struct PA04MetalRenderSessionTests {
           referenceSampleLength: 1,
           maximumPixelCount: 4_096,
           maximumSamplesPerRay: 16,
-          maximumTotalSamples: 65_536
+          maximumTotalSamples: 65_536,
+          presentationReconstructionRadius: 0,
+          presentationHistoryWeight: 0,
+          presentationRayRaster: nil,
+          presentationHistoryMotionScale: nil,
+          retainsPresentationHistory: retainsPresentationHistory
         ),
       ],
       interactiveBudget: RenderPolicyDuration(nanoseconds: 1_000_000_000),
@@ -139,12 +145,45 @@ struct PA04MetalRenderSessionTests {
     #expect(RenderPresentationEvidence.scheduled.rawValue == "scheduled")
   }
 
+  @Test("a retaining interactive commitment keeps the presentation history across the interaction boundary")
+  @MainActor
+  func retainedHistoryAcrossInteractions() async throws {
+    let viewport = try RenderViewport(columns: 8, rows: 8)
+    for retains in [false, true] {
+      let (session, _) = try await makeSession(
+        byte: retains ? 41 : 40,
+        viewport: viewport,
+        targetActive: false,
+        policyConfiguration: policy(retainsPresentationHistory: retains)
+      )
+      let scene = try scene(volume: volume(retains ? 7 : 6), colorOffset: 0)
+      session.presentationHistory.markPresented(
+        camera: scene.camera,
+        contentIdentity: scene.presentationContentIdentity
+      )
+      #expect(session.presentationHistory.holdsPresentedRaster)
+      let identity = try RenderPolicyInteractionIdentity(
+        opaqueIdentity: opaque("voxelia.tests.pa04.retained-history.v1", retains ? 1 : 0)
+      )
+      _ = try session.beginInteraction(identity)
+      #expect(session.presentationHistory.holdsPresentedRaster == retains)
+      _ = try session.concludeInteraction(identity)
+      if retains {
+        // A resize still starts afresh.
+        try session.resize(to: RenderViewport(columns: 16, rows: 8))
+        #expect(!session.presentationHistory.holdsPresentedRaster)
+      }
+      _ = try await session.closeAndDrain()
+    }
+  }
+
   @MainActor
   private func makeSession(
     byte: UInt8,
     viewport: RenderViewport,
     targetActive: Bool,
-    maximumResidentBytes: UInt64 = 16 * 1_024 * 1_024
+    maximumResidentBytes: UInt64 = 16 * 1_024 * 1_024,
+    policyConfiguration: RenderPolicyConfiguration? = nil
   ) async throws -> (MetalRenderSession, MetalLayerPresentationTarget) {
     guard let device = MTLCreateSystemDefaultDevice() else {
       throw MetalContractError.deviceUnavailable
@@ -177,7 +216,7 @@ struct PA04MetalRenderSessionTests {
       presentationAuthorityIdentity: RenderPresentationAuthorityIdentity(
         opaqueIdentity: opaque("voxelia.tests.pa04.session-authority.v1", byte)
       ),
-      policyConfiguration: policy(),
+      policyConfiguration: policyConfiguration ?? policy(),
       observationCapacity: 16
     )
     return (session, target)
