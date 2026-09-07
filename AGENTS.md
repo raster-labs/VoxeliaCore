@@ -701,3 +701,24 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   metallibs and refresh their source authority with Xcode 26.2.
 - This is a numerical rendering-quality correction. Verification does not
   establish a performance, clinical, patient-use, release or distribution claim.
+
+
+## Explicit preview headlight stencil successor
+
+- The owner's 2026-09-07 instruction to reduce zoom/rotation grain without
+  slower interaction authorizes `codex/voxelia-preview-headlight` from merged
+  main `7f49223ae08bf38e089525ed68e7fc52b06291dc`.
+- Add an optional bounded alternate stencil to the renderer-neutral headlight
+  policy and an explicit quality commitment selecting it. The primary policy
+  remains the default. Core supplies no CT values and recognizes no UI gesture.
+- Bind the alternate in policy, scene-presentation and quality identities;
+  preserve all historical identities when it is absent or not selected.
+- Select the existing packed stencil value for both resident and nonresident
+  execution. Shader source, all five artifacts, bindings, sample order,
+  viewport, allocations and package graph stay unchanged.
+- Verify independent CPU parity, preview opacity equality, exact restoration
+  of historical primary pixels across camera scales and rotations, and owner
+  resource/interaction contracts. Extend the live inventory with append-only
+  successor records. Study data and derivatives stay outside Git.
+- This is a candidate, not clinical, patient-use, performance or release
+  authorization. Performance requires the integrated product comparison.

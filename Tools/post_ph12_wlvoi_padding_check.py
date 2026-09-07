@@ -121,6 +121,10 @@ EXPECTED_INVENTORY = {
     ("A", "Governance/POST_PH12_GRADIENT_CONFIDENCE_HEADLIGHT_GOVERNANCE.json"),
     ("A", "Governance/POST_PH12_GRADIENT_CONFIDENCE_HEADLIGHT_REQUIREMENTS.json"),
     ("A", "Governance/POST_PH12_GRADIENT_CONFIDENCE_HEADLIGHT_TRACEABILITY.json"),
+    # Explicit preview stencil successor: existing shader arithmetic and
+    # resource shape, with independently committed policy/quality selection.
+    ("A", "Governance/POST_PH12_PREVIEW_HEADLIGHT_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_PREVIEW_HEADLIGHT_TRACEABILITY.json"),
     # Presentation reconstruction successor (AGENTS.md, 2026-09-06): a quality
     # commitment may carry an edge-clamped box-average radius that the
     # presentation fragment applies while mapping the ray raster onto the
@@ -332,7 +336,7 @@ def source_contract_errors(sources: dict[str, str]) -> list[str]:
             "volume.storedValueExclusion.lowerBound == nil ? 0 : 1",
             # Gradient-confidence headlight successor: tenth policy row.
             "static let vectorRowCount = 10",
-            "Self.headlightPolicyRow(request.scene.headlightPolicy)",
+            "Self.headlightPolicyRow(request.scene.headlightPolicy, quality: request.quality)",
             "guard let policy else { return SIMD4(0, 1, 0, 0) }",
             # Presentation reconstruction successor: fourth count of row two.
             "SIMD4(columns, rows, sampleCount, reconstructionRadius)",

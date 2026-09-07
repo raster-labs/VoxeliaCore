@@ -1010,12 +1010,15 @@ public actor MetalVolumeExecutor {
   }
 
   nonisolated private static func headlightPolicyRow(
-    _ policy: RenderHeadlightPolicy?
+    _ policy: RenderHeadlightPolicy?,
+    quality: RenderQualityCommitment
   ) -> SIMD4<Float> {
     guard let policy else { return SIMD4(0, 1, 0, 0) }
     return SIMD4(
       Float(policy.gradientConfidenceRamp),
-      Float(policy.gradientStencilRadius),
+      Float(quality.usesPreviewHeadlight
+        ? policy.previewGradientStencilRadius ?? policy.gradientStencilRadius
+        : policy.gradientStencilRadius),
       0,
       0
     )
@@ -1140,7 +1143,7 @@ public actor MetalVolumeExecutor {
         volume.storedValueExclusion.lowerBound == nil ? 0 : 1
       ),
       Self.presentationPolicyRow(
-        Self.headlightPolicyRow(request.scene.headlightPolicy),
+        Self.headlightPolicyRow(request.scene.headlightPolicy, quality: request.quality),
         quality: request.quality,
         history: history
       ),
@@ -1244,7 +1247,7 @@ public actor MetalVolumeExecutor {
         volume.storedValueExclusion.lowerBound == nil ? 0 : 1
       ),
       try Self.presentationPolicyRow(
-        Self.headlightPolicyRow(request.scene.headlightPolicy),
+        Self.headlightPolicyRow(request.scene.headlightPolicy, quality: request.quality),
         request: request,
         history: history,
         directive: directive

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordId": "POST-PH12-PREVIEW-HEADLIGHT-001",
+  "authority": {
+    "kind": "product_owner_instruction",
+    "date": "2026-09-07",
+    "statement": "Reduce zoom and rotation grain without slower interaction while preserving full-detail shading."
+  },
+  "entryBase": {
+    "commit": "7f49223ae08bf38e089525ed68e7fc52b06291dc"
+  },
+  "scope": [
+    "Optional alternate stencil on the existing renderer-neutral headlight policy",
+    "Explicit identity-bound quality selection",
+    "Existing GPU vector row selection in resident and nonresident execution"
+  ],
+  "invariants": [
+    "Primary stencil remains the default",
+    "Historical identities retained without the new values",
+    "All shader bytes and bindings unchanged",
+    "Sample count, sample order, opacity, viewport and allocation shapes unchanged",
+    "Medical owns domain values; consumer owns quality selection"
+  ],
+  "verification": {
+    "focused": "10 gradient-headlight tests passed, including CPU parity, primary pixel-bit restoration and unchanged preview opacity across nine zoom/orbit poses",
+    "full": "Scripts/verify.sh passed: 252 tests in 48 suites, three isolated physical witnesses, two optimized Release lifetime replays, lint, conformance, build, platform probes and five artifact replays"
+  },
+  "claims": {
+    "clinical": false,
+    "patientUse": false,
+    "release": false,
+    "universalPerformance": false
+  }
+}

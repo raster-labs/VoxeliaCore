@@ -139,6 +139,86 @@ struct GradientConfidenceHeadlightTests {
     #expect(error <= 0.002, "maximum lit component error: \(error)")
   }
 
+  @Test("preview stencil is optional, bounded and identity-bearing")
+  func previewStencilIdentity() throws {
+    let primary = try RenderHeadlightPolicy(gradientConfidenceRamp: 0, gradientStencilRadius: 1)
+    let dual = try RenderHeadlightPolicy(gradientConfidenceRamp: 0, gradientStencilRadius: 1,
+      previewGradientStencilRadius: 2)
+    let other = try RenderHeadlightPolicy(gradientConfidenceRamp: 0, gradientStencilRadius: 1,
+      previewGradientStencilRadius: 3)
+    #expect(primary.previewGradientStencilRadius == nil)
+    #expect(primary.contentIdentity != dual.contentIdentity)
+    #expect(dual.contentIdentity != other.contentIdentity)
+    for radius in [0, 5] {
+      #expect(throws: RenderingContractError.invalidHeadlightPolicy) {
+        try RenderHeadlightPolicy(gradientConfidenceRamp: 0, gradientStencilRadius: 1,
+          previewGradientStencilRadius: radius)
+      }
+    }
+    let fixture = try Fixture.make(size: 12)
+    let first = try fixture.scene(policy: dual)
+    let second = try fixture.scene(policy: other)
+    #expect(first.presentationContentIdentity != second.presentationContentIdentity)
+    let quality = try fixture.quality(preview: false)
+    let preview = try fixture.quality(preview: true)
+    #expect(quality.contentIdentity != preview.contentIdentity)
+    #expect(!quality.usesPreviewHeadlight && preview.usesPreviewHeadlight)
+    #expect(quality.maximumTotalSamples == preview.maximumTotalSamples)
+  }
+
+  @Test("explicit preview shading matches the independent wider-stencil CPU oracle")
+  func previewStencilParity() async throws {
+    let fixture = try Fixture.make(size: 12)
+    let policy = try RenderHeadlightPolicy(gradientConfidenceRamp: 0, gradientStencilRadius: 1,
+      previewGradientStencilRadius: 2)
+    #expect(try await fixture.maximumParityError(policy: policy, preview: true) <= 0.002)
+    #expect(try await fixture.maximumParityError(policy: policy, preview: false) <= 0.002)
+  }
+
+  @Test("preview changes lighting only and restores historical full-detail pixels exactly")
+  func previewRestoresPrimaryPixels() async throws {
+    let fixture = try Fixture.make(size: 12)
+    let dual = try RenderHeadlightPolicy(gradientConfidenceRamp: 0, gradientStencilRadius: 1,
+      previewGradientStencilRadius: 2)
+    let baseline = try await fixture.metalComponents(policy: nil)
+    let before = try await fixture.metalComponents(policy: dual)
+    let preview = try await fixture.metalComponents(policy: dual, preview: true)
+    let after = try await fixture.metalComponents(policy: dual)
+    #expect(baseline.map(\.bitPattern) == before.map(\.bitPattern))
+    #expect(baseline.map(\.bitPattern) == after.map(\.bitPattern))
+    #expect(preview != baseline)
+    for index in stride(from: 3, to: baseline.count, by: 4) {
+      #expect(baseline[index].bitPattern == preview[index].bitPattern)
+    }
+    let noAlternate = try await fixture.metalComponents(policy: nil, preview: true)
+    #expect(noAlternate.map(\.bitPattern) == baseline.map(\.bitPattern))
+  }
+
+  @Test("zoom and orbit retain exact primary shading and preview opacity")
+  func previewMotionSequence() async throws {
+    let base = try Fixture.make(size: 12)
+    let policy = try RenderHeadlightPolicy(gradientConfidenceRamp: 0, gradientStencilRadius: 1,
+      previewGradientStencilRadius: 2)
+    for zoom in [0.75, 1.0, 1.5] {
+      for angle in [-0.25, 0, 0.31] {
+        let camera = try ParallelRenderCamera(
+          nearPlaneOrigin: FinitePoint3D(x: -0.125, y: 0.175, z: -0.5),
+          columnDirection: UnitVector3D(x: cos(angle), y: 0, z: -sin(angle)),
+          rowDirection: UnitVector3D(x: 0, y: 1, z: 0),
+          viewDirection: UnitVector3D(x: sin(angle), y: 0, z: cos(angle)),
+          columnSpacing: 1 / zoom, rowSpacing: 1 / zoom, depth: 12)
+        let fixture = base.withCamera(camera)
+        let original = try await fixture.metalComponents(policy: nil)
+        let moving = try await fixture.metalComponents(policy: policy, preview: true)
+        let settled = try await fixture.metalComponents(policy: policy)
+        #expect(original.map(\.bitPattern) == settled.map(\.bitPattern))
+        for index in stride(from: 3, to: original.count, by: 4) {
+          #expect(original[index].bitPattern == moving[index].bitPattern)
+        }
+      }
+    }
+  }
+
   // MARK: - Grain witness
 
   @Test("confidence ramp removes noise-driven shading grain but keeps surface shading")
@@ -300,48 +380,50 @@ struct GradientConfidenceHeadlightTests {
       )
     }
 
-    func maximumParityError(policy: RenderHeadlightPolicy?) async throws -> Double {
+    func withCamera(_ camera: ParallelRenderCamera) -> Self {
+      Self(volume: volume, camera: camera, viewport: viewport, renderTransfer: renderTransfer,
+        referenceTransfer: referenceTransfer, interiorPixels: interiorPixels, surfacePixels: surfacePixels)
+    }
+
+    func scene(policy: RenderHeadlightPolicy?) throws -> RenderScene {
       let background = try RenderLinearRGBA(red: 0, green: 0, blue: 0, opacity: 0)
-      let scene: RenderScene
-      let plan: ReferenceHeadlightPlan
       if let policy {
-        scene = try RenderScene(
-          volume: volume,
-          camera: camera,
-          transferFunction: renderTransfer,
-          background: background,
-          lighting: .physicalGradientHeadlight,
-          headlightPolicy: policy
-        )
-        plan = try ReferenceHeadlightPlan(
-          gradientConfidenceRamp: policy.gradientConfidenceRamp,
-          gradientStencilRadius: policy.gradientStencilRadius
-        )
-      } else {
-        scene = try RenderScene(
-          volume: volume,
-          camera: camera,
-          transferFunction: renderTransfer,
-          background: background,
-          lighting: .physicalGradientHeadlight
-        )
-        plan = try ReferenceHeadlightPlan(gradientConfidenceRamp: 0, gradientStencilRadius: 1)
+        return try RenderScene(volume: volume, camera: camera, transferFunction: renderTransfer,
+          background: background, lighting: .physicalGradientHeadlight, headlightPolicy: policy)
       }
-      let size = viewport.columns
+      return try RenderScene(volume: volume, camera: camera, transferFunction: renderTransfer,
+        background: background, lighting: .physicalGradientHeadlight)
+    }
+
+    func quality(preview: Bool) throws -> RenderQualityCommitment {
+      try RenderQualityCommitment(sampleStepLength: 0.5, referenceSampleLength: 1,
+        maximumPixelCount: UInt64(viewport.pixelCount), maximumSamplesPerRay: UInt64(viewport.columns * 2),
+        maximumTotalSamples: UInt64(viewport.pixelCount * viewport.columns * 2),
+        presentationReconstructionRadius: 0, presentationHistoryWeight: 0,
+        presentationRayRaster: nil, presentationHistoryMotionScale: nil,
+        retainsPresentationHistory: false, usesPreviewHeadlight: preview)
+    }
+
+    func maximumParityError(policy: RenderHeadlightPolicy?, preview: Bool = false) async throws -> Double {
+      let observed = try await metalComponents(policy: policy, preview: preview)
+      let radius = preview ? policy?.previewGradientStencilRadius ?? policy?.gradientStencilRadius ?? 1
+        : policy?.gradientStencilRadius ?? 1
+      let reference = try referenceImage(headlight: ReferenceHeadlightPlan(
+        gradientConfidenceRamp: policy?.gradientConfidenceRamp ?? 0, gradientStencilRadius: radius))
+      let expected = reference.pixels.flatMap { [$0.red, $0.green, $0.blue, $0.opacity] }
+      #expect(observed.count == expected.count)
+      return zip(observed, expected).map { abs($0 - $1) }.max() ?? .infinity
+    }
+
+    func metalComponents(policy: RenderHeadlightPolicy?, preview: Bool = false) async throws -> [Double] {
+      let scene = try scene(policy: policy)
       let request = try RenderRequest(
         scene: scene,
         viewport: viewport,
-        quality: RenderQualityCommitment(
-          sampleStepLength: 0.5,
-          referenceSampleLength: 1,
-          maximumPixelCount: UInt64(viewport.pixelCount),
-          maximumSamplesPerRay: UInt64(size * 2),
-          maximumTotalSamples: UInt64(viewport.pixelCount * size * 2)
-        ),
+        quality: quality(preview: preview),
         outputProfile: .linearPremultipliedRGBA64,
         outputIntent: .offscreenReadback
       )
-      let reference = try referenceImage(headlight: plan)
       let executor = try MetalVolumeExecutor()
       let ledger = BoundedResourceLedger(
         ledgerIdentity: try ResourceLedgerIdentity(
@@ -365,10 +447,7 @@ struct GradientConfidenceHeadlightTests {
           )
         )
       )
-      let observed = try Fixture.components(from: observation.result)
-      let expected = reference.pixels.flatMap { [$0.red, $0.green, $0.blue, $0.opacity] }
-      #expect(observed.count == expected.count)
-      return zip(observed, expected).map { abs($0 - $1) }.max() ?? .infinity
+      return try Fixture.components(from: observation.result)
     }
 
     static func components(from result: RenderResult) throws -> [Double] {

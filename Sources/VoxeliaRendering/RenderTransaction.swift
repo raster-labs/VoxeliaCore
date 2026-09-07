@@ -48,6 +48,10 @@ public struct RenderQualityCommitment: Hashable, Sendable {
     /// even without a history weight, so a later blended frame starts from
     /// this one instead of from nothing. Presentation-only like the others.
     public let retainsPresentationHistory: Bool
+    /// Selects the scene's explicitly supplied preview headlight stencil.
+    /// Without an alternate stencil, the primary policy is used. False
+    /// preserves every historical quality identity and the primary shading.
+    public let usesPreviewHeadlight: Bool
     public let contentIdentity: VoxeliaDigest
 
     public init(
@@ -119,7 +123,8 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         presentationHistoryWeight: Double,
         presentationRayRaster: RenderViewport?,
         presentationHistoryMotionScale: Double?,
-        retainsPresentationHistory: Bool
+        retainsPresentationHistory: Bool,
+        usesPreviewHeadlight: Bool = false
     ) throws {
         guard sampleStepLength.isFinite, referenceSampleLength.isFinite,
               sampleStepLength > 0, referenceSampleLength > 0,
@@ -157,6 +162,7 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         self.presentationRayRaster = presentationRayRaster
         self.presentationHistoryMotionScale = presentationHistoryMotionScale
         self.retainsPresentationHistory = retainsPresentationHistory
+        self.usesPreviewHeadlight = usesPreviewHeadlight
         // Every historical commitment identity is preserved byte-for-byte:
         // the v2 domain binds the radius only when one is committed, the v3
         // domain binds radius and history weight only when a weight is, and
@@ -166,7 +172,9 @@ public struct RenderQualityCommitment: Hashable, Sendable {
             || presentationHistoryMotionScale != nil
             || retainsPresentationHistory
         let domain: String
-        if mapsPresentation {
+        if usesPreviewHeadlight {
+            domain = "voxelia.rendering.quality-commitment.v5"
+        } else if mapsPresentation {
             domain = "voxelia.rendering.quality-commitment.v4"
         } else if presentationHistoryWeight > 0 {
             domain = "voxelia.rendering.quality-commitment.v3"
@@ -183,18 +191,19 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         encoder.append(maximumPixelCount)
         encoder.append(maximumSamplesPerRay)
         encoder.append(maximumTotalSamples)
-        if presentationReconstructionRadius > 0 || presentationHistoryWeight > 0 {
+        if usesPreviewHeadlight || presentationReconstructionRadius > 0 || presentationHistoryWeight > 0 {
             encoder.append(UInt64(presentationReconstructionRadius))
         }
-        if presentationHistoryWeight > 0 || mapsPresentation {
+        if usesPreviewHeadlight || presentationHistoryWeight > 0 || mapsPresentation {
             try encoder.append(presentationHistoryWeight)
         }
-        if mapsPresentation {
+        if usesPreviewHeadlight || mapsPresentation {
             encoder.append(UInt64(presentationRayRaster?.columns ?? 0))
             encoder.append(UInt64(presentationRayRaster?.rows ?? 0))
             try encoder.append(presentationHistoryMotionScale ?? 0)
             encoder.append(retainsPresentationHistory ? UInt64(1) : UInt64(0))
         }
+        if usesPreviewHeadlight { encoder.append(UInt64(1)) }
         contentIdentity = encoder.finalize()
     }
 
