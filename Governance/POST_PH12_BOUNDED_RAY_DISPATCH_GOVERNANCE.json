@@ -16,14 +16,15 @@
     "branch": "codex/voxelia-bounded-ray-dispatch"
   },
   "scope": {
-    "correction": "Bound independent ray groups to 128 threads on all executor paths. Preserve grid, shaders, parameters and resources.",
+    "correction": "Bound independent ray groups to 64 threads in compact 8-by-8 tiles on all executor paths, respecting narrow rasters and pipeline limits. Preserve grid, shaders, parameters and resources.",
     "evidence": "Synthetic coverage and bitwise staged-kernel comparisons only; no source-study material.",
-    "limitation": "Scheduling preference is not a universal throughput guarantee."
+    "limitation": "Scheduling preference is not a universal throughput guarantee.",
+    "iteration": "The initial 128-thread strip candidate did not recover sufficient cost in the integrated product and is superseded by compact tiles. No performance threshold is inferred from synthetic pixel equivalence."
   },
   "verification": {
     "status": "passed",
     "command": "Scripts/verify.sh",
     "date": "2026-09-07",
-    "evidence": "250 tests in 49 suites, three isolated physical tests, two optimized-Release lifetime replays, lint, conformance, build, platform probes and five unchanged artifact replays passed. The new staged-kernel witness checks 48 bounded/control pairs."
+    "evidence": "250 tests in 49 suites, three isolated physical tests, two optimized-Release lifetime replays, lint, conformance, build, platform probes and five unchanged artifact replays passed for compact 64-thread dispatch. The staged-kernel witness checks 48 bounded/control pairs."
   }
 }

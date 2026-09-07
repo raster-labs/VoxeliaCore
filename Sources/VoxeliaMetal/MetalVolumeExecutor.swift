@@ -2137,12 +2137,14 @@ public actor MetalVolumeExecutor {
 // The ray kernel has independent invocations and no threadgroup state. Large
 // groups couple many rays with different work lengths; bound the scheduling
 // unit without changing the dispatched grid, sample order or shader arithmetic.
+// Compact 8-by-8 tiles also keep neighbouring rays together across both raster
+// axes instead of assigning an entire execution-width strip to one group.
 extension MetalVolumeExecutor {
   static func rayThreadgroup(
     executionWidth: Int, maximumThreads: Int, columns: Int, rows: Int
   ) -> (columns: Int, rows: Int) {
-    let limit = max(1, min(128, maximumThreads))
-    let width = max(1, min(executionWidth, columns, limit))
+    let limit = max(1, min(64, maximumThreads))
+    let width = max(1, min(8, executionWidth, columns, limit))
     return (width, max(1, min(rows, limit / width)))
   }
 }

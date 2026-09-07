@@ -18,8 +18,8 @@ struct BoundedRayDispatchTests {
               executionWidth: executionWidth, maximumThreads: maximum, columns: columns, rows: rows
             )
             #expect(group.columns > 0 && group.rows > 0)
-            #expect(group.columns <= columns && group.rows <= rows)
-            #expect(group.columns * group.rows <= min(128, maximum))
+            #expect(group.columns <= min(8, columns) && group.rows <= rows)
+            #expect(group.columns * group.rows <= min(64, maximum))
             var visits = [Int](repeating: 0, count: columns * rows)
             for originY in stride(from: 0, to: rows, by: group.rows) {
               for originX in stride(from: 0, to: columns, by: group.columns) {

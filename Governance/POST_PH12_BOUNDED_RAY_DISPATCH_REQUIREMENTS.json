@@ -5,7 +5,7 @@
   "requirements": [
     {
       "id": "REQ-CORE-BRD-001",
-      "statement": "Every ray is dispatched exactly once within pipeline and 128-thread bounds.",
+      "statement": "Every ray is dispatched exactly once within pipeline and 64-thread bounds, with group width at most eight.",
       "verification": [
         "BRD-T001"
       ]
