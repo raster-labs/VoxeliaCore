@@ -152,6 +152,64 @@ static float3 physicalGradient(
         + zAxis * ((zHigh.value - zLow.value) / (baseline * spacing.z));
 }
 
+
+// Conservative bounds are used only to reject provably empty rays.
+// The relative guard covers rounding/reassociation of the short historical
+// camera expressions; the normal-minimum guard also covers flushed subnormals.
+// Bounds use safe math locally without changing the march's arithmetic mode.
+static float outwardLow(float value) {
+    #pragma METAL fp math_mode(safe)
+    const float guard = max(fabs(value) * (32.0f * FLT_EPSILON), FLT_MIN);
+    return nextafter(value - guard, -INFINITY);
+}
+static float outwardHigh(float value) {
+    #pragma METAL fp math_mode(safe)
+    const float guard = max(fabs(value) * (32.0f * FLT_EPSILON), FLT_MIN);
+    return nextafter(value + guard, INFINITY);
+}
+static float2 projectedInterval(float3 low, float3 high, float3 axis, float spacing) {
+    #pragma METAL fp math_mode(safe)
+    const float3 a = select(high, low, axis >= 0.0f) * axis;
+    const float3 b = select(low, high, axis >= 0.0f) * axis;
+    const float lower = outwardLow(outwardLow(outwardLow(a.x) + outwardLow(a.y)) + outwardLow(a.z));
+    const float upper = outwardHigh(outwardHigh(outwardHigh(b.x) + outwardHigh(b.y)) + outwardHigh(b.z));
+    return float2(outwardLow(lower / spacing), outwardHigh(upper / spacing));
+}
+// Recompute bounds separately: sharing a rounded rayStart with the march
+// would change its historical contraction opportunities and its pixel bits.
+__attribute__((noinline)) static bool provablyEmptyRay(
+    float3 cameraOrigin, float3 column, float3 row, float2 pixelSpacing, uint2 position,
+    float3 view, float depth, float3 origin, float3 xAxis, float3 yAxis, float3 zAxis,
+    float3 spacing, uint3 dimensions
+) {
+    #pragma METAL fp math_mode(safe)
+    const float columnOffset = float(position.x) * pixelSpacing.x;
+    const float rowOffset = float(position.y) * pixelSpacing.y;
+    const float2 columnBounds = float2(outwardLow(columnOffset), outwardHigh(columnOffset));
+    const float2 rowBounds = float2(outwardLow(rowOffset), outwardHigh(rowOffset));
+    const float last = outwardHigh(outwardHigh(depth));
+    const float3 extent = view * last;
+    float3 low, high;
+    for (uint axis = 0; axis < 3; ++axis) {
+        const float cLow = column[axis] * (column[axis] >= 0 ? columnBounds.x : columnBounds.y);
+        const float cHigh = column[axis] * (column[axis] >= 0 ? columnBounds.y : columnBounds.x);
+        const float rLow = row[axis] * (row[axis] >= 0 ? rowBounds.x : rowBounds.y);
+        const float rHigh = row[axis] * (row[axis] >= 0 ? rowBounds.y : rowBounds.x);
+        const float startLow = outwardLow(outwardLow(cameraOrigin[axis] + outwardLow(cLow)) + outwardLow(rLow));
+        const float startHigh = outwardHigh(outwardHigh(cameraOrigin[axis] + outwardHigh(cHigh)) + outwardHigh(rHigh));
+        low[axis] = outwardLow(outwardLow(startLow + outwardLow(min(0.0f, extent[axis]))) - origin[axis]);
+        high[axis] = outwardHigh(outwardHigh(startHigh + outwardHigh(max(0.0f, extent[axis]))) - origin[axis]);
+    }
+    if (!all(isfinite(low)) || !all(isfinite(high))) { return false; }
+    const float2 x = projectedInterval(low, high, xAxis, spacing.x);
+    const float2 y = projectedInterval(low, high, yAxis, spacing.y);
+    const float2 z = projectedInterval(low, high, zAxis, spacing.z);
+    if (!all(isfinite(x)) || !all(isfinite(y)) || !all(isfinite(z))) { return false; }
+    const float3 lower = float3(x.x, y.x, z.x);
+    const float3 upper = float3(x.y, y.y, z.y);
+    return any(upper < -0.5f) || any(lower > float3(dimensions - 1u) + 0.5f);
+}
+
 kernel void voxeliaVolumeRaycast(
     const device float *samples [[buffer(0)]],
     const device float4 *controlRows [[buffer(1)]],
@@ -209,6 +267,12 @@ kernel void voxeliaVolumeRaycast(
         dot(cameraView, volumeZAxis) / volumeSpacing.z
     );
 
+    if (provablyEmptyRay(cameraOrigin, cameraColumn, cameraRow, float2(columnSpacing, rowSpacing),
+        position, cameraView, depth, volumeOrigin, volumeXAxis, volumeYAxis, volumeZAxis,
+        volumeSpacing, dimensions)) {
+        output[position.y * columns + position.x] = float4(0.0f);
+        return;
+    }
     const float3 rayStart = cameraOrigin
         + cameraColumn * (float(position.x) * columnSpacing)
         + cameraRow * (float(position.y) * rowSpacing);

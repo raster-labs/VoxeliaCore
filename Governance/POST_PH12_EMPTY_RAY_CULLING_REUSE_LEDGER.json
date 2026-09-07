@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "reuse_and_admissibility_ledger",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "entries": [
+    {
+      "id": "EMPTY-RAY-REUSE-001",
+      "sourceRepository": "Raster-Lab/VoxeliaCore",
+      "sourceCommit": "7f49223ae08bf38e089525ed68e7fc52b06291dc",
+      "sourcePath": "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-macos.metallib",
+      "licence": "MIT, same-project artifact; source attribution retained",
+      "disposition": "admit as frozen non-shipping synthetic numerical oracle",
+      "destination": "TestSupport/EmptyRayReference-macos.metallib",
+      "verification": "Hash checked before every reference pipeline load; complete staged outputs compared on synthetic inputs only."
+    },
+    {
+      "id": "EMPTY-RAY-REUSE-002",
+      "sourceRepository": "Raster-Lab/VoxeliaCore",
+      "sourceCommit": "d523b261660357e87e0bb41f75a80905dacfadd2",
+      "sourcePath": "Tests/VoxeliaCoreFoundationTests/BoundedRayDispatchTests.swift",
+      "licence": "MIT, same-project test scaffolding",
+      "disposition": "admit private Metal buffer/dispatch scaffolding only; no dispatch-policy source reused",
+      "destination": "Tests/VoxeliaCoreFoundationTests/EmptyRayCullingTests.swift",
+      "verification": "New independent motion/scale and boundary cases; new frozen reference pipeline; no production dependency."
+    }
+  ]
+}

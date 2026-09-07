@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_empty_ray_culling_requirements",
+  "requirements": [
+    {
+      "id": "EMPTY-RAY-001",
+      "statement": "Cull only when a conservative interval proves the ray cannot reach half-voxel support; ambiguous bounds use the historical march."
+    },
+    {
+      "id": "EMPTY-RAY-002",
+      "statement": "Preserve complete pixel bits against the frozen main artifact for independently generated motion, scale and boundary witnesses."
+    },
+    {
+      "id": "EMPTY-RAY-003",
+      "statement": "Keep the public graph, parameters, sampling, resource and consumer policy contracts unchanged; stage all five governed artifacts."
+    }
+  ]
+}

@@ -69,6 +69,15 @@ PRESERVED_PREDECESSOR_FILES = {
     "Tools/Tests/test_post_ph12_wlvoi_core_check.py",
 }
 EXPECTED_INVENTORY = {
+    ("A", "Governance/POST_PH12_EMPTY_RAY_CULLING_REUSE_LEDGER.json"),
+    # Conservative empty-ray culling successor: synthetic reference remains non-shipping.
+    ("A", "TestSupport/EmptyRayReference-macos.metallib"),
+    ("A", "TestSupport/EmptyRayReference.md"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/EmptyRayCullingTests.swift"),
+    ("A", "Governance/POST_PH12_EMPTY_RAY_CULLING_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_EMPTY_RAY_CULLING_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_EMPTY_RAY_CULLING_TRACEABILITY.json"),
+
     ("M", "AGENTS.md"),
     ("M", "Scripts/conformance.sh"),
     ("M", "Scripts/lint.sh"),
@@ -487,6 +496,10 @@ def witness_errors(root: Path = ROOT) -> list[str]:
             "inclusiveLowerBound: -32_768",
             "MetalScalarSampleEncoding.excludedBitPattern",
             "lifetimePhysicalReleaseCount == 1",
+        ),
+        "EmptyRayCullingTests.swift": (
+            "func stagedMotionEquivalence(",
+            "func boundaryAndScaleEquivalence(",
         ),
         "ConstantFieldHeadlightTests.swift": (
             "func flatFieldMotionInvariant(",

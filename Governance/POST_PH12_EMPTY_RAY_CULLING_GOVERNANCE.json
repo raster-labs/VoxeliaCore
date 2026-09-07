@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_empty_ray_culling_governance",
+  "recordId": "POST-PH12-EMPTY-RAY-CULLING-001",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "authority": {
+    "kind": "product_owner_instruction",
+    "date": "2026-09-07",
+    "statement": "Correct grain across zoom and rotation while preserving interaction speed and runtime ownership layers."
+  },
+  "entryBase": {
+    "commit": "7f49223ae08bf38e089525ed68e7fc52b06291dc",
+    "tree": "9db199388d5ef641ca36e8249907948a9b0e1382"
+  },
+  "implementation": {
+    "branch": "codex/voxelia-empty-ray-culling"
+  },
+  "scope": {
+    "correction": "Conservative empty-ray rejection before marching. Uncertain and nonfinite intervals retain the original march. No sampling, grid, work-group, material, opacity, gradient, API, resource or identity change.",
+    "numerics": "Outward-rounded interval operations in locally safe math; normal-minimum and relative guards cover flushed subnormals and the short pre-existing fast-math expressions. The noinline helper recomputes camera bounds independently so the original ray-start and march expressions retain their own arithmetic scope.",
+    "reference": "Frozen own-project MIT macOS main artifact, hash checked, TestSupport only; package graph and shipped resources unchanged except existing artifact contents.",
+    "shaderSourceSha256": "52b2de1b47a56f8dca9c94b01749176c69c93e37fc07245a8513cb53489c210d"
+  },
+  "verification": {
+    "status": "passed",
+    "commands": [
+      "swift test --filter EmptyRayCullingTests",
+      "Scripts/verify.sh"
+    ],
+    "focused": "Both physical methods passed: 144 motion/scale pairs and 240 boundary/unit/frame pairs (384 total), pixel-bit equality with frozen main artifact.",
+    "date": "2026-09-07",
+    "full": "Scripts/verify.sh exited 0: lint, conformance, build, 250 tests in 49 suites, three isolated physical witnesses, two optimized-Release lifetime replays, platform probes and five artifact replays."
+  },
+  "claims": {
+    "clinical": false,
+    "release": false,
+    "universalPerformance": false
+  }
+}

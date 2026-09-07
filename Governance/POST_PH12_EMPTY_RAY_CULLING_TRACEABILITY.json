@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_empty_ray_culling_traceability",
+  "rows": [
+    {
+      "requirement": "EMPTY-RAY-001",
+      "source": "Shaders/VoxeliaVolume.metal",
+      "tests": [
+        "EmptyRayCullingTests.boundaryAndScaleEquivalence"
+      ]
+    },
+    {
+      "requirement": "EMPTY-RAY-002",
+      "source": "Shaders/VoxeliaVolume.metal",
+      "tests": [
+        "EmptyRayCullingTests.stagedMotionEquivalence",
+        "EmptyRayCullingTests.boundaryAndScaleEquivalence"
+      ]
+    },
+    {
+      "requirement": "EMPTY-RAY-003",
+      "source": "Sources/VoxeliaMetal/MetalShaderArtifact.swift",
+      "tests": [
+        "Scripts/verify.sh",
+        "Scripts/metal-artifact-replay.sh"
+      ]
+    }
+  ]
+}

@@ -1,8 +1,12 @@
 {
   "schemaVersion": "1.0.0",
-  "sourceSha256": "7e49c74080eaf8bb492604c143ee37141be2f8b8f974de89de480e0605ee596d",
-  "metallibSha256": "4ec34e7ba9d7aaa27695dae5699022093e731070ef30c2c88d1a2f1c88e5c88b",
+  "sourceSha256": "52b2de1b47a56f8dca9c94b01749176c69c93e37fc07245a8513cb53489c210d",
+  "metallibSha256": "d34f3b99700810157e7c42e184cb7296b417fc89c15afa7027451be0915455fc",
   "compiler": "Apple metal 32023.864 (Metal Toolchain 17C7003j)",
   "target": "air64-apple-ios18.0-simulator",
-  "entryPoints": ["voxeliaVolumeRaycast", "voxeliaPresentationVertex", "voxeliaPresentationFragment"]
+  "entryPoints": [
+    "voxeliaVolumeRaycast",
+    "voxeliaPresentationVertex",
+    "voxeliaPresentationFragment"
+  ]
 }

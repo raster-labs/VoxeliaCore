@@ -701,3 +701,24 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   metallibs and refresh their source authority with Xcode 26.2.
 - This is a numerical rendering-quality correction. Verification does not
   establish a performance, clinical, patient-use, release or distribution claim.
+
+## Conservative empty-ray culling successor
+
+- The owner's 2026-09-07 instruction to fix grain across zoom and rotation
+  without slower interaction authorizes `codex/voxelia-empty-ray-culling`
+  from merged main `7f49223ae08bf38e089525ed68e7fc52b06291dc`.
+- Reject only rays whose conservative full-depth index intervals cannot
+  intersect the existing half-voxel support. Compute outward bounds in
+  section-scoped safe floating-point code; uncertain/nonfinite bounds fall
+  through. Isolate bound computation from the existing ray-start/march
+  expressions and retain the original march's arithmetic scope.
+- Preserve sampling, grid, group size, shader bindings, public API, identities,
+  resources and consumer/Medical policies. Rebuild all five staged artifacts
+  with their existing Xcode 26.2 recipes and refresh source authority.
+- Add synthetic staged-output equivalence across motion, scale, half-voxel
+  boundaries, reverse directions and translated/rotated frames. The frozen
+  main macOS artifact in TestSupport is an MIT-owned numerical test oracle,
+  hash-verified before use, outside the product/package resource graph.
+- Extend the live checker inventory and append successor records. No study
+  data, measurements or derivatives enter the repository. Synthetic equality
+  does not establish clinical qualification or universal throughput.
