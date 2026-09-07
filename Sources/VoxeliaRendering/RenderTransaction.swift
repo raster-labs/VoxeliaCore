@@ -52,6 +52,10 @@ public struct RenderQualityCommitment: Hashable, Sendable {
     /// Without an alternate stencil, the primary policy is used. False
     /// preserves every historical quality identity and the primary shading.
     public let usesPreviewHeadlight: Bool
+    /// Uses the nonnegative cubic B-spline kernel for the committed ray raster.
+    /// It reconstructs only this frame with sixteen taps; no history is needed.
+    /// False preserves the historical Mitchell mapping. Requires a ray raster.
+    public let usesCubicBSplineReconstruction: Bool
     public let contentIdentity: VoxeliaDigest
 
     public init(
@@ -124,7 +128,8 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         presentationRayRaster: RenderViewport?,
         presentationHistoryMotionScale: Double?,
         retainsPresentationHistory: Bool,
-        usesPreviewHeadlight: Bool = false
+        usesPreviewHeadlight: Bool = false,
+        usesCubicBSplineReconstruction: Bool = false
     ) throws {
         guard sampleStepLength.isFinite, referenceSampleLength.isFinite,
               sampleStepLength > 0, referenceSampleLength > 0,
@@ -150,6 +155,9 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         if presentationRayRaster != nil, presentationReconstructionRadius > 0 {
             throw RenderingContractError.invalidPresentationRayRaster
         }
+        if usesCubicBSplineReconstruction, presentationRayRaster == nil {
+            throw RenderingContractError.invalidPresentationRayRaster
+        }
         if let presentationHistoryMotionScale {
             guard presentationHistoryMotionScale.isFinite,
                   presentationHistoryMotionScale > 0,
@@ -163,6 +171,7 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         self.presentationHistoryMotionScale = presentationHistoryMotionScale
         self.retainsPresentationHistory = retainsPresentationHistory
         self.usesPreviewHeadlight = usesPreviewHeadlight
+        self.usesCubicBSplineReconstruction = usesCubicBSplineReconstruction
         // Every historical commitment identity is preserved byte-for-byte:
         // the v2 domain binds the radius only when one is committed, the v3
         // domain binds radius and history weight only when a weight is, and
@@ -172,7 +181,9 @@ public struct RenderQualityCommitment: Hashable, Sendable {
             || presentationHistoryMotionScale != nil
             || retainsPresentationHistory
         let domain: String
-        if usesPreviewHeadlight {
+        if usesCubicBSplineReconstruction {
+            domain = "voxelia.rendering.quality-commitment.v6"
+        } else if usesPreviewHeadlight {
             domain = "voxelia.rendering.quality-commitment.v5"
         } else if mapsPresentation {
             domain = "voxelia.rendering.quality-commitment.v4"
@@ -191,19 +202,21 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         encoder.append(maximumPixelCount)
         encoder.append(maximumSamplesPerRay)
         encoder.append(maximumTotalSamples)
-        if usesPreviewHeadlight || presentationReconstructionRadius > 0 || presentationHistoryWeight > 0 {
+        let extendedQuality = usesPreviewHeadlight || usesCubicBSplineReconstruction
+        if extendedQuality || presentationReconstructionRadius > 0 || presentationHistoryWeight > 0 {
             encoder.append(UInt64(presentationReconstructionRadius))
         }
-        if usesPreviewHeadlight || presentationHistoryWeight > 0 || mapsPresentation {
+        if extendedQuality || presentationHistoryWeight > 0 || mapsPresentation {
             try encoder.append(presentationHistoryWeight)
         }
-        if usesPreviewHeadlight || mapsPresentation {
+        if extendedQuality || mapsPresentation {
             encoder.append(UInt64(presentationRayRaster?.columns ?? 0))
             encoder.append(UInt64(presentationRayRaster?.rows ?? 0))
             try encoder.append(presentationHistoryMotionScale ?? 0)
             encoder.append(retainsPresentationHistory ? UInt64(1) : UInt64(0))
         }
-        if usesPreviewHeadlight { encoder.append(UInt64(1)) }
+        if extendedQuality { encoder.append(usesPreviewHeadlight ? UInt64(1) : UInt64(0)) }
+        if usesCubicBSplineReconstruction { encoder.append(UInt64(1)) }
         contentIdentity = encoder.finalize()
     }
 
@@ -211,6 +224,7 @@ public struct RenderQualityCommitment: Hashable, Sendable {
     /// (spatially, temporally or both) rather than present each ray as is.
     public var presentsReconstruction: Bool {
         presentationReconstructionRadius > 0 || presentationHistoryWeight > 0
+            || usesCubicBSplineReconstruction
     }
 
     /// True when the presentation pass does more than map one ray onto one

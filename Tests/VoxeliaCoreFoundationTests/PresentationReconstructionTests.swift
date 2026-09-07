@@ -431,6 +431,137 @@ struct PresentationReconstructionTests {
 
   // MARK: - Presentation raster mapping successor
 
+  @Test("cubic B-spline is explicit, identity-bound, mapped and presentation-only")
+  func cubicBSplineContract() throws {
+    let raster = try RenderViewport(columns: 4, rows: 2)
+    let historical = try Self.mapped(rayRaster: raster)
+    let explicitFalse = try Self.mapped(rayRaster: raster, cubicBSpline: false)
+    let smoothed = try Self.mapped(rayRaster: raster, cubicBSpline: true)
+    #expect(historical == explicitFalse)
+    #expect(historical.contentIdentity == explicitFalse.contentIdentity)
+    #expect(smoothed.contentIdentity != historical.contentIdentity)
+    #expect(smoothed.usesCubicBSplineReconstruction)
+    #expect(smoothed.presentationHistoryWeight == 0)
+    #expect(!smoothed.retainsPresentationHistory)
+    #expect(throws: RenderingContractError.invalidPresentationRayRaster) {
+      try Self.mapped(cubicBSpline: true)
+    }
+    let fixture = try Fixture.make()
+    #expect(throws: RenderingContractError.presentationReconstructionRequiresPresentationOnly) {
+      try RenderRequest(
+        scene: fixture.scene, viewport: fixture.viewport, quality: smoothed,
+        outputProfile: .linearPremultipliedRGBA64, outputIntent: .offscreenReadback
+      )
+    }
+  }
+
+  @Test("staged cubic B-spline matches an independent convolution oracle at edges and unit axes")
+  func cubicBSplineOracle() throws {
+    let device = try #require(MTLCreateSystemDefaultDevice())
+    let harness = try FragmentHarness(device: device)
+    for shape in [(5, 4, 11, 9), (1, 1, 7, 3), (1, 4, 3, 7), (4, 1, 7, 3), (5, 4, 5, 4)] {
+      let (width, height, presentedWidth, presentedHeight) = shape
+      let pixels = (0..<(width * height)).map { index in
+        let alpha = Float((index * 7 + 3) % 11) / 10
+        return SIMD4(alpha * 0.2, alpha * 0.4, alpha * 0.8, alpha)
+      }
+      let observed = try harness.present(
+        pixels: pixels, columns: width, rows: height, radius: 8,
+        presentationColumns: presentedWidth, presentationRows: presentedHeight
+      )
+      let expected = Self.bsplineOracle(
+        pixels, width: width, height: height,
+        presentedWidth: presentedWidth, presentedHeight: presentedHeight
+      )
+      #expect(Self.maximumError(observed, expected) <= 1e-3)
+      for value in observed {
+        #expect(value.x >= 0 && value.x <= value.w)
+        #expect(value.y >= 0 && value.y <= value.w)
+        #expect(value.z >= 0 && value.z <= value.w && value.w <= 1)
+      }
+    }
+  }
+
+  @Test("resident packing selects smoothing without changing rays, controls or allocation")
+  func cubicBSplineResidentPacking() async throws {
+    let fixture = try Fixture.make()
+    let raster = try RenderViewport(columns: 4, rows: 2)
+    let executor = try MetalVolumeExecutor()
+    func request(_ smoothed: Bool) throws -> RenderRequest {
+      try RenderRequest(
+        scene: fixture.scene, viewport: fixture.viewport,
+        quality: Self.mapped(rayRaster: raster, cubicBSpline: smoothed),
+        outputProfile: .displayPremultipliedRGBA8, outputIntent: .presentationOnly
+      )
+    }
+    let plain = try await executor.prepareResident(request(false))
+    let smooth = try await executor.prepareResident(request(true))
+    #expect(smooth.controlRows == plain.controlRows)
+    #expect(smooth.vectors == plain.vectors)
+    #expect(smooth.counts[0] == plain.counts[0])
+    #expect(smooth.counts[2] == plain.counts[2])
+    #expect(smooth.counts[1].x == plain.counts[1].x)
+    #expect(smooth.counts[1].y == plain.counts[1].y)
+    #expect(smooth.counts[1].z == plain.counts[1].z)
+    #expect(smooth.counts[1].w == 8 && plain.counts[1].w == 0)
+    let plainBytes = try await executor.modeledResidentPresentationRequestedBytes(
+      request: request(false), perAllocationGranularityBytes: 4_096
+    )
+    let smoothBytes = try await executor.modeledResidentPresentationRequestedBytes(
+      request: request(true), perAllocationGranularityBytes: 4_096
+    )
+    #expect(plainBytes == smoothBytes)
+  }
+
+  @Test("current-frame smoothing attenuates alternating rays without retaining a previous image")
+  func cubicBSplineNoHistory() throws {
+    let device = try #require(MTLCreateSystemDefaultDevice())
+    let harness = try FragmentHarness(device: device)
+    let pixels = (0..<49).map { index in
+      SIMD4<Float>(repeating: (index % 7 + index / 7) % 2 == 0 ? 0 : 1)
+    }
+    let history = try harness.makeSharedBuffer([SIMD4<Float>](repeating: SIMD4(repeating: 9), count: 49))
+    let smoothed = try harness.present(
+      pixels: pixels, columns: 7, rows: 7, radius: 8, history: history
+    )
+    // The central checkerboard amplitude after a separable cubic B-spline is 1/9.
+    #expect(abs(smoothed[24].x - 4.0 / 9.0) < 1e-3)
+    #expect(abs(smoothed[25].x - 5.0 / 9.0) < 1e-3)
+    let clear = [SIMD4<Float>](repeating: SIMD4(repeating: 0), count: 49)
+    let next = try harness.present(
+      pixels: clear, columns: 7, rows: 7, radius: 8, history: history
+    )
+    #expect(Self.maximumError(next, clear) == 0)
+    #expect(harness.contents(of: history, count: 49).allSatisfy { $0 == SIMD4(repeating: 9) })
+    let restored = try harness.present(pixels: pixels, columns: 7, rows: 7, radius: 0)
+    #expect(Self.maximumError(restored, pixels) == 0)
+  }
+
+  /// Independent cardinal B-spline oracle: convolution of four unit boxes,
+  /// evaluated as alternating positive-part cubes, not the shader's pieces.
+  private static func bsplineOracle(
+    _ pixels: [SIMD4<Float>], width: Int, height: Int,
+    presentedWidth: Int, presentedHeight: Int
+  ) -> [SIMD4<Float>] {
+    func weight(_ distance: Double) -> Double {
+      zip([1.0, -4, 6, -4, 1], 0...4).reduce(0) { sum, term in
+        sum + term.0 * pow(max(0, distance + 2 - Double(term.1)), 3) / 6
+      }
+    }
+    return (0..<(presentedWidth * presentedHeight)).map { index in
+      let x = Double(index % presentedWidth) * Double(width - 1) / Double(max(1, presentedWidth - 1))
+      let y = Double(index / presentedWidth) * Double(height - 1) / Double(max(1, presentedHeight - 1))
+      var result = SIMD4<Double>(repeating: 0)
+      for row in (Int(floor(y)) - 1)...(Int(floor(y)) + 2) {
+        for column in (Int(floor(x)) - 1)...(Int(floor(x)) + 2) {
+          let pixel = pixels[min(max(column, 0), width - 1) + min(max(row, 0), height - 1) * width]
+          result += SIMD4<Double>(pixel) * weight(x - Double(column)) * weight(y - Double(row))
+        }
+      }
+      return SIMD4<Float>(result)
+    }
+  }
+
   @Test("ray raster, motion scale and retention validate and bind the v4 identity only when committed")
   func rasterMappingContract() throws {
     let historicalBlended = try Self.commitment(historyWeight: 0.5)
@@ -522,7 +653,9 @@ struct PresentationReconstructionTests {
   @Test("a higher rung never marches fewer rays than a lower one")
   func rasterMappingRungOrder() throws {
     let budget = try RenderPolicyDuration(nanoseconds: 1_000_000)
-    func rung(_ raster: RenderViewport?, samples: UInt64) throws -> RenderQualityCommitment {
+    func rung(
+      _ raster: RenderViewport?, samples: UInt64, cubicBSpline: Bool = false
+    ) throws -> RenderQualityCommitment {
       try RenderQualityCommitment(
         sampleStepLength: 0.5,
         referenceSampleLength: 0.5,
@@ -533,7 +666,8 @@ struct PresentationReconstructionTests {
         presentationHistoryWeight: 0,
         presentationRayRaster: raster,
         presentationHistoryMotionScale: nil,
-        retainsPresentationHistory: false
+        retainsPresentationHistory: false,
+        usesCubicBSplineReconstruction: cubicBSpline
       )
     }
     let small = try RenderViewport(columns: 8, rows: 4)
@@ -549,6 +683,14 @@ struct PresentationReconstructionTests {
     }
     _ = try configuration([rung(small, samples: 10), rung(large, samples: 20)])
     _ = try configuration([rung(small, samples: 10), rung(nil, samples: 20)])
+    _ = try configuration([
+      rung(small, samples: 10, cubicBSpline: true), rung(large, samples: 20),
+    ])
+    #expect(throws: RenderingContractError.invalidPolicyRungOrder(index: 1)) {
+      try configuration([
+        rung(small, samples: 10), rung(large, samples: 20, cubicBSpline: true),
+      ])
+    }
     #expect(throws: RenderingContractError.invalidPolicyRungOrder(index: 1)) {
       try configuration([rung(large, samples: 10), rung(small, samples: 20)])
     }
@@ -671,7 +813,8 @@ struct PresentationReconstructionTests {
     weight: Double = 0,
     motionScale: Double? = nil,
     retains: Bool = false,
-    maximumPixelCount: UInt64 = 64
+    maximumPixelCount: UInt64 = 64,
+    cubicBSpline: Bool = false
   ) throws -> RenderQualityCommitment {
     try RenderQualityCommitment(
       sampleStepLength: 0.5,
@@ -683,7 +826,8 @@ struct PresentationReconstructionTests {
       presentationHistoryWeight: weight,
       presentationRayRaster: rayRaster,
       presentationHistoryMotionScale: motionScale,
-      retainsPresentationHistory: retains
+      retainsPresentationHistory: retains,
+      usesCubicBSplineReconstruction: cubicBSpline
     )
   }
 

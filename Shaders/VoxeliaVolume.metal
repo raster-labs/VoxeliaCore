@@ -372,6 +372,21 @@ static inline float voxeliaMitchellWeight(float t) {
     return 0.0f;
 }
 
+// Cubic B-spline: a nonnegative partition of unity with the same sixteen
+// mapped-ray taps. It attenuates isolated ray variation without an earlier
+// camera view, sharpening lobes, another pass, or another allocation.
+static inline float voxeliaBSplineWeight(float t) {
+    const float x = fabs(t);
+    if (x < 1.0f) {
+        return (4.0f + x * x * (3.0f * x - 6.0f)) / 6.0f;
+    }
+    if (x < 2.0f) {
+        const float remaining = 2.0f - x;
+        return remaining * remaining * remaining / 6.0f;
+    }
+    return 0.0f;
+}
+
 fragment half4 voxeliaPresentationFragment(
     VoxeliaPresentationVertex input [[stage_in]],
     const device float4 *pixels [[buffer(0)]],
@@ -382,6 +397,7 @@ fragment half4 voxeliaPresentationFragment(
     const uint columns = counts[1].x;
     const uint rows = counts[1].y;
     const uint reconstructionRadius = counts[1].w;
+    const bool cubicBSpline = reconstructionRadius == 8u;
     // Third count row: the presented raster the rays are mapped onto and
     // whether this frame writes the history raster. A zero raster maps the
     // rays one to one.
@@ -398,7 +414,7 @@ fragment half4 voxeliaPresentationFragment(
     }
     const uint index = position.x + position.y * presentationColumns;
     float4 reconstructed;
-    if (presentationColumns != columns || presentationRows != rows) {
+    if (presentationColumns != columns || presentationRows != rows || cubicBSpline) {
         // Presentation raster mapping: the ray raster is smaller than the
         // presented one and its end rays sit on the end presented pixels, so
         // each presented pixel is reconstructed from the sixteen nearest rays
@@ -415,11 +431,15 @@ fragment half4 voxeliaPresentationFragment(
         float4 accumulated = float4(0.0f);
         float weightSum = 0.0f;
         for (int rowOffset = -1; rowOffset <= 2; ++rowOffset) {
-            const float rowWeight = voxeliaMitchellWeight(float(rowOffset) - fraction.y);
+            const float rowDistance = float(rowOffset) - fraction.y;
+            const float rowWeight = cubicBSpline
+                ? voxeliaBSplineWeight(rowDistance) : voxeliaMitchellWeight(rowDistance);
             const uint row = uint(clamp(base.y + rowOffset, 0, lastRow));
             for (int columnOffset = -1; columnOffset <= 2; ++columnOffset) {
-                const float weight = rowWeight
-                    * voxeliaMitchellWeight(float(columnOffset) - fraction.x);
+                const float columnDistance = float(columnOffset) - fraction.x;
+                const float columnWeight = cubicBSpline
+                    ? voxeliaBSplineWeight(columnDistance) : voxeliaMitchellWeight(columnDistance);
+                const float weight = rowWeight * columnWeight;
                 const uint column = uint(clamp(base.x + columnOffset, 0, lastColumn));
                 accumulated += pixels[column + row * columns] * weight;
                 weightSum += weight;

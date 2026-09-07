@@ -722,3 +722,23 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   successor records. Study data and derivatives stay outside Git.
 - This is a candidate, not clinical, patient-use, performance or release
   authorization. Performance requires the integrated product comparison.
+
+## Current-frame reconstruction successor
+
+- The owner's 2026-09-07 confirmation that the motion shadow is gone, with
+  a request to remove the remaining grain without slowing interaction,
+  authorizes `codex/voxelia-current-frame-smoothing` from exact Core
+  `f70ad314304376f68b1711b4eeaaf5da373de2c8`.
+- Add an explicit bounded quality selection for cubic B-spline reconstruction
+  of the committed ray raster. Preserve historical Mitchell mapping when the
+  selection is absent. The consumer owns selection; Core owns generic math.
+- Reuse the existing sixteen presentation taps and the existing count row;
+  no extra rays, allocations, passes, history, medical values or DICOM meaning.
+  Readback requests remain ineligible. Preserve the scalar march and shading.
+- Bind the optional selection in a successor quality identity. A higher rung
+  cannot add smoothing. Rebuild and replay all five governed Metal libraries
+  with Xcode 26.2, refresh shader authority, and retain predecessor records.
+- Verify an independent convolution oracle, constant/edge/unit-axis behavior,
+  convex premultiplied output, history-free successive frames, primary pixel
+  restoration and unchanged resident allocation/packing. Integrated quality
+  and performance remain separate checks. No clinical or release claim.
