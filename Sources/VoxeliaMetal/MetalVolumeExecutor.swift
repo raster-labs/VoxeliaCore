@@ -62,6 +62,15 @@ public struct MetalResidentDirectPresentationObservation: Sendable {
   public let transientPhysicalReleaseCount: UInt64
   public let transientHighWaterPhysicalAllocationCount: Int
   public let shaderManifest: MetalShaderArtifactManifest
+  /// True when the frame marched with the session's block ranges bound and
+  /// the material carries a fully transparent scalar span, so the resident
+  /// march stepped over samples that classify to exactly zero opacity. The
+  /// output is byte-identical to the unskipped march either way.
+  public let emptySpaceSkipping: Bool
+  /// Bytes the session's ledger accounts for the resident block ranges after
+  /// this frame; zero when the frame carried none. They are outside the
+  /// resident volume footprint and the preflight.
+  public let blockRangeBytes: UInt64
 }
 
 public enum MetalResidentDirectPresentationDecision: Sendable {
@@ -359,7 +368,8 @@ public actor MetalVolumeExecutor {
       if request.quality.presentationHistoryWeight > 0 {
         history?.markPresented(
           camera: request.scene.camera,
-          contentIdentity: request.scene.presentationContentIdentity
+          contentIdentity: request.scene.presentationContentIdentity,
+          rayRaster: request.rayRaster
         )
       }
       let presented: RenderPresentedObservation
@@ -412,6 +422,7 @@ public actor MetalVolumeExecutor {
     ledger: BoundedResourceLedger,
     reservationIdentity: ResourceReservationIdentity,
     history: MetalPresentationHistory? = nil,
+    blockRanges: MetalResidentBlockRanges? = nil,
     evidence: RenderPresentationEvidence = .onGlass,
     onGlass: OnGlassSink? = nil,
     historyDirective: RenderPresentationHistoryDirective = .blend
@@ -425,9 +436,12 @@ public actor MetalVolumeExecutor {
     case .admitted:
       break
     }
+    try blockRanges?.beginUse()
+    defer { blockRanges?.endUse() }
     let targetDescriptor = await target.descriptor
-    let historyBuffer = try await preparedHistoryBuffer(
-      for: request, history: history, ledger: ledger, directive: historyDirective
+    let historyBuffer = try await preparedResidentHistoryBuffer(
+      for: request, history: history, blockRanges: blockRanges,
+      ledger: ledger, directive: historyDirective
     )
     let useToken = try await residency.acquire(
       residentVolume,
@@ -439,11 +453,8 @@ public actor MetalVolumeExecutor {
     var useReleased = false
     let physicalLifetime = MetalPhysicalAllocationLifetimeProbe()
     do {
-      let prepared = try prepareResident(
-        request, history: history, directive: historyDirective
-      )
       let requestedBytes = try modeledResidentFrameResourceBytes(
-        for: prepared.allocationShape,
+        for: residentPresentationAllocationShape(request),
         perAllocationGranularityBytes: ledger.budget.allocationGranularityBytes
       )
       do {
@@ -452,11 +463,37 @@ public actor MetalVolumeExecutor {
           requestedBytes: requestedBytes
         )
       } catch StorageContractError.resourceBudgetExceeded {
-        throw MetalContractError.residentVolumeBudgetExceeded
+        guard try await blockRanges?.releaseIfSoleUser(ledger: ledger) == true else {
+          throw MetalContractError.residentVolumeBudgetExceeded
+        }
+        do {
+          transientPermit = try await ledger.reserve(
+            reservationIdentity, requestedBytes: requestedBytes
+          )
+        } catch StorageContractError.resourceBudgetExceeded {
+          throw MetalContractError.residentVolumeBudgetExceeded
+        }
       }
       guard let permit = transientPermit else {
         throw MetalContractError.residentVolumeAccountingMismatch
       }
+      // The session's block ranges are prepared from the resident samples
+      // after the frame's own reservation, so a ledger budgeted to exactly the
+      // preflighted peak still admits the frame: ranges the budget cannot
+      // admit leave this frame unskipped, disclosed, never refused. A set
+      // computed from another volume is recomputed here, never bound.
+      let rangeBuffer = try await preparedBlockRangeBuffer(
+        for: request,
+        blockRanges: blockRanges,
+        lease: residency.borrow(useToken),
+        ledger: ledger
+      )
+      let prepared = try prepareResident(
+        request,
+        history: history,
+        directive: historyDirective,
+        blockRanges: rangeBuffer == nil ? nil : blockRanges
+      )
       let decision = try await unsafe performResidentPresentationWork(
         scheduled: scheduled,
         request: request,
@@ -470,6 +507,7 @@ public actor MetalVolumeExecutor {
         permit: permit,
         physicalLifetime: physicalLifetime,
         historyBuffer: historyBuffer,
+        blockRanges: rangeBuffer,
         evidence: evidence,
         onGlass: onGlass
       )
@@ -477,7 +515,8 @@ public actor MetalVolumeExecutor {
          Self.writesPresentationHistory(request.quality, directive: historyDirective) {
         history?.markPresented(
           camera: request.scene.camera,
-          contentIdentity: request.scene.presentationContentIdentity
+          contentIdentity: request.scene.presentationContentIdentity,
+          rayRaster: request.rayRaster
         )
       }
       let lifetime = physicalLifetime.snapshot()
@@ -512,7 +551,9 @@ public actor MetalVolumeExecutor {
             transientPhysicalAllocationCount: lifetime.lifetimeAllocationCount,
             transientPhysicalReleaseCount: lifetime.lifetimeReleaseCount,
             transientHighWaterPhysicalAllocationCount: lifetime.highWaterAllocationCount,
-            shaderManifest: shaderManifest
+            shaderManifest: shaderManifest,
+            emptySpaceSkipping: Self.emptySpaceSkipping(prepared),
+            blockRangeBytes: rangeBuffer == nil ? 0 : blockRanges?.accountedBytes ?? 0
           )
         )
       }
@@ -547,6 +588,7 @@ public actor MetalVolumeExecutor {
     permit: ResourceReservationPermit,
     physicalLifetime: MetalPhysicalAllocationLifetimeProbe,
     historyBuffer: (any MTLBuffer)? = nil,
+    blockRanges: (any MTLBuffer)? = nil,
     evidence: RenderPresentationEvidence = .onGlass,
     onGlass: OnGlassSink? = nil
   ) async throws -> ResidentPresentationWorkDecision {
@@ -559,7 +601,8 @@ public actor MetalVolumeExecutor {
         prepared: prepared,
         resident: residentLease,
         permit: permit,
-        physicalLifetime: physicalLifetime
+        physicalLifetime: physicalLifetime,
+        blockRanges: blockRanges
       )
       let completionPermit: ExecutionCompletionPermit
       switch try await executionGate.completionDecision(for: scheduled.ticket) {
@@ -755,7 +798,7 @@ public actor MetalVolumeExecutor {
     }
   }
 
-  private struct PreparedResidentExecution {
+  struct PreparedResidentExecution {
     let controlRows: [SIMD4<Float>]
     let vectors: [SIMD4<Float>]
     let counts: [SIMD4<UInt32>]
@@ -792,7 +835,7 @@ public actor MetalVolumeExecutor {
   /// ray-raster displacement of the volume since the frame the history holds
   /// when a motion scale is committed, and zero under the `replace`
   /// directive) and whether the history holds a raster of this content.
-  nonisolated private static func presentationPolicyRow(
+  nonisolated static func presentationPolicyRow(
     _ row: SIMD4<Float>,
     request: RenderRequest,
     history: MetalPresentationHistory?,
@@ -800,7 +843,7 @@ public actor MetalVolumeExecutor {
   ) throws -> SIMD4<Float> {
     var policyRow = row
     let quality = request.quality
-    let presented = history?.presentedRaster(
+    let presented = history?.presentedRasterGeometry(
       of: request.scene.presentationContentIdentity
     )
     var weight = quality.presentationHistoryWeight
@@ -810,9 +853,11 @@ public actor MetalVolumeExecutor {
               let scale = quality.presentationHistoryMotionScale,
               let presented {
       let displacement = try presentationMotionDisplacement(
-        from: presented,
+        from: presented.camera,
         to: request.scene.camera,
-        geometry: request.scene.volume.geometry
+        geometry: request.scene.volume.geometry,
+        previousRaster: presented.rayRaster,
+        currentRaster: request.rayRaster
       )
       weight *= max(0, 1 - displacement / scale)
     }
@@ -826,9 +871,21 @@ public actor MetalVolumeExecutor {
   nonisolated static func presentationMotionDisplacement(
     from previous: ParallelRenderCamera,
     to current: ParallelRenderCamera,
-    geometry: VoxelCenterGeometry
+    geometry: VoxelCenterGeometry,
+    previousRaster: RenderViewport? = nil,
+    currentRaster: RenderViewport? = nil
   ) throws -> Double {
     let dimensions = geometry.dimensions
+    // Each projection initially uses its own camera's ray coordinates.
+    // Convert the previous coordinates to the current endpoint-preserving
+    // lattice before subtraction; otherwise a density change alone appears
+    // to move every corner and discards retained history at gesture start.
+    let columnScale = rasterCoordinateScale(
+      from: previousRaster?.columns, to: currentRaster?.columns
+    )
+    let rowScale = rasterCoordinateScale(
+      from: previousRaster?.rows, to: currentRaster?.rows
+    )
     var total = 0.0
     for corner in 0..<8 {
       let index = try FinitePoint3D(
@@ -839,8 +896,8 @@ public actor MetalVolumeExecutor {
       let world = try geometry.indexToWorld.transform(index)
       let before = try rasterPosition(of: world, in: previous)
       let after = try rasterPosition(of: world, in: current)
-      let dx = after.column - before.column
-      let dy = after.row - before.row
+      let dx = after.column - before.column * columnScale
+      let dy = after.row - before.row * rowScale
       total += (dx * dx + dy * dy).squareRoot()
     }
     let mean = total / 8
@@ -848,6 +905,17 @@ public actor MetalVolumeExecutor {
       throw MetalContractError.presentationHistoryUnavailable
     }
     return mean
+  }
+
+  /// A singleton axis has no endpoint span to rescale. Keep its camera's
+  /// physical spacing, matching the single-ray camera convention. Calls
+  /// without raster metadata preserve the historical same-lattice metric.
+  nonisolated private static func rasterCoordinateScale(
+    from previousCount: Int?, to currentCount: Int?
+  ) -> Double {
+    guard let previousCount, let currentCount,
+          previousCount > 1, currentCount > 1 else { return 1 }
+    return Double(currentCount - 1) / Double(previousCount - 1)
   }
 
   nonisolated private static func rasterPosition(
@@ -890,6 +958,57 @@ public actor MetalVolumeExecutor {
     )
   }
 
+  /// A retained optional range cache must not prevent a later required
+  /// history raster from fitting. Reclaim once, only before this operation
+  /// binds ranges and while no other operation holds them for GPU use.
+  private func preparedResidentHistoryBuffer(
+    for request: RenderRequest,
+    history: MetalPresentationHistory?,
+    blockRanges: MetalResidentBlockRanges?,
+    ledger: BoundedResourceLedger,
+    directive: RenderPresentationHistoryDirective
+  ) async throws -> (any MTLBuffer)? {
+    do {
+      return try await preparedHistoryBuffer(
+        for: request, history: history, ledger: ledger, directive: directive
+      )
+    } catch MetalContractError.residentVolumeBudgetExceeded {
+      guard try await blockRanges?.releaseIfSoleUser(ledger: ledger) == true else {
+        throw MetalContractError.residentVolumeBudgetExceeded
+      }
+      return try await preparedHistoryBuffer(
+        for: request, history: history, ledger: ledger, directive: directive
+      )
+    }
+  }
+
+  /// The session's block ranges for a resident frame: prepared (computed,
+  /// allocated and reserved) from the borrowed resident samples when absent
+  /// for this volume. Ranges the ledger budget cannot admit leave the frame
+  /// unskipped, disclosed as such; every other refusal propagates.
+  private func preparedBlockRangeBuffer(
+    for request: RenderRequest,
+    blockRanges: MetalResidentBlockRanges?,
+    lease: MetalResidentVolumeLease,
+    ledger: BoundedResourceLedger
+  ) async throws -> (any MTLBuffer)? {
+    guard let blockRanges else { return nil }
+    guard blockRanges.canPrepareForCurrentUse(volumeIdentity: request.scene.volume.contentIdentity) else {
+      return nil
+    }
+    do {
+      return try await blockRanges.prepare(
+        lease: lease,
+        volumeIdentity: request.scene.volume.contentIdentity,
+        dimensions: request.scene.volume.layout.dimensions,
+        device: device,
+        ledger: ledger
+      ).buffer
+    } catch MetalContractError.residentVolumeBudgetExceeded {
+      return nil
+    }
+  }
+
   nonisolated private static func headlightPolicyRow(
     _ policy: RenderHeadlightPolicy?
   ) -> SIMD4<Float> {
@@ -902,7 +1021,7 @@ public actor MetalVolumeExecutor {
     )
   }
 
-  private struct ResidentPresentationAllocationShape {
+  struct ResidentPresentationAllocationShape {
     let volumeX: UInt32
     let volumeY: UInt32
     let volumeZ: UInt32
@@ -1066,12 +1185,29 @@ public actor MetalVolumeExecutor {
     )
   }
 
-  private func prepareResident(
+  /// Packs a resident frame. With `blockRanges` the fourth lane of the first
+  /// and fifth vector rows carry the material's transparent spans and the
+  /// fourth count of the third row carries the block edge; without them the
+  /// three lanes stay zero and the kernel marches every sample.
+  func prepareResident(
     _ request: RenderRequest,
     history: MetalPresentationHistory? = nil,
-    directive: RenderPresentationHistoryDirective = .blend
+    directive: RenderPresentationHistoryDirective = .blend,
+    blockRanges: MetalResidentBlockRanges? = nil
   ) throws -> PreparedResidentExecution {
     let allocationShape = try residentPresentationAllocationShape(request)
+    let spans: (below: Float, above: Float) = blockRanges == nil
+      ? (below: 0, above: 0)
+      : Self.zeroOpacitySpans(of: request.scene.transferFunction)
+    let blockEdge: UInt32
+    if blockRanges == nil {
+      blockEdge = 0
+    } else {
+      guard let edge = UInt32(exactly: MetalResidentBlockRanges.blockEdge) else {
+        throw MetalContractError.resourceSizeOverflow
+      }
+      blockEdge = edge
+    }
     var controlRows = [SIMD4<Float>]()
     controlRows.reserveCapacity(request.scene.transferFunction.controlPoints.count * 2)
     for point in request.scene.transferFunction.controlPoints {
@@ -1088,12 +1224,16 @@ public actor MetalVolumeExecutor {
     let volume = request.scene.volume
     let geometry = volume.geometry
     let camera = request.scene.camera
+    var volumeOriginRow = point(geometry.frame.origin)
+    volumeOriginRow.w = spans.below
+    var cameraOriginRow = point(camera.nearPlaneOrigin)
+    cameraOriginRow.w = spans.above
     let vectors: [SIMD4<Float>] = [
-      point(geometry.frame.origin),
+      volumeOriginRow,
       vector(geometry.frame.xAxis, w: geometry.spacing.x),
       vector(geometry.frame.yAxis, w: geometry.spacing.y),
       vector(geometry.frame.zAxis, w: geometry.spacing.z),
-      point(camera.nearPlaneOrigin),
+      cameraOriginRow,
       vector(camera.columnDirection, w: camera.columnSpacing),
       vector(camera.rowDirection, w: camera.rowSpacing),
       vector(camera.viewDirection, w: camera.depth),
@@ -1137,11 +1277,49 @@ public actor MetalVolumeExecutor {
           allocationShape.presentationColumns,
           allocationShape.presentationRows,
           Self.writesPresentationHistory(request.quality, directive: directive) ? 1 : 0,
-          0
+          blockEdge
         ),
       ],
       allocationShape: allocationShape
     )
+  }
+
+  /// Scalar spans over which the material classifies to exactly zero
+  /// opacity, mirroring the kernel's `classify`: `below` is the scalar of
+  /// the last control point of the leading run of fully transparent points
+  /// (every scalar at or below it clamps to, or interpolates between,
+  /// transparent points), `above` the scalar of the first point of the
+  /// trailing run. An absent run is unbounded the other way; a material
+  /// transparent everywhere returns `(+inf, -inf)`.
+  nonisolated static func zeroOpacitySpans(
+    of transferFunction: RenderTransferFunction
+  ) -> (below: Float, above: Float) {
+    let points = transferFunction.controlPoints
+    var leadingEnd = -1
+    for (index, point) in points.enumerated() {
+      guard Float(point.value.opacity) == 0 else { break }
+      leadingEnd = index
+    }
+    if leadingEnd == points.count - 1 {
+      return (below: .infinity, above: -.infinity)
+    }
+    var trailingStart = points.count
+    for (index, point) in points.enumerated().reversed() {
+      guard Float(point.value.opacity) == 0 else { break }
+      trailingStart = index
+    }
+    return (
+      below: leadingEnd >= 0 ? Float(points[leadingEnd].scalar) : -.infinity,
+      above: trailingStart < points.count ? Float(points[trailingStart].scalar) : .infinity
+    )
+  }
+
+  /// True when a packed resident frame carries a block edge and a material
+  /// span the march can step over.
+  nonisolated static func emptySpaceSkipping(_ prepared: PreparedResidentExecution) -> Bool {
+    guard prepared.counts.count > 2, prepared.vectors.count > 4,
+          prepared.counts[2].w > 0 else { return false }
+    return prepared.vectors[0].w > -.infinity || prepared.vectors[4].w < .infinity
   }
 
   private func residentPresentationAllocationShape(
@@ -1390,6 +1568,9 @@ public actor MetalVolumeExecutor {
     encoder.setBuffer(vectorBuffer, offset: 0, index: 2)
     encoder.setBuffer(countBuffer, offset: 0, index: 3)
     encoder.setBuffer(outputBuffer, offset: 0, index: 4)
+    // A transient frame packs no block edge; the kernel never reads slot
+    // five and the count buffer stands in for the binding.
+    encoder.setBuffer(countBuffer, offset: 0, index: 5)
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
     let threadHeight = max(
       1,
@@ -1484,6 +1665,9 @@ public actor MetalVolumeExecutor {
     encoder.setBuffer(vectorBuffer, offset: 0, index: 2)
     encoder.setBuffer(countBuffer, offset: 0, index: 3)
     encoder.setBuffer(outputBuffer, offset: 0, index: 4)
+    // A transient frame packs no block edge; the kernel never reads slot
+    // five and the count buffer stands in for the binding.
+    encoder.setBuffer(countBuffer, offset: 0, index: 5)
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
     let threadHeight = max(
       1,
@@ -1518,7 +1702,8 @@ public actor MetalVolumeExecutor {
     prepared: PreparedResidentExecution,
     resident: MetalResidentVolumeLease,
     permit: ResourceReservationPermit,
-    physicalLifetime: MetalPhysicalAllocationLifetimeProbe
+    physicalLifetime: MetalPhysicalAllocationLifetimeProbe,
+    blockRanges: (any MTLBuffer)? = nil
   ) throws -> PreparedPresentationFrame {
     let started = DispatchTime.now().uptimeNanoseconds
     guard
@@ -1548,6 +1733,9 @@ public actor MetalVolumeExecutor {
     encoder.setBuffer(vectorBuffer, offset: 0, index: 2)
     encoder.setBuffer(countBuffer, offset: 0, index: 3)
     encoder.setBuffer(outputBuffer, offset: 0, index: 4)
+    // Without block ranges the packed edge is zero and the kernel never reads
+    // slot five; the count buffer stands in so every binding is satisfied.
+    encoder.setBuffer(blockRanges ?? countBuffer, offset: 0, index: 5)
     let rayColumns = Int(prepared.allocationShape.viewportColumns)
     let rayRows = Int(prepared.allocationShape.viewportRows)
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, rayColumns))

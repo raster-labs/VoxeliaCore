@@ -1,0 +1,77 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_resident_block_range_skipping_requirements",
+ "recordId": "POST-PH12-RESIDENT-BLOCK-RANGE-SKIPPING-001",
+ "requirements": [
+  {
+   "id": "REQ-CORE-RBS-001",
+   "statement": "The scalar spans over which a material classifies to exactly zero opacity are derived from the resolved transfer function mirroring the kernel's classify: the leading span ends at the last control point of the leading run of fully transparent points, the trailing span starts at the first control point of the trailing run, an absent run is unbounded the other way, a fully transparent material yields (+inf, -inf), and a scalar equal to the first positive point is not inside the leading span.",
+   "verification": [
+    "RBS-T001"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-RBS-002",
+   "statement": "The block layout of a resident volume is ceil(extent / 8) blocks per axis with eight bytes per block and refuses (VOX-MTL-040) any count that overflows or that the kernel cannot address; the ranges are a session-owned, ledger-reserved resource outside the resident volume footprint and the preflight: after publication the residency snapshot and the preflight footprints are unchanged, the ledger grows by the ranges' accounted bytes only after the first resident presentation, the observation discloses those bytes, and close leaves no residue.",
+   "verification": [
+    "RBS-T002"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-RBS-003",
+   "statement": "The ranges follow the resident volume: replacing the resident volume recomputes them for the new volume and releases the previous reservation, evicting without a replacement releases them, and a range set is never bound to a volume it was not computed from.",
+   "verification": [
+    "RBS-T003"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-RBS-004",
+   "statement": "Every block range is the minimum and maximum over the block's voxels plus a one-voxel halo clamped to the volume, computed from the resident samples with excluded voxels ignored by sentinel bit pattern, widened by a bounded guard for the kernel's float reconstruction, and a footprint without an included voxel is flagged with a minimum above its maximum; the resident sample buffer is untouched.",
+   "verification": [
+    "RBS-T004"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-RBS-005",
+   "statement": "The staged kernel with block ranges bound and a block edge packed produces output lane-wise bit-identical to the unskipped march over a field with transparent, opaque, fully excluded and trailing-transparent blocks, with and without the physical-gradient headlight, and the skip path is live (a range set marking every block excluded changes the output).",
+   "verification": [
+    "RBS-T005",
+    "RBS-T009"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-RBS-006",
+   "statement": "The packing change leaves the unskipped transient path within 1e-5 of the independent CPU reference renderer, including a volume with a stored-value exclusion.",
+   "verification": [
+    "RBS-T006"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-RBS-007",
+   "statement": "A resident presentation observation discloses emptySpaceSkipping as true for a material with a fully transparent span and false for a material whose first and last points are opaque, and blockRangeBytes as the ranges' accounted bytes.",
+   "verification": [
+    "RBS-T007"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-RBS-008",
+   "statement": "The ranges are bounded by the session's ledger budget after the frame's own reservation: a ledger budgeted to exactly the preflighted peak still admits the frame, which marches unskipped with emptySpaceSkipping false and blockRangeBytes zero; the ranges persist across a frame the target refuses after the march, exactly as the presentation history does, and drain at close. Cached optional ranges must yield to a larger admitted frame or replacement volume, with one bounded retry after safe reclamation; a genuine shortage still refuses and another active cache user forbids reclamation.",
+   "verification": [
+    "RBS-T008",
+    "RBS-T010",
+    "RBS-T011",
+    "RBS-T012",
+    "RBS-T013",
+    "RBS-T014"
+   ],
+   "truthState": "implemented_and_tested"
+  }
+ ]
+}

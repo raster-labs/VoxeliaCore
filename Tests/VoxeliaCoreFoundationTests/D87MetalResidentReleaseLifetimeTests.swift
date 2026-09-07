@@ -131,9 +131,13 @@ struct D87MetalResidentReleaseLifetimeTests {
     let failed = await session.snapshot()
     #expect(failed.submittedFrameTotal == before.submittedFrameTotal + 1)
     #expect(failed.failedSubmittedFrameTotal == before.failedSubmittedFrameTotal + 1)
-    #expect(failed.resources.activeReservationCount == 1)
+    // The resident reservation and the session's block ranges (prepared for
+    // the march before the target refused, session-owned like the history)
+    // stay; the frame's own transient reservation is the one released.
+    #expect(failed.resources.activeReservationCount == 2)
+    #expect(session.residentBlockRanges.isAllocated)
     #expect(
-      failed.resources.lifetimeReservationCount == before.resources.lifetimeReservationCount + 1)
+      failed.resources.lifetimeReservationCount == before.resources.lifetimeReservationCount + 2)
     let (expectedReservedBytes, accountingOverflow) =
       failed.resources.cumulativeReleasedBytes.addingReportingOverflow(
         failed.resources.residentBytes

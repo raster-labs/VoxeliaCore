@@ -596,3 +596,83 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   the report and any decline.
 - This is a rendering-quality correction, not a performance, diagnostic,
   clinical, patient-use, release or distribution claim.
+
+## Resident block-range skipping successor
+
+- A harness measurement (2026-09-07) on one reduced presentation field, with
+  the support excluded and the material transparent below its onset, showed
+  the resident march spending most of a settled 2604-pixel frame (269–321 ms)
+  and a large share of a moving 960-pixel frame (16–26 ms) on samples that
+  classify to exactly zero opacity or fall in wholly excluded space; stepping
+  over eight-voxel blocks whose haloed scalar range cannot classify to any
+  opacity brought those frames to 126–128 ms and 13–16 ms (the 1302-pixel
+  frame from 27 to 19–22 ms) with identical output images. The owner's
+  instruction places the mechanism in the Voxelia stack and requires it to be
+  exact. This increment extends branch `claude/gradient-confidence-headlight`
+  from exact Core baseline `a4524c2d5a8868ec851805dba426e059d72455b2`.
+- `MetalResidentBlockRanges` (`blockEdge = 8`, `MetalResidentBlockRangeLayout`
+  with `ceil(extent / 8)` blocks per axis and eight bytes per block) is a
+  session-owned, ledger-reserved resource modelled on the presentation
+  history: it is outside `MetalVolumeResidencySnapshot`, outside
+  `MetalResidentWorkloadPreflight`, carries no physical-allocation lifetime
+  count, is reserved under a session-derived identity in domain
+  `voxelia.metal.render-session-block-ranges.v1`, and is released at close,
+  at every eviction and at every replacement. `prepare` computes, once per
+  resident volume identity and directly from the resident samples, the
+  `(minimum, maximum)` of every block's voxels plus a one-voxel halo clamped
+  to the volume, ignoring excluded voxels by sentinel bit pattern, writing a
+  footprint without an included voxel as a minimum above its maximum, and
+  widening every included range by one part in 2^16 of its largest magnitude
+  so the kernel's float trilinear reconstruction can never place a skipped
+  sample outside it; a set computed from another volume is recomputed, never
+  bound. Exactness: every skipped sample either has coverage zero or its
+  trilinear value, a convex combination of included corners inside the haloed
+  range, classifies to opacity exactly zero (clamp to, or interpolation
+  between, transparent control points), so its weight is zero, `accumulated`
+  is untouched and the headlight (gated on a positive opacity) is never
+  evaluated; the march advances with the identical per-sample arithmetic so
+  the float sequence of `travelled` is the unskipped one and the output is
+  byte-identical, witnessed lane-wise by `ResidentBlockRangeSkippingTests`.
+  One typed refusal is added (`VOX-MTL-040`, block layout overflow).
+- The executor packs the block edge in the fourth count of the third row and
+  the material's transparent spans (`zeroOpacitySpans(of:)`, mirroring the
+  kernel's `classify`: the scalar of the last leading and the first trailing
+  fully transparent control point) in the fourth lanes of the first and fifth
+  vector rows on the resident path only, binds the range buffer at
+  `buffer(5)` and leaves the three lanes zero on transient frames, which bind
+  the count buffer as a stand-in the kernel never reads. The ranges are
+  reserved after the frame's own transient reservation; ranges the ledger
+  budget cannot admit leave that frame unskipped and disclosed, never
+  refused, so a ledger budgeted to exactly the preflighted peak still admits
+  the frame, and the ranges persist across a frame the target refuses after
+  the march, as the history does. `accountedSamples` remains the planned
+  admission at every call site. The observation discloses
+  `emptySpaceSkipping` and `blockRangeBytes` additively.
+- Core defines no material policy; the consumer's material decides what is
+  transparent. Preserve the D87 four-buffer topology and all logical Metal
+  buffer bindings; five metallibs are rebuilt with the replay recipe and
+  source-digest pinned with Xcode 26.2. Extend the live WLVOI-03 checker
+  inventory rather than rewriting the predecessor checker. Committed tests
+  use independently generated values and a GPU witness of the staged kernel.
+- This is an exact performance mechanism, not a rendering-quality,
+  diagnostic, clinical, patient-use, release or distribution claim.
+
+
+## Presentation-history raster correction
+
+- The owner's 2026-09-07 request to review and correct grain during zoom,
+  rotate and spin authorizes the correction of motion attenuation across
+  settled/interactive ray-raster changes on the current successor branch.
+- Store the presented ray raster beside its content-bound camera. Compare
+  both corner projections in the current ray raster using endpoint-preserving
+  coordinate ratios. A density change alone is zero motion; translation,
+  zoom and orbit remain motion. History reset/release clears both fields.
+- This fixes the existing retained-history contract without changing a
+  consumer value, configuration identity, material or shader. Independently
+  computed synthetic motion witnesses cover both density-transition
+  directions, translation, zoom, orbit, content replacement and reset.
+- Review of the pending block-range successor also requires scale-independent
+  block traversal and safe optional-cache reclamation before retrying required
+  frame/history or replacement admission. Reclamation never releases a cache
+  held by another active operation, and genuine resource shortages still refuse.
+- No clinical, patient-use, release or distribution claim is made.

@@ -115,6 +115,7 @@ public final class MetalRenderSession {
   private let ledger: BoundedResourceLedger
   private let residency: MetalVolumeResidency
   private let history: MetalPresentationHistory
+  private let blockRanges: MetalResidentBlockRanges
   private let timingCapacity: Int
   private var policy: RenderPolicy
   private var pacingEstimator = ModeSeparatedRenderEstimator()
@@ -173,6 +174,9 @@ public final class MetalRenderSession {
     history = MetalPresentationHistory(
       reservationIdentity: try Self.historyReservationIdentity(sessionIdentity)
     )
+    blockRanges = MetalResidentBlockRanges(
+      reservationIdentity: try Self.blockRangeReservationIdentity(sessionIdentity)
+    )
     timingCapacity = observationCapacity
     policy = RenderPolicy(configuration: policyConfiguration)
   }
@@ -183,6 +187,14 @@ public final class MetalRenderSession {
   /// every interaction begin under a commitment that does not retain it, and
   /// released at close.
   public var presentationHistory: MetalPresentationHistory { history }
+
+  /// The session's resident block ranges: computed from the resident samples
+  /// at the first resident presentation of a volume, ledger-accounted while
+  /// allocated, outside the resident volume footprint and the preflight,
+  /// released whenever the resident volume is evicted or replaced and at
+  /// close. The resident march steps over blocks that cannot classify to any
+  /// opacity; its output is byte-identical to the unskipped march.
+  public var residentBlockRanges: MetalResidentBlockRanges { blockRanges }
 
   private static func historyReservationIdentity(
     _ sessionIdentity: ExecutionSessionIdentity
@@ -195,6 +207,27 @@ public final class MetalRenderSession {
     )
   }
 
+  private static func blockRangeReservationIdentity(
+    _ sessionIdentity: ExecutionSessionIdentity
+  ) throws -> ResourceReservationIdentity {
+    try ResourceReservationIdentity(
+      opaqueIdentity: VoxeliaOpaqueIdentity(
+        domain: try VoxeliaDigestDomain("voxelia.metal.render-session-block-ranges.v1"),
+        canonicalPayload: sessionIdentity.digest.bytes
+      )
+    )
+  }
+
+  /// Releases block ranges that were computed from a volume other than the
+  /// resident one (after an eviction or a replacement) so a stale set is
+  /// never bound to another volume. Called after the residency has finished
+  /// every use of the previous volume.
+  private func releaseBlockRanges(unless volumeIdentity: VoxeliaDigest? = nil) async throws {
+    guard let prepared = blockRanges.preparedVolumeIdentity else { return }
+    if let volumeIdentity, prepared == volumeIdentity { return }
+    try await blockRanges.release(ledger: ledger)
+  }
+
   public func publish(
     _ volume: NativeScalarVolume,
     replacementPolicy: MetalResidentVolumeReplacementPolicy = .refuseExisting
@@ -203,7 +236,7 @@ public final class MetalRenderSession {
     defer { finishOperation() }
     let handle: MetalResidentVolumeHandle
     do {
-      handle = try await residency.publish(
+      handle = try await publishReclaimingOptionalRanges(
         volume,
         replacementPolicy: replacementPolicy
       )
@@ -211,6 +244,7 @@ public final class MetalRenderSession {
       if replacementPolicy == .replaceExisting,
          (await residency.snapshot()).state != .resident {
         currentResidentVolume = nil
+        try? await releaseBlockRanges()
       }
       throw error
     }
@@ -218,8 +252,31 @@ public final class MetalRenderSession {
       _ = try? await residency.clear(handle)
       throw MetalContractError.residentVolumeSessionClosed
     }
+    // A replacement has evicted the previous volume; its ranges go with it
+    // before the new handle is published to submissions.
+    try await releaseBlockRanges(unless: volume.contentIdentity)
     currentResidentVolume = handle
     return handle
+  }
+
+  /// Residency completes eviction before allocating a replacement. Only at
+  /// that completed boundary may an old optional cache be reclaimed to
+  /// recover allocation capacity; an in-flight volume use has already drained.
+  private func publishReclaimingOptionalRanges(
+    _ volume: NativeScalarVolume,
+    replacementPolicy: MetalResidentVolumeReplacementPolicy
+  ) async throws -> MetalResidentVolumeHandle {
+    do {
+      return try await residency.publish(volume, replacementPolicy: replacementPolicy)
+    } catch MetalContractError.residentVolumeBudgetExceeded {
+      guard replacementPolicy == .replaceExisting,
+            (await residency.snapshot()).state == .empty,
+            blockRanges.isAllocated else {
+        throw MetalContractError.residentVolumeBudgetExceeded
+      }
+      try await releaseBlockRanges()
+      return try await residency.publish(volume, replacementPolicy: replacementPolicy)
+    }
   }
 
   /// Returns the exact device-specific resident-volume footprint before an
@@ -288,6 +345,7 @@ public final class MetalRenderSession {
     }
     let observation = try await residency.clear(handle)
     if currentResidentVolume == handle { currentResidentVolume = nil }
+    try await releaseBlockRanges()
     return observation
   }
 
@@ -298,6 +356,9 @@ public final class MetalRenderSession {
     let observation = try await residency.evictForMemoryPressure()
     if observation != nil, currentResidentVolume == handleBeforeEviction {
       currentResidentVolume = nil
+    }
+    if observation != nil {
+      try await releaseBlockRanges()
     }
     return observation
   }
@@ -386,6 +447,7 @@ public final class MetalRenderSession {
         ledger: ledger,
         reservationIdentity: reservationIdentity,
         history: history,
+        blockRanges: blockRanges,
         evidence: evidence,
         onGlass: onGlass,
         historyDirective: historyDirective
@@ -521,6 +583,7 @@ public final class MetalRenderSession {
       target.invalidate()
       currentResidentVolume = nil
       try await history.release(ledger: ledger)
+      try await blockRanges.release(ledger: ledger)
       let resources = await ledger.snapshot()
       guard resources.activeReservationCount == 0,
             resources.residentBytes == 0,

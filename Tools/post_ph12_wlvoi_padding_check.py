@@ -42,6 +42,9 @@ PRODUCTION_FILES = {
     "Sources/VoxeliaMetal/MetalShaderArtifact.swift",
     "Sources/VoxeliaMetal/MetalVolumeExecutor.swift",
     "Sources/VoxeliaMetal/MetalVolumeResidency.swift",
+    # Resident block-range skipping successor (AGENTS.md, 2026-09-07): the
+    # session-owned range buffer is linted with the resident production set.
+    "Sources/VoxeliaMetal/MetalResidentBlockRanges.swift",
 }
 TEST_FILES = {
     "Tests/VoxeliaCoreFoundationTests/D83MetalVolumeResidencyOptimizationTests.swift",
@@ -70,7 +73,11 @@ EXPECTED_INVENTORY = {
     ("M", "Scripts/conformance.sh"),
     ("M", "Scripts/lint.sh"),
     *(('A', path) for path in GOVERNANCE_FILES),
-    *(('M', path) for path in PRODUCTION_FILES if not path.endswith("MetalScalarSampleEncoding.swift")),
+    *(
+        ('M', path)
+        for path in PRODUCTION_FILES
+        if not path.endswith(("MetalScalarSampleEncoding.swift", "MetalResidentBlockRanges.swift"))
+    ),
     ("A", "Sources/VoxeliaMetal/MetalScalarSampleEncoding.swift"),
     *(('M', path) for path in TEST_FILES),
     *(('M', path) for path in METAL_RESOURCE_FILES),
@@ -163,6 +170,26 @@ EXPECTED_INVENTORY = {
     ("A", "Governance/POST_PH12_PRESENTATION_FIELD_SUPPORT_EXCLUSION_GOVERNANCE.json"),
     ("A", "Governance/POST_PH12_PRESENTATION_FIELD_SUPPORT_EXCLUSION_REQUIREMENTS.json"),
     ("A", "Governance/POST_PH12_PRESENTATION_FIELD_SUPPORT_EXCLUSION_TRACEABILITY.json"),
+    # Resident block-range skipping successor (AGENTS.md, 2026-09-07): a
+    # session-owned, ledger-reserved (minimum, maximum) per eight-voxel block
+    # of the resident samples lets the resident march step over blocks that
+    # cannot classify to any opacity with byte-identical output; refusal
+    # VOX-MTL-040; five metallibs rebuilt. The shader, executor and session
+    # files are already inventoried as modified.
+    ("A", "Sources/VoxeliaMetal/MetalResidentBlockRanges.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/ResidentBlockRangeSkippingTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/D87MetalResidentReleaseLifetimeTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PA04CombinedInteractionRenderSessionTests.swift"),
+    ("A", "Governance/POST_PH12_RESIDENT_BLOCK_RANGE_SKIPPING_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_RESIDENT_BLOCK_RANGE_SKIPPING_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_RESIDENT_BLOCK_RANGE_SKIPPING_TRACEABILITY.json"),
+    # Review corrections: cache pressure must not refuse an admitted frame,
+    # and history motion must compare positions in a common ray raster.
+    ("A", "Tests/VoxeliaCoreFoundationTests/ResidentBlockRangeAdmissionTests.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/PresentationHistoryRasterMotionTests.swift"),
+    ("A", "Governance/POST_PH12_PRESENTATION_HISTORY_RASTER_CORRECTION_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_HISTORY_RASTER_CORRECTION_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_HISTORY_RASTER_CORRECTION_TRACEABILITY.json"),
 }
 REQUIREMENTS = {f"REQ-CORE-WLVOI-PAD-{number:03d}" for number in range(1, 6)}
 TESTS = {f"WLVOI-PAD-T{number:03d}" for number in range(1, 8)}
@@ -306,6 +333,13 @@ def source_contract_errors(sources: dict[str, str]) -> list[str]:
             # Temporal successor: tenth row z/w and the history binding.
             "policyRow.z = Float(quality.presentationHistoryWeight)",
             "encoder.setFragmentBuffer(history ?? frame.outputBuffer, offset: 0, index: 3)",
+            # Resident block-range skipping successor: transparent spans.
+            "zeroOpacitySpans(of:",
+        ),
+        "Sources/VoxeliaMetal/MetalResidentBlockRanges.swift": (
+            # Resident block-range skipping successor: block edge and owner.
+            "static let blockEdge = 8",
+            "MetalResidentBlockRanges",
         ),
         "Sources/VoxeliaMetal/MetalVolumeResidency.swift": (
             "volume.storedValueExclusion.excludes(stored)",
@@ -334,6 +368,10 @@ def source_contract_errors(sources: dict[str, str]) -> list[str]:
             "const float historyWeight = vectors[9].z;",
             "reconstructed = mix(reconstructed, history[index], historyWeight);",
             "history[index] = reconstructed;",
+            # Resident block-range skipping successor.
+            "const device float2 *blockRanges [[buffer(5)]]",
+            "const uint blockEdge = counts[2].w;",
+            "range.x > range.y || range.y <= zeroBelow || range.x >= zeroAbove",
         ),
     }
     for relative, tokens in required_tokens.items():

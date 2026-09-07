@@ -31,6 +31,7 @@ public final class MetalPresentationHistory: @unchecked Sendable {
   private var permit: ResourceReservationPermit?
   private var holdsPresentedFrame = false
   private var presentedCamera: ParallelRenderCamera?
+  private var presentedRayRaster: RenderViewport?
   private var presentedContentIdentity: VoxeliaDigest?
 
   public init(reservationIdentity: ResourceReservationIdentity) {
@@ -69,12 +70,26 @@ public final class MetalPresentationHistory: @unchecked Sendable {
     }
   }
 
+  /// Camera and ray coordinates belonging to the same held frame. Keeping
+  /// the ray raster distinguishes camera motion from a sampling-density
+  /// change while the presented viewport stays fixed.
+  func presentedRasterGeometry(
+    of contentIdentity: VoxeliaDigest
+  ) -> (camera: ParallelRenderCamera, rayRaster: RenderViewport?)? {
+    lock.withLock {
+      guard holdsPresentedFrame, presentedContentIdentity == contentIdentity,
+            let presentedCamera else { return nil }
+      return (presentedCamera, presentedRayRaster)
+    }
+  }
+
   /// Empties the history without releasing the raster: the next blended frame
   /// starts a new accumulation.
   public func reset() {
     lock.withLock {
       holdsPresentedFrame = false
       presentedCamera = nil
+      presentedRayRaster = nil
       presentedContentIdentity = nil
     }
   }
@@ -120,6 +135,7 @@ public final class MetalPresentationHistory: @unchecked Sendable {
       self.viewport = viewport
       holdsPresentedFrame = false
       presentedCamera = nil
+      presentedRayRaster = nil
       presentedContentIdentity = nil
     }
     return allocated
@@ -128,11 +144,13 @@ public final class MetalPresentationHistory: @unchecked Sendable {
   /// Records that the raster now holds a presented frame.
   func markPresented(
     camera: ParallelRenderCamera,
-    contentIdentity: VoxeliaDigest
+    contentIdentity: VoxeliaDigest,
+    rayRaster: RenderViewport? = nil
   ) {
     lock.withLock {
       holdsPresentedFrame = true
       presentedCamera = camera
+      presentedRayRaster = rayRaster
       presentedContentIdentity = contentIdentity
     }
   }
@@ -146,6 +164,7 @@ public final class MetalPresentationHistory: @unchecked Sendable {
       viewport = nil
       holdsPresentedFrame = false
       presentedCamera = nil
+      presentedRayRaster = nil
       presentedContentIdentity = nil
       return current
     }

@@ -1,0 +1,39 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_presentation_history_raster_correction_requirements",
+ "recordId": "POST-PH12-PRESENTATION-HISTORY-RASTER-CORRECTION-001",
+ "requirements": [
+  {
+   "id": "REQ-CORE-PHRC-001",
+   "statement": "A ray-density change at the same physical pose produces zero motion in both directions and retains the committed history weight.",
+   "verification": [
+    "PHRC-T001"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PHRC-002",
+   "statement": "Translation is measured in the current ray raster after normalizing previous coordinates.",
+   "verification": [
+    "PHRC-T002"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PHRC-003",
+   "statement": "Small zoom and orbit retain their independently computed geometric displacement and attenuation across a raster change.",
+   "verification": [
+    "PHRC-T003"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PHRC-004",
+   "statement": "History raster metadata remains bound to the presented scene content, clears at reset, and cannot bypass the replace directive.",
+   "verification": [
+    "PHRC-T004"
+   ],
+   "truthState": "implemented_and_tested"
+  }
+ ]
+}

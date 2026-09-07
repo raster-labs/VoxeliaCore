@@ -254,7 +254,10 @@ struct PA04MetalRenderSessionTests {
     #expect(failed.presentation.recordedTotal == 0)
     #expect(failed.residency.lifetimePublicationCount == 1)
     #expect(failed.residency.lifetimeReuseCount == 1)
-    #expect(failed.resources.activeReservationCount == 1)
+    // The resident reservation plus the session's block ranges, prepared for
+    // the march the inactive target then refused; both drain at close.
+    #expect(failed.resources.activeReservationCount == 2)
+    #expect(session.residentBlockRanges.isAllocated)
 
     let closed = try await session.closeAndDrain()
     #expect(closed.state == .closed)
@@ -498,8 +501,14 @@ struct PA04MetalRenderSessionTests {
     #expect(evidence.residency.lifetimePhysicalAllocationCount == 1)
     #expect(evidence.residency.lifetimePhysicalReleaseCount == 0)
     #expect(!evidence.residency.physicalAllocationAccountingViolation)
-    #expect(evidence.resources.activeReservationCount == 1)
-    #expect(evidence.resources.residentBytes == evidence.residency.accountedResidentBytes)
+    // The resident reservation plus the session's block ranges, prepared for
+    // the first resident march and reused by the second; both drain at close.
+    #expect(evidence.resources.activeReservationCount == 2)
+    #expect(session.residentBlockRanges.isAllocated)
+    #expect(
+      evidence.resources.residentBytes
+        == evidence.residency.accountedResidentBytes + session.residentBlockRanges.accountedBytes
+    )
 
     let closed = try await session.closeAndDrain()
     #expect(closed.resources.activeReservationCount == 0)
@@ -670,8 +679,14 @@ struct PA04MetalRenderSessionTests {
     #expect(evidence.residency.lifetimePhysicalAllocationCount == 1)
     #expect(evidence.residency.lifetimePhysicalReleaseCount == 0)
     #expect(!evidence.residency.physicalAllocationAccountingViolation)
-    #expect(evidence.resources.activeReservationCount == 1)
-    #expect(evidence.resources.residentBytes == evidence.residency.accountedResidentBytes)
+    // The resident reservation plus the session's block ranges, prepared for
+    // the first resident march and reused by the second; both drain at close.
+    #expect(evidence.resources.activeReservationCount == 2)
+    #expect(session.residentBlockRanges.isAllocated)
+    #expect(
+      evidence.resources.residentBytes
+        == evidence.residency.accountedResidentBytes + session.residentBlockRanges.accountedBytes
+    )
 
     let closed = try await session.closeAndDrain()
     #expect(closed.resources.activeReservationCount == 0)

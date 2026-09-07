@@ -146,6 +146,7 @@ kernel void voxeliaVolumeRaycast(
     const device float4 *vectors [[buffer(2)]],
     const device uint4 *counts [[buffer(3)]],
     device float4 *output [[buffer(4)]],
+    const device float2 *blockRanges [[buffer(5)]],
     uint2 position [[thread_position_in_grid]]
 ) {
     const uint3 dimensions = counts[0].xyz;
@@ -177,6 +178,24 @@ kernel void voxeliaVolumeRaycast(
     // the historical hard shading; the stencil radius is never below one.
     const float gradientConfidenceRamp = vectors[9].x;
     const float gradientStencilRadius = max(vectors[9].y, 1.0f);
+    // Resident block-range skipping. A resident frame packs the block edge
+    // (fourth count of the third row; zero on every transient frame, which
+    // never reads `blockRanges`), the scalar at or below which the material
+    // is fully transparent (fourth lane of the first row) and the scalar at
+    // or above which it is (fourth lane of the fifth row). `blockRanges`
+    // holds one (minimum, maximum) per block over the block's voxels plus a
+    // one-voxel halo, ignoring excluded voxels; a block without an included
+    // voxel carries a minimum above its maximum.
+    const uint blockEdge = counts[2].w;
+    const float zeroBelow = vectors[0].w;
+    const float zeroAbove = vectors[4].w;
+    const bool skipEnabled = blockEdge > 0u;
+    const uint3 blockCounts = (dimensions + blockEdge - 1u) / max(blockEdge, 1u);
+    const float3 indexDirection = float3(
+        dot(cameraView, volumeXAxis) / volumeSpacing.x,
+        dot(cameraView, volumeYAxis) / volumeSpacing.y,
+        dot(cameraView, volumeZAxis) / volumeSpacing.z
+    );
 
     const float3 rayStart = cameraOrigin
         + cameraColumn * (float(position.x) * columnSpacing)
@@ -196,6 +215,53 @@ kernel void voxeliaVolumeRaycast(
             dot(displacement, volumeYAxis) / volumeSpacing.y,
             dot(displacement, volumeZAxis) / volumeSpacing.z
         );
+        if (skipEnabled && all(index >= float3(0.0f)) && all(index < float3(dimensions))) {
+            const uint3 block = uint3(index) / blockEdge;
+            const float2 range = blockRanges[
+                (block.z * blockCounts.y + block.y) * blockCounts.x + block.x
+            ];
+            if (range.x > range.y || range.y <= zeroBelow || range.x >= zeroAbove) {
+                // Every sample of this block either has coverage zero (no
+                // included voxel in the haloed footprint) or classifies to
+                // opacity exactly zero: its trilinear value is a convex
+                // combination of included corners, all inside the haloed
+                // block's range, so it lies at or below `zeroBelow` (clamp
+                // to, or interpolation between, transparent points) or at or
+                // above `zeroAbove`. Zero opacity gives weight zero and
+                // leaves `accumulated` untouched, and the headlight is gated
+                // on a positive opacity, so stepping over the block changes
+                // nothing. The march advances with the identical per-sample
+                // arithmetic so `travelled` follows the unskipped sequence
+                // bit for bit and the output stays byte-identical.
+                float blockExit = remaining;
+                for (int axis = 0; axis < 3; ++axis) {
+                    const float direction = indexDirection[axis];
+                    // Only an exactly parallel axis cannot cross a block
+                    // boundary. A fixed epsilon depends on geometry units:
+                    // small nonzero index motion can cross many blocks over
+                    // a long physical ray and must bound the skip as well.
+                    if (direction == 0.0f) {
+                        continue;
+                    }
+                    const float boundary = direction > 0.0f
+                        ? float((block[axis] + 1u) * blockEdge)
+                        : float(block[axis] * blockEdge);
+                    blockExit = min(blockExit, (boundary - index[axis]) / direction);
+                }
+                const uint skipCount = max(1u, uint(floor(blockExit / stepLength)));
+                travelled += sampleLength;
+                for (uint skipped = 1u; skipped < skipCount; ++skipped) {
+                    const float skipRemaining = depth - travelled;
+                    const float skipLength = min(stepLength, skipRemaining);
+                    if (skipLength <= 0.0f) {
+                        break;
+                    }
+                    travelled += skipLength;
+                    ++sampleIndex;
+                }
+                continue;
+            }
+        }
         const VoxeliaTrilinearSample scalar = trilinear(samples, dimensions, index);
         if (scalar.inside && scalar.coverage > 0.0f) {
             float4 classified = classify(controlRows, controlCount, scalar.value);
