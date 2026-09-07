@@ -701,3 +701,17 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   metallibs and refresh their source authority with Xcode 26.2.
 - This is a numerical rendering-quality correction. Verification does not
   establish a performance, clinical, patient-use, release or distribution claim.
+
+## Bounded ray-dispatch successor
+
+- The owner's 2026-09-07 rotation-quality instruction authorizes a scheduling
+  correction from merged main `7f49223ae08bf38e089525ed68e7fc52b06291dc`
+  on `codex/voxelia-bounded-ray-dispatch`.
+- Limit independent ray-kernel groups to 128 threads in all three executor
+  paths, respecting execution width, pipeline limit and raster edges. Preserve
+  every dispatched pixel, shader, arithmetic, resource, admission and API.
+- The consumer owns sampling quality. This Core change adds no material or
+  interaction policy. Add synthetic coverage and staged-kernel bit-equivalence
+  witnesses, append-only governance, and the live successor checker inventory.
+- Preserve all shader artifacts byte-for-byte. No universal performance,
+  clinical, release or distribution claim follows.

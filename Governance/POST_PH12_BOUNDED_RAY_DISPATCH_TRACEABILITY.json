@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_bounded_ray_dispatch_traceability",
+  "recordId": "POST-PH12-BOUNDED-RAY-DISPATCH-001",
+  "tests": [
+    {
+      "id": "BRD-T001",
+      "name": "BoundedRayDispatchTests.dispatchCoverage",
+      "requirements": [
+        "REQ-CORE-BRD-001"
+      ]
+    },
+    {
+      "id": "BRD-T002",
+      "name": "BoundedRayDispatchTests.physicalPixelEquivalence",
+      "requirements": [
+        "REQ-CORE-BRD-002"
+      ]
+    }
+  ]
+}

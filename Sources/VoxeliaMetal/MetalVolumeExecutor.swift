@@ -1571,14 +1571,14 @@ public actor MetalVolumeExecutor {
     // A transient frame packs no block edge; the kernel never reads slot
     // five and the count buffer stands in for the binding.
     encoder.setBuffer(countBuffer, offset: 0, index: 5)
-    let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
-    let threadHeight = max(
-      1,
-      min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, request.viewport.rows)
+    let group = Self.rayThreadgroup(
+      executionWidth: pipeline.threadExecutionWidth,
+      maximumThreads: pipeline.maxTotalThreadsPerThreadgroup,
+      columns: request.viewport.columns, rows: request.viewport.rows
     )
     encoder.dispatchThreads(
       MTLSize(width: request.viewport.columns, height: request.viewport.rows, depth: 1),
-      threadsPerThreadgroup: MTLSize(width: threadWidth, height: threadHeight, depth: 1)
+      threadsPerThreadgroup: MTLSize(width: group.columns, height: group.rows, depth: 1)
     )
     encoder.endEncoding()
     let committed = DispatchTime.now().uptimeNanoseconds
@@ -1668,14 +1668,14 @@ public actor MetalVolumeExecutor {
     // A transient frame packs no block edge; the kernel never reads slot
     // five and the count buffer stands in for the binding.
     encoder.setBuffer(countBuffer, offset: 0, index: 5)
-    let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
-    let threadHeight = max(
-      1,
-      min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, request.viewport.rows)
+    let group = Self.rayThreadgroup(
+      executionWidth: pipeline.threadExecutionWidth,
+      maximumThreads: pipeline.maxTotalThreadsPerThreadgroup,
+      columns: request.viewport.columns, rows: request.viewport.rows
     )
     encoder.dispatchThreads(
       MTLSize(width: request.viewport.columns, height: request.viewport.rows, depth: 1),
-      threadsPerThreadgroup: MTLSize(width: threadWidth, height: threadHeight, depth: 1)
+      threadsPerThreadgroup: MTLSize(width: group.columns, height: group.rows, depth: 1)
     )
     encoder.endEncoding()
     let committed = DispatchTime.now().uptimeNanoseconds
@@ -1738,14 +1738,14 @@ public actor MetalVolumeExecutor {
     encoder.setBuffer(blockRanges ?? countBuffer, offset: 0, index: 5)
     let rayColumns = Int(prepared.allocationShape.viewportColumns)
     let rayRows = Int(prepared.allocationShape.viewportRows)
-    let threadWidth = max(1, min(pipeline.threadExecutionWidth, rayColumns))
-    let threadHeight = max(
-      1,
-      min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, rayRows)
+    let group = Self.rayThreadgroup(
+      executionWidth: pipeline.threadExecutionWidth,
+      maximumThreads: pipeline.maxTotalThreadsPerThreadgroup,
+      columns: rayColumns, rows: rayRows
     )
     encoder.dispatchThreads(
       MTLSize(width: rayColumns, height: rayRows, depth: 1),
-      threadsPerThreadgroup: MTLSize(width: threadWidth, height: threadHeight, depth: 1)
+      threadsPerThreadgroup: MTLSize(width: group.columns, height: group.rows, depth: 1)
     )
     encoder.endEncoding()
     let committed = DispatchTime.now().uptimeNanoseconds
@@ -2131,5 +2131,18 @@ public actor MetalVolumeExecutor {
   @unsafe
   private static func dispatchData(_ bytes: [UInt8]) -> DispatchData {
     unsafe bytes.withUnsafeBytes { unsafe DispatchData(bytes: $0) }
+  }
+}
+
+// The ray kernel has independent invocations and no threadgroup state. Large
+// groups couple many rays with different work lengths; bound the scheduling
+// unit without changing the dispatched grid, sample order or shader arithmetic.
+extension MetalVolumeExecutor {
+  static func rayThreadgroup(
+    executionWidth: Int, maximumThreads: Int, columns: Int, rows: Int
+  ) -> (columns: Int, rows: Int) {
+    let limit = max(1, min(128, maximumThreads))
+    let width = max(1, min(executionWidth, columns, limit))
+    return (width, max(1, min(rows, limit / width)))
   }
 }

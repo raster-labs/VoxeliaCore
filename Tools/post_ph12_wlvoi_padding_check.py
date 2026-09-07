@@ -194,6 +194,10 @@ EXPECTED_INVENTORY = {
     # exact equal included contributors cannot acquire a rounded gradient.
     # The governed shader and its artifacts are already inventoried above.
     ("A", "Tests/VoxeliaCoreFoundationTests/ConstantFieldHeadlightTests.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/BoundedRayDispatchTests.swift"),
+    ("A", "Governance/POST_PH12_BOUNDED_RAY_DISPATCH_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_BOUNDED_RAY_DISPATCH_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_BOUNDED_RAY_DISPATCH_TRACEABILITY.json"),
     ("A", "Governance/POST_PH12_CONSTANT_FIELD_RECONSTRUCTION_GOVERNANCE.json"),
     ("A", "Governance/POST_PH12_CONSTANT_FIELD_RECONSTRUCTION_REQUIREMENTS.json"),
     ("A", "Governance/POST_PH12_CONSTANT_FIELD_RECONSTRUCTION_TRACEABILITY.json"),
@@ -487,6 +491,10 @@ def witness_errors(root: Path = ROOT) -> list[str]:
             "inclusiveLowerBound: -32_768",
             "MetalScalarSampleEncoding.excludedBitPattern",
             "lifetimePhysicalReleaseCount == 1",
+        ),
+        "BoundedRayDispatchTests.swift": (
+            "func dispatchCoverage(",
+            "func physicalPixelEquivalence(",
         ),
         "ConstantFieldHeadlightTests.swift": (
             "func flatFieldMotionInvariant(",

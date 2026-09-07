@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_bounded_ray_dispatch_governance",
+  "recordId": "POST-PH12-BOUNDED-RAY-DISPATCH-001",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "authority": {
+    "kind": "product_owner_instruction",
+    "date": "2026-09-07",
+    "statement": "Investigate and correct rotation quality while preserving runtime ownership layers."
+  },
+  "entryBase": {
+    "commit": "7f49223ae08bf38e089525ed68e7fc52b06291dc",
+    "tree": "9db199388d5ef641ca36e8249907948a9b0e1382"
+  },
+  "implementation": {
+    "branch": "codex/voxelia-bounded-ray-dispatch"
+  },
+  "scope": {
+    "correction": "Bound independent ray groups to 128 threads on all executor paths. Preserve grid, shaders, parameters and resources.",
+    "evidence": "Synthetic coverage and bitwise staged-kernel comparisons only; no source-study material.",
+    "limitation": "Scheduling preference is not a universal throughput guarantee."
+  },
+  "verification": {
+    "status": "passed",
+    "command": "Scripts/verify.sh",
+    "date": "2026-09-07",
+    "evidence": "250 tests in 49 suites, three isolated physical tests, two optimized-Release lifetime replays, lint, conformance, build, platform probes and five unchanged artifact replays passed. The new staged-kernel witness checks 48 bounded/control pairs."
+  }
+}

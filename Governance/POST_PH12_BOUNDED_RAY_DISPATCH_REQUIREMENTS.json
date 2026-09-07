@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "post_ph12_bounded_ray_dispatch_requirements",
+  "recordId": "POST-PH12-BOUNDED-RAY-DISPATCH-001",
+  "requirements": [
+    {
+      "id": "REQ-CORE-BRD-001",
+      "statement": "Every ray is dispatched exactly once within pipeline and 128-thread bounds.",
+      "verification": [
+        "BRD-T001"
+      ]
+    },
+    {
+      "id": "REQ-CORE-BRD-002",
+      "statement": "The staged kernel preserves finite pixel bits across group shapes, edge rasters, lighting, exclusion and rotated rays.",
+      "verification": [
+        "BRD-T002"
+      ]
+    }
+  ]
+}
