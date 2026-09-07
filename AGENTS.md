@@ -701,3 +701,56 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   metallibs and refresh their source authority with Xcode 26.2.
 - This is a numerical rendering-quality correction. Verification does not
   establish a performance, clinical, patient-use, release or distribution claim.
+
+
+## Explicit preview headlight stencil successor
+
+- The owner's 2026-09-07 instruction to reduce zoom/rotation grain without
+  slower interaction authorizes `codex/voxelia-preview-headlight` from merged
+  main `7f49223ae08bf38e089525ed68e7fc52b06291dc`.
+- Add an optional bounded alternate stencil to the renderer-neutral headlight
+  policy and an explicit quality commitment selecting it. The primary policy
+  remains the default. Core supplies no CT values and recognizes no UI gesture.
+- Bind the alternate in policy, scene-presentation and quality identities;
+  preserve all historical identities when it is absent or not selected.
+- Select the existing packed stencil value for both resident and nonresident
+  execution. Shader source, all five artifacts, bindings, sample order,
+  viewport, allocations and package graph stay unchanged.
+- Verify independent CPU parity, preview opacity equality, exact restoration
+  of historical primary pixels across camera scales and rotations, and owner
+  resource/interaction contracts. Extend the live inventory with append-only
+  successor records. Study data and derivatives stay outside Git.
+- This is a candidate, not clinical, patient-use, performance or release
+  authorization. Performance requires the integrated product comparison.
+
+## Current-frame reconstruction successor
+
+- The owner's 2026-09-07 confirmation that the motion shadow is gone, with
+  a request to remove the remaining grain without slowing interaction,
+  authorizes `codex/voxelia-current-frame-smoothing` from exact Core
+  `f70ad314304376f68b1711b4eeaaf5da373de2c8`.
+- Add an explicit bounded quality selection for cubic B-spline reconstruction
+  of the committed ray raster. Preserve historical Mitchell mapping when the
+  selection is absent. The consumer owns selection; Core owns generic math.
+- Reuse the existing sixteen presentation taps and the existing count row;
+  no extra rays, allocations, passes, history, medical values or DICOM meaning.
+  Readback requests remain ineligible. Preserve the scalar march and shading.
+- Bind the optional selection in a successor quality identity. A higher rung
+  cannot add smoothing. Rebuild and replay all five governed Metal libraries
+  with Xcode 26.2, refresh shader authority, and retain predecessor records.
+- Verify an independent convolution oracle, constant/edge/unit-axis behavior,
+  convex premultiplied output, history-free successive frames, primary pixel
+  restoration and unchanged resident allocation/packing. Integrated quality
+  and performance remain separate checks. No clinical or release claim.
+
+## Current-frame reconstruction cost correction
+
+- The same no-slowdown instruction authorizes a narrow execution optimization
+  from Core `935bf111e70e6150965d62bb3650036e7191ced0` on the same branch.
+- Select the cubic kernel once per presentation pixel and reuse four weights
+  per axis across the sixteen taps. Preserve both weight functions, tap order,
+  normalization, edge behavior, ray results, resource layout and public APIs.
+- Rebuild all five governed artifacts and retain the earlier verification
+  record. Check independent numerical witnesses and exact synthetic parity
+  with both predecessor kernels; direct GPU timing is synthetic component
+  evidence, not an integrated or universal performance verdict.

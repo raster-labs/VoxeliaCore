@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordId": "POST-PH12-CURRENT-FRAME-RECONSTRUCTION-001",
+  "authority": {
+    "kind": "product_owner_instruction",
+    "date": "2026-09-07",
+    "statement": "The motion shadow is gone; remove the remaining grain without slower interaction."
+  },
+  "entryBase": {
+    "commit": "f70ad314304376f68b1711b4eeaaf5da373de2c8"
+  },
+  "scope": [
+    "Explicit quality-bound cubic B-spline mapping of the committed ray raster",
+    "Existing sixteen taps and count-row packing; no earlier-frame input",
+    "Five governed Metal artifact rebuilds and source authority refresh"
+  ],
+  "invariants": [
+    "Default Mitchell and exact primary identities and behavior remain unchanged",
+    "Ray values, sample order, scalar data, material and shading remain unchanged",
+    "No extra allocation, ray, pass or history; presentation-only selection",
+    "Medical and consumer policy remain outside Core"
+  ],
+  "verification": {
+    "status": "Scripts/verify.sh passed: 256 tests in 48 suites, three isolated physical witnesses, two optimized Release lifetime replays, lint, conformance, build, platform probes and five artifact replays",
+    "tests": [
+      "cubicBSplineContract",
+      "cubicBSplineOracle",
+      "cubicBSplineNoHistory",
+      "cubicBSplineResidentPacking"
+    ],
+    "oracle": "Independent convolution of four unit boxes using alternating positive-part cubes"
+  },
+  "claims": {
+    "clinical": false,
+    "patientUse": false,
+    "release": false,
+    "universalPerformance": false
+  }
+}

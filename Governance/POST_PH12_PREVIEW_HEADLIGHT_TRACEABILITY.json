@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordId": "POST-PH12-PREVIEW-HEADLIGHT-TRACEABILITY-001",
+  "requirements": [
+    {
+      "id": "PREVIEW-HL-001",
+      "requirement": "The primary output remains the historical full-detail output unless preview is explicitly committed.",
+      "tests": [
+        "previewRestoresPrimaryPixels",
+        "previewMotionSequence"
+      ]
+    },
+    {
+      "id": "PREVIEW-HL-002",
+      "requirement": "Alternate stencil and preview quality are bounded and identity-bearing.",
+      "tests": [
+        "previewStencilIdentity",
+        "previewStencilParity"
+      ]
+    }
+  ],
+  "reuse": {
+    "classification": "Own-source extension",
+    "inputs": [
+      "RenderHeadlightPolicy",
+      "RenderQualityCommitment",
+      "Existing headlight vector row",
+      "GradientConfidenceHeadlightTests synthetic fixture and independent VoxeliaCPU oracle"
+    ],
+    "externalCode": false,
+    "clinicalData": false
+  }
+}

@@ -372,6 +372,21 @@ static inline float voxeliaMitchellWeight(float t) {
     return 0.0f;
 }
 
+// Cubic B-spline: a nonnegative partition of unity with the same sixteen
+// mapped-ray taps. It attenuates isolated ray variation without an earlier
+// camera view, sharpening lobes, another pass, or another allocation.
+static inline float voxeliaBSplineWeight(float t) {
+    const float x = fabs(t);
+    if (x < 1.0f) {
+        return (4.0f + x * x * (3.0f * x - 6.0f)) / 6.0f;
+    }
+    if (x < 2.0f) {
+        const float remaining = 2.0f - x;
+        return remaining * remaining * remaining / 6.0f;
+    }
+    return 0.0f;
+}
+
 fragment half4 voxeliaPresentationFragment(
     VoxeliaPresentationVertex input [[stage_in]],
     const device float4 *pixels [[buffer(0)]],
@@ -382,6 +397,7 @@ fragment half4 voxeliaPresentationFragment(
     const uint columns = counts[1].x;
     const uint rows = counts[1].y;
     const uint reconstructionRadius = counts[1].w;
+    const bool cubicBSpline = reconstructionRadius == 8u;
     // Third count row: the presented raster the rays are mapped onto and
     // whether this frame writes the history raster. A zero raster maps the
     // rays one to one.
@@ -398,11 +414,11 @@ fragment half4 voxeliaPresentationFragment(
     }
     const uint index = position.x + position.y * presentationColumns;
     float4 reconstructed;
-    if (presentationColumns != columns || presentationRows != rows) {
+    if (presentationColumns != columns || presentationRows != rows || cubicBSpline) {
         // Presentation raster mapping: the ray raster is smaller than the
         // presented one and its end rays sit on the end presented pixels, so
         // each presented pixel is reconstructed from the sixteen nearest rays
-        // with the edge-clamped Mitchell–Netravali kernel. The rays
+        // with the selected edge-clamped cubic kernel. The rays
         // themselves are unchanged.
         const float2 scale = float2(
             columns > 1u ? float(columns - 1u) / float(max(presentationColumns, 2u) - 1u) : 0.0f,
@@ -414,19 +430,45 @@ fragment half4 voxeliaPresentationFragment(
         const int lastRow = int(rows) - 1;
         float4 accumulated = float4(0.0f);
         float weightSum = 0.0f;
+        // Choose the kernel and evaluate each axis once. The same four
+        // column weights serve every row of the sixteen-tap reconstruction.
+        float4 rowWeights;
+        float4 columnWeights;
+        if (cubicBSpline) {
+            rowWeights = float4(
+                voxeliaBSplineWeight(-1.0f - fraction.y),
+                voxeliaBSplineWeight(0.0f - fraction.y),
+                voxeliaBSplineWeight(1.0f - fraction.y),
+                voxeliaBSplineWeight(2.0f - fraction.y));
+            columnWeights = float4(
+                voxeliaBSplineWeight(-1.0f - fraction.x),
+                voxeliaBSplineWeight(0.0f - fraction.x),
+                voxeliaBSplineWeight(1.0f - fraction.x),
+                voxeliaBSplineWeight(2.0f - fraction.x));
+        } else {
+            rowWeights = float4(
+                voxeliaMitchellWeight(-1.0f - fraction.y),
+                voxeliaMitchellWeight(0.0f - fraction.y),
+                voxeliaMitchellWeight(1.0f - fraction.y),
+                voxeliaMitchellWeight(2.0f - fraction.y));
+            columnWeights = float4(
+                voxeliaMitchellWeight(-1.0f - fraction.x),
+                voxeliaMitchellWeight(0.0f - fraction.x),
+                voxeliaMitchellWeight(1.0f - fraction.x),
+                voxeliaMitchellWeight(2.0f - fraction.x));
+        }
         for (int rowOffset = -1; rowOffset <= 2; ++rowOffset) {
-            const float rowWeight = voxeliaMitchellWeight(float(rowOffset) - fraction.y);
+            const float rowWeight = rowWeights[rowOffset + 1];
             const uint row = uint(clamp(base.y + rowOffset, 0, lastRow));
             for (int columnOffset = -1; columnOffset <= 2; ++columnOffset) {
-                const float weight = rowWeight
-                    * voxeliaMitchellWeight(float(columnOffset) - fraction.x);
+                const float columnWeight = columnWeights[columnOffset + 1];
+                const float weight = rowWeight * columnWeight;
                 const uint column = uint(clamp(base.x + columnOffset, 0, lastColumn));
                 accumulated += pixels[column + row * columns] * weight;
                 weightSum += weight;
             }
         }
-        // The kernel's negative lobes never leave the displayable range in
-        // the raster that is blended forward.
+        // Clamp roundoff and Mitchell's negative lobes to the displayable range.
         reconstructed = clamp(accumulated / weightSum, 0.0f, 1.0f);
     } else if (reconstructionRadius == 0u) {
         reconstructed = pixels[index];

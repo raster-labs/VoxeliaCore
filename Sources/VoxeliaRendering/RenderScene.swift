@@ -37,21 +37,40 @@ public struct RenderHeadlightPolicy: Hashable, Sendable {
     public let gradientConfidenceRamp: Double
     /// Central-difference half-width in voxels along each axis.
     public let gradientStencilRadius: Int
+    /// Optional alternate half-width selected only by a quality commitment
+    /// that explicitly requests preview shading. The primary radius remains
+    /// the full-detail definition. Core supplies no domain-specific value.
+    public let previewGradientStencilRadius: Int?
     public let contentIdentity: VoxeliaDigest
 
-    public init(gradientConfidenceRamp: Double, gradientStencilRadius: Int) throws {
+    public init(
+        gradientConfidenceRamp: Double,
+        gradientStencilRadius: Int,
+        previewGradientStencilRadius: Int? = nil
+    ) throws {
         guard gradientConfidenceRamp.isFinite, gradientConfidenceRamp >= 0,
               gradientStencilRadius >= Self.minimumGradientStencilRadius,
               gradientStencilRadius <= Self.maximumGradientStencilRadius else {
             throw RenderingContractError.invalidHeadlightPolicy
         }
+        if let previewGradientStencilRadius,
+           !(Self.minimumGradientStencilRadius...Self.maximumGradientStencilRadius)
+               .contains(previewGradientStencilRadius) {
+            throw RenderingContractError.invalidHeadlightPolicy
+        }
         self.gradientConfidenceRamp = gradientConfidenceRamp == 0 ? 0 : gradientConfidenceRamp
         self.gradientStencilRadius = gradientStencilRadius
+        self.previewGradientStencilRadius = previewGradientStencilRadius
         var encoder = CanonicalDigestEncoder(
-            domain: try VoxeliaDigestDomain("voxelia.rendering.headlight-policy.v1")
+            domain: try VoxeliaDigestDomain(previewGradientStencilRadius == nil
+                ? "voxelia.rendering.headlight-policy.v1"
+                : "voxelia.rendering.headlight-policy.v2")
         )
         try encoder.append(self.gradientConfidenceRamp)
         encoder.append(UInt64(gradientStencilRadius))
+        if let previewGradientStencilRadius {
+            encoder.append(UInt64(previewGradientStencilRadius))
+        }
         contentIdentity = encoder.finalize()
     }
 }
@@ -188,7 +207,9 @@ public struct RenderScene: Hashable, Sendable {
         headlightPolicy: RenderHeadlightPolicy?
     ) throws -> VoxeliaDigest {
         var encoder = CanonicalDigestEncoder(
-            domain: try VoxeliaDigestDomain("voxelia.rendering.scene-presentation.v1")
+            domain: try VoxeliaDigestDomain(headlightPolicy?.previewGradientStencilRadius == nil
+                ? "voxelia.rendering.scene-presentation.v1"
+                : "voxelia.rendering.scene-presentation.v2")
         )
         encoder.append(volume.contentIdentity)
         encoder.append(transferFunction.contentIdentity)
@@ -200,6 +221,9 @@ public struct RenderScene: Hashable, Sendable {
         if let headlightPolicy {
             try encoder.append(headlightPolicy.gradientConfidenceRamp)
             encoder.append(UInt64(headlightPolicy.gradientStencilRadius))
+            if let preview = headlightPolicy.previewGradientStencilRadius {
+                encoder.append(UInt64(preview))
+            }
         }
         return encoder.finalize()
     }
