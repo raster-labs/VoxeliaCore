@@ -156,6 +156,11 @@ EXPECTED_INVENTORY = {
     ("A", "Governance/POST_PH12_PRESENTATION_RASTER_MAPPING_GOVERNANCE.json"),
     ("A", "Governance/POST_PH12_PRESENTATION_RASTER_MAPPING_REQUIREMENTS.json"),
     ("A", "Governance/POST_PH12_PRESENTATION_RASTER_MAPPING_TRACEABILITY.json"),
+    ("A", "Sources/VoxeliaImaging/ScalarVolumeSupportExclusion.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/ScalarVolumeSupportExclusionTests.swift"),
+    ("A", "Governance/POST_PH12_PRESENTATION_FIELD_SUPPORT_EXCLUSION_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_FIELD_SUPPORT_EXCLUSION_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_FIELD_SUPPORT_EXCLUSION_TRACEABILITY.json"),
 }
 REQUIREMENTS = {f"REQ-CORE-WLVOI-PAD-{number:03d}" for number in range(1, 6)}
 TESTS = {f"WLVOI-PAD-T{number:03d}" for number in range(1, 8)}

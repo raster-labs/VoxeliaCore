@@ -39,4 +39,7 @@ public enum ImagingContractError: Error, Equatable, Sendable {
     case invalidReductionTarget(value: Double)
     case unsupportedReductionLayout
     case reductionBudgetExceeded(required: Int, maximum: Int)
+    case invalidExclusionPolicy
+    case unsupportedExclusionLayout
+    case exclusionBudgetExceeded(required: Int, maximum: Int)
 }

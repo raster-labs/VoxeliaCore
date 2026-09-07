@@ -1,0 +1,41 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_presentation_field_support_exclusion_governance",
+ "repository": "Raster-Lab/VoxeliaCore",
+ "recordId": "POST-PH12-PRESENTATION-FIELD-SUPPORT-EXCLUSION-001",
+ "authority": {
+  "kind": "product_owner_instruction",
+  "date": "2026-09-07",
+  "statement": "The integrated RasterOneImage Voxelia 3D presentation still does not meet the owner's quality bar; the correction belongs in the Voxelia stack.",
+  "diagnosis": "Frontal renders of the built product's presentation field show a striped translucent slab behind and beside the skeleton: the patient support (table) rendered through the mineralised-tissue material. It is a separate connected structure of the field, not anatomy, and no material change removes it without also removing bone. A clinical-safety review of a naive largest-component rule found it would silently remove isolated intra-body structure (a nodule in aerated lung, a foreign body, an implant ringed by artefact) and could retain the support in place of a small patient; the rules above are the answer to that review, and on the motivating series the support holds 60 voxels at or above the cortical density where the body holds 868,494."
+ },
+ "entryBase": {
+  "commit": "366dc8133dac11fb7c3ff8744b949f48d4a7832d",
+  "tree": "959c0349d7cefd49bbbfe0dcdca4f3eba46cc660"
+ },
+ "implementation": {
+  "branch": "claude/gradient-confidence-headlight",
+  "phase": "POST-PH12-PRESENTATION-FIELD-SUPPORT-EXCLUSION",
+  "candidateCommitRecordedExternallyAfterQualification": true
+ },
+ "scope": {
+  "policy": "ScalarVolumeSupportExclusionPolicy (calibrated threshold; calibrated dense threshold; minimum dense voxel count; minimum boundary faces 1...6; maximum excluded fraction in (0, 1]); identity-bearing",
+  "mechanism": "ScalarVolumeSupportExclusion.exclude labels the 26-connected components of included voxels at or above the threshold; the component with the most dense voxels is the primary and is always retained; a component is excluded only if it holds fewer dense voxels than the minimum and touches at least the minimum number of field faces; every other candidate and every voxel below the threshold is untouched; the sentinel written is the volume's stored-value exclusion lower bound; layout, encoding, geometry, calibration, polarity and the exclusion range are unchanged; the result identity binds the source and the policy",
+  "outcome": "applied (volume + report) or declined (reason + report) with reasons noExclusionSentinel, fieldTooSmall (extent below 8), noCandidate, noDenseAnchor, nothingToExclude, excludedShareAboveBound; a decline never modifies the field and is disclosed by the consumer",
+  "report": "included, candidate, component, primary, primary-dense, retained, excluded-component, excluded and largest-excluded voxel counts",
+  "refusals": [
+   "VOX-IMG-017 invalidExclusionPolicy",
+   "VOX-IMG-018 unsupportedExclusionLayout (multi-component layout)",
+   "VOX-IMG-019 exclusionBudgetExceeded"
+  ],
+  "noShaderChange": true,
+  "coreDefinesNoValue": "Core defines no threshold, density, count, fraction or face value; the consumer supplies them and discloses the report"
+ },
+ "claims": {
+  "renderingQualityCorrection": true,
+  "performance": false,
+  "clinical": false,
+  "patientUse": false,
+  "release": false
+ }
+}

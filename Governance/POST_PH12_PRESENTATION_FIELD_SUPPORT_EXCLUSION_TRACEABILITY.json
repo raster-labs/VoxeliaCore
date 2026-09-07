@@ -1,0 +1,35 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_presentation_field_support_exclusion_traceability",
+ "recordId": "POST-PH12-PRESENTATION-FIELD-SUPPORT-EXCLUSION-001",
+ "tests": [
+  {
+   "id": "PSE-T001",
+   "name": "ScalarVolumeSupportExclusionTests.policyContract",
+   "requirements": [
+    "REQ-CORE-PSE-001"
+   ]
+  },
+  {
+   "id": "PSE-T002",
+   "name": "ScalarVolumeSupportExclusionTests.supportExcluded",
+   "requirements": [
+    "REQ-CORE-PSE-002"
+   ]
+  },
+  {
+   "id": "PSE-T003",
+   "name": "ScalarVolumeSupportExclusionTests.retentionRules",
+   "requirements": [
+    "REQ-CORE-PSE-003"
+   ]
+  },
+  {
+   "id": "PSE-T004",
+   "name": "ScalarVolumeSupportExclusionTests.declinesAndRefusals",
+   "requirements": [
+    "REQ-CORE-PSE-004"
+   ]
+  }
+ ]
+}

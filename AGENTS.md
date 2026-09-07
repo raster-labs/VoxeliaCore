@@ -550,3 +550,38 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   consumer commits them. Five metallibs are rebuilt with the replay recipe.
 - This is a rendering-quality correction, not a performance, diagnostic,
   clinical, patient-use, release or distribution claim.
+
+## Presentation field support exclusion successor
+
+- Frontal renders of the built product's presentation field (2026-09-07)
+  showed a striped translucent slab behind and beside the skeleton: the
+  patient support rendered through the mineralised-tissue material. It is a
+  separate connected structure of the field, not anatomy, and no material
+  change removes it without also removing bone. A clinical-safety review of
+  a naive largest-component rule found it would silently remove isolated
+  intra-body structure and could retain the support in place of a small
+  patient; the rules below answer that review. This increment extends branch
+  `claude/gradient-confidence-headlight` from exact Core baseline
+  `366dc8133dac11fb7c3ff8744b949f48d4a7832d`.
+- This increment is limited to `ScalarVolumeSupportExclusion` in
+  VoxeliaImaging. Under a consumer policy (calibrated threshold, calibrated
+  dense threshold, minimum dense voxel count, minimum boundary faces,
+  maximum excluded fraction) it labels the
+  26-connected components of included voxels at or above the threshold; the
+  component with the most dense voxels is the primary and is always retained;
+  a component is written to the volume's stored-value exclusion sentinel only
+  if it holds fewer dense voxels than the minimum and touches at least the
+  minimum number of field faces. Every other candidate and every voxel below the threshold
+  is untouched. The outcome is applied (volume and report) or declined
+  (reason and report: no sentinel, field below eight voxels per axis, no
+  candidate, no dense anchor, nothing to exclude, excluded share above the
+  bound); a decline never modifies the field. Layout, encoding, geometry,
+  calibration, polarity and the exclusion range are unchanged; the result
+  identity binds the source and the policy. Three imaging refusals are added
+  (`VOX-IMG-017` invalid policy, `-018` multi-component layout, `-019` over
+  the voxel budget).
+- Core defines no threshold, density, count, fraction or face value and
+  changes no shader; the consumer supplies the values, applies the exclusion
+  before residency and discloses the report and any decline.
+- This is a rendering-quality correction, not a performance, diagnostic,
+  clinical, patient-use, release or distribution claim.
