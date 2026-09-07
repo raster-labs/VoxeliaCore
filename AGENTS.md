@@ -484,9 +484,9 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   with the voxel-centre geometry preserved exactly and calibration, polarity,
   bit layout, byte order and exclusion carried unchanged. The result identity
   binds the source content and the factors; identity factors return the
-  source. `nearest(toTargetSpacing:for:)` derives factors from a target
-  spacing by nearest rounding, never below one; the target value is the
-  consumer's. Four imaging refusals are added (`VOX-IMG-013` to `-016`).
+  source. `nearest(toTargetSpacing:for:dimensions:)` derives factors from a
+  target spacing by nearest rounding, never below one and never leaving an
+  axis with fewer than two voxels; the target value is the consumer's. Four imaging refusals are added (`VOX-IMG-013` to `-016`).
 - Core defines no default factor or target, publishes no second resident
   volume and changes no shader; the consumer reduces before residency so the
   exact and the interactive presentation share one field.

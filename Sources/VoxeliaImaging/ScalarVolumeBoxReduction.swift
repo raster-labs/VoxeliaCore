@@ -41,23 +41,33 @@ public struct ScalarVolumeReductionFactors: Hashable, Sendable {
 
     public var isIdentity: Bool { x == 1 && y == 1 && z == 1 }
 
+    /// Smallest voxel extent every reduced axis keeps: two voxels, the least
+    /// any consumer can sample trilinearly.
+    public static let minimumReducedExtent = 2
+
     /// The factor per axis that brings its spacing nearest to `targetSpacing`,
-    /// never below one and never above the maximum: a 0.527 mm axis and a
-    /// 1.0 mm target give two, a 0.3 mm axis gives three, a 0.75 mm axis one.
+    /// never below one, never above the maximum, and never so large that the
+    /// axis would keep fewer than `minimumReducedExtent` voxels: a 0.527 mm
+    /// axis and a 1.0 mm target give two, a 0.3 mm axis gives three, a 0.75 mm
+    /// axis one, and a two-voxel axis always one.
     public static func nearest(
         toTargetSpacing targetSpacing: Double,
-        for spacing: VoxelSpacing3D
+        for spacing: VoxelSpacing3D,
+        dimensions: VolumeDimensions
     ) throws -> ScalarVolumeReductionFactors {
         guard targetSpacing.isFinite, targetSpacing > 0 else {
             throw ImagingContractError.invalidReductionTarget(value: targetSpacing)
         }
-        func factor(_ axisSpacing: Double) -> Int {
+        func factor(_ axisSpacing: Double, _ extent: Int) -> Int {
             let ratio = (targetSpacing / axisSpacing).rounded(.toNearestOrAwayFromZero)
             guard ratio.isFinite else { return 1 }
-            return max(1, min(Double(Self.maximumFactor), ratio)).toInt
+            let extentLimit = max(1, extent / Self.minimumReducedExtent)
+            return max(1, min(Double(Self.maximumFactor), Double(extentLimit), ratio)).toInt
         }
         return try ScalarVolumeReductionFactors(
-            x: factor(spacing.x), y: factor(spacing.y), z: factor(spacing.z)
+            x: factor(spacing.x, dimensions.x),
+            y: factor(spacing.y, dimensions.y),
+            z: factor(spacing.z, dimensions.z)
         )
     }
 }

@@ -5,7 +5,7 @@
  "requirements": [
   {
    "id": "REQ-CORE-VBR-001",
-   "statement": "Reduction factors are integers from one to eight per axis; a factor is derivable from a positive finite target spacing by nearest rounding, never below one; invalid factors and targets refuse with typed refusals.",
+   "statement": "Reduction factors are integers from one to eight per axis; a factor is derivable from a positive finite target spacing and the source extent by nearest rounding, never below one and never leaving an axis with fewer than two voxels; invalid factors and targets refuse with typed refusals.",
    "verification": [
     "VBR-T001"
    ],

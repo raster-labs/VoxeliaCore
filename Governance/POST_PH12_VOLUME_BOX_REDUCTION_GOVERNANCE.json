@@ -23,7 +23,7 @@
   "exclusion": "excluded stored values never contribute; an output voxel is excluded when fewer than half of its block's voxels are included",
   "geometry": "spacing scales by the factor and the first voxel centre moves half a block inward along each axis; calibration, polarity, bit layout, byte order and exclusion are carried unchanged",
   "identity": "voxelia.imaging.box-reduction.v1 binds the source content identity and the three factors; identity factors return the source itself",
-  "factorDerivation": "ScalarVolumeReductionFactors.nearest(toTargetSpacing:for:) rounds each axis ratio to the nearest integer, never below one; the target value belongs to the consumer that understands the scalar domain",
+  "factorDerivation": "ScalarVolumeReductionFactors.nearest(toTargetSpacing:for:dimensions:) rounds each axis ratio to the nearest integer, never below one and never so large that an axis keeps fewer than two voxels; the target value belongs to the consumer that understands the scalar domain",
   "noDefaultInCore": true,
   "noShaderChange": true
  },

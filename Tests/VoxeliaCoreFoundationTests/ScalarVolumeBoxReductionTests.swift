@@ -27,34 +27,42 @@ struct ScalarVolumeBoxReductionTests {
       }
     }
     // A 0.527 mm in-plane, 0.3 mm depth series at a 1.0 mm target: two, two, three.
+    let large = try VolumeDimensions(x: 512, y: 512, z: 2_580)
     let thin = try ScalarVolumeReductionFactors.nearest(
-      toTargetSpacing: 1.0, for: VoxelSpacing3D(x: 0.527, y: 0.527, z: 0.3)
+      toTargetSpacing: 1.0, for: VoxelSpacing3D(x: 0.527, y: 0.527, z: 0.3), dimensions: large
     )
     #expect(thin.x == 2 && thin.y == 2 && thin.z == 3)
     // A 0.53 mm in-plane, 1.0 mm depth series: two, two, one.
     let thick = try ScalarVolumeReductionFactors.nearest(
-      toTargetSpacing: 1.0, for: VoxelSpacing3D(x: 0.53, y: 0.53, z: 1.0)
+      toTargetSpacing: 1.0, for: VoxelSpacing3D(x: 0.53, y: 0.53, z: 1.0), dimensions: large
     )
     #expect(thick.x == 2 && thick.y == 2 && thick.z == 1)
     // Spacing already near the target keeps every axis.
     let near = try ScalarVolumeReductionFactors.nearest(
-      toTargetSpacing: 1.0, for: VoxelSpacing3D(x: 0.75, y: 0.75, z: 2.0)
+      toTargetSpacing: 1.0, for: VoxelSpacing3D(x: 0.75, y: 0.75, z: 2.0), dimensions: large
     )
     #expect(near.isIdentity)
     // Very fine spacing saturates at the maximum factor.
     let fine = try ScalarVolumeReductionFactors.nearest(
-      toTargetSpacing: 1.0, for: VoxelSpacing3D(x: 0.05, y: 0.05, z: 0.05)
+      toTargetSpacing: 1.0, for: VoxelSpacing3D(x: 0.05, y: 0.05, z: 0.05), dimensions: large
     )
     #expect(fine.x == ScalarVolumeReductionFactors.maximumFactor)
+    // A small extent caps the factor so every axis keeps at least two voxels.
+    let tiny = try ScalarVolumeReductionFactors.nearest(
+      toTargetSpacing: 1.0, for: VoxelSpacing3D(x: 0.5, y: 0.5, z: 0.25),
+      dimensions: VolumeDimensions(x: 2, y: 5, z: 9)
+    )
+    #expect(tiny.x == 1 && tiny.y == 2 && tiny.z == 4)
+    #expect(ScalarVolumeReductionFactors.minimumReducedExtent == 2)
     #expect(throws: ImagingContractError.invalidReductionTarget(value: -1)) {
       try ScalarVolumeReductionFactors.nearest(
-        toTargetSpacing: -1, for: VoxelSpacing3D(x: 1, y: 1, z: 1)
+        toTargetSpacing: -1, for: VoxelSpacing3D(x: 1, y: 1, z: 1), dimensions: large
       )
     }
     for target in [0.0, Double.nan, Double.infinity] {
       #expect(throws: ImagingContractError.self) {
         try ScalarVolumeReductionFactors.nearest(
-          toTargetSpacing: target, for: VoxelSpacing3D(x: 1, y: 1, z: 1)
+          toTargetSpacing: target, for: VoxelSpacing3D(x: 1, y: 1, z: 1), dimensions: large
         )
       }
     }
