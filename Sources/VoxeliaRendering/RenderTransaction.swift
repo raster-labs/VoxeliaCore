@@ -12,11 +12,42 @@ import VoxeliaCore
 import VoxeliaStorage
 
 public struct RenderQualityCommitment: Hashable, Sendable {
+    /// Largest presentation reconstruction radius a commitment may carry, in
+    /// ray-raster pixels.
+    public static let maximumPresentationReconstructionRadius = 4
+
     public let sampleStepLength: Double
     public let referenceSampleLength: Double
     public let maximumPixelCount: UInt64
     public let maximumSamplesPerRay: UInt64
     public let maximumTotalSamples: UInt64
+    /// Radius, in ray-raster pixels, of the edge-clamped box average the
+    /// presentation pass applies while it maps the ray raster onto the
+    /// drawable. Zero, the historical value, presents every ray unchanged.
+    /// The reconstruction exists only at presentation: a request that reads
+    /// its output back never carries one.
+    public let presentationReconstructionRadius: Int
+    /// Share, in [0, 1), of the previously presented raster that the
+    /// presentation pass blends into the current one and retains as history
+    /// for the next frame. Zero, the historical value, presents every frame
+    /// independently. Like the radius it exists only at presentation.
+    public let presentationHistoryWeight: Double
+    /// Raster the rays are marched at when it is smaller than the presented
+    /// viewport. Absent, the historical value, every drawable pixel owns one
+    /// ray. Present, the presentation pass reconstructs each drawable pixel
+    /// from the ray raster with an edge-clamped Mitchell–Netravali kernel
+    /// (B = C = 1/3); the box average cannot be combined with it and a
+    /// request carrying one must be presentation-only.
+    public let presentationRayRaster: RenderViewport?
+    /// Displacement, in ray-raster pixels between consecutive presented
+    /// cameras, at which the history weight has fallen linearly to zero.
+    /// Absent, the historical value, the weight is constant. Requires a
+    /// history weight.
+    public let presentationHistoryMotionScale: Double?
+    /// When true the presented raster is written into the session history
+    /// even without a history weight, so a later blended frame starts from
+    /// this one instead of from nothing. Presentation-only like the others.
+    public let retainsPresentationHistory: Bool
     public let contentIdentity: VoxeliaDigest
 
     public init(
@@ -26,26 +57,166 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         maximumSamplesPerRay: UInt64,
         maximumTotalSamples: UInt64
     ) throws {
+        try self.init(
+            sampleStepLength: sampleStepLength,
+            referenceSampleLength: referenceSampleLength,
+            maximumPixelCount: maximumPixelCount,
+            maximumSamplesPerRay: maximumSamplesPerRay,
+            maximumTotalSamples: maximumTotalSamples,
+            presentationReconstructionRadius: 0
+        )
+    }
+
+    public init(
+        sampleStepLength: Double,
+        referenceSampleLength: Double,
+        maximumPixelCount: UInt64,
+        maximumSamplesPerRay: UInt64,
+        maximumTotalSamples: UInt64,
+        presentationReconstructionRadius: Int
+    ) throws {
+        try self.init(
+            sampleStepLength: sampleStepLength,
+            referenceSampleLength: referenceSampleLength,
+            maximumPixelCount: maximumPixelCount,
+            maximumSamplesPerRay: maximumSamplesPerRay,
+            maximumTotalSamples: maximumTotalSamples,
+            presentationReconstructionRadius: presentationReconstructionRadius,
+            presentationHistoryWeight: 0
+        )
+    }
+
+    public init(
+        sampleStepLength: Double,
+        referenceSampleLength: Double,
+        maximumPixelCount: UInt64,
+        maximumSamplesPerRay: UInt64,
+        maximumTotalSamples: UInt64,
+        presentationReconstructionRadius: Int,
+        presentationHistoryWeight: Double
+    ) throws {
+        try self.init(
+            sampleStepLength: sampleStepLength,
+            referenceSampleLength: referenceSampleLength,
+            maximumPixelCount: maximumPixelCount,
+            maximumSamplesPerRay: maximumSamplesPerRay,
+            maximumTotalSamples: maximumTotalSamples,
+            presentationReconstructionRadius: presentationReconstructionRadius,
+            presentationHistoryWeight: presentationHistoryWeight,
+            presentationRayRaster: nil,
+            presentationHistoryMotionScale: nil,
+            retainsPresentationHistory: false
+        )
+    }
+
+    public init(
+        sampleStepLength: Double,
+        referenceSampleLength: Double,
+        maximumPixelCount: UInt64,
+        maximumSamplesPerRay: UInt64,
+        maximumTotalSamples: UInt64,
+        presentationReconstructionRadius: Int,
+        presentationHistoryWeight: Double,
+        presentationRayRaster: RenderViewport?,
+        presentationHistoryMotionScale: Double?,
+        retainsPresentationHistory: Bool
+    ) throws {
         guard sampleStepLength.isFinite, referenceSampleLength.isFinite,
               sampleStepLength > 0, referenceSampleLength > 0,
               maximumPixelCount > 0, maximumSamplesPerRay > 0,
               maximumTotalSamples > 0 else {
             throw RenderingContractError.invalidQualityCommitment
         }
+        guard presentationReconstructionRadius >= 0,
+              presentationReconstructionRadius
+                  <= Self.maximumPresentationReconstructionRadius,
+              presentationHistoryWeight.isFinite,
+              presentationHistoryWeight >= 0,
+              presentationHistoryWeight < 1 else {
+            throw RenderingContractError.invalidPresentationReconstruction
+        }
         self.sampleStepLength = sampleStepLength
         self.referenceSampleLength = referenceSampleLength
         self.maximumPixelCount = maximumPixelCount
         self.maximumSamplesPerRay = maximumSamplesPerRay
         self.maximumTotalSamples = maximumTotalSamples
+        // A ray raster reconstructs with the Mitchell–Netravali kernel; the
+        // box average is a one-ray-per-pixel filter and never combines with it.
+        if presentationRayRaster != nil, presentationReconstructionRadius > 0 {
+            throw RenderingContractError.invalidPresentationRayRaster
+        }
+        if let presentationHistoryMotionScale {
+            guard presentationHistoryMotionScale.isFinite,
+                  presentationHistoryMotionScale > 0,
+                  presentationHistoryWeight > 0 else {
+                throw RenderingContractError.invalidPresentationHistoryMotion
+            }
+        }
+        self.presentationReconstructionRadius = presentationReconstructionRadius
+        self.presentationHistoryWeight = presentationHistoryWeight
+        self.presentationRayRaster = presentationRayRaster
+        self.presentationHistoryMotionScale = presentationHistoryMotionScale
+        self.retainsPresentationHistory = retainsPresentationHistory
+        // Every historical commitment identity is preserved byte-for-byte:
+        // the v2 domain binds the radius only when one is committed, the v3
+        // domain binds radius and history weight only when a weight is, and
+        // the v4 domain binds all presentation fields only when a ray raster,
+        // a motion scale or history retention is committed.
+        let mapsPresentation = presentationRayRaster != nil
+            || presentationHistoryMotionScale != nil
+            || retainsPresentationHistory
+        let domain: String
+        if mapsPresentation {
+            domain = "voxelia.rendering.quality-commitment.v4"
+        } else if presentationHistoryWeight > 0 {
+            domain = "voxelia.rendering.quality-commitment.v3"
+        } else if presentationReconstructionRadius > 0 {
+            domain = "voxelia.rendering.quality-commitment.v2"
+        } else {
+            domain = "voxelia.rendering.quality-commitment.v1"
+        }
         var encoder = CanonicalDigestEncoder(
-            domain: try VoxeliaDigestDomain("voxelia.rendering.quality-commitment.v1")
+            domain: try VoxeliaDigestDomain(domain)
         )
         try encoder.append(sampleStepLength)
         try encoder.append(referenceSampleLength)
         encoder.append(maximumPixelCount)
         encoder.append(maximumSamplesPerRay)
         encoder.append(maximumTotalSamples)
+        if presentationReconstructionRadius > 0 || presentationHistoryWeight > 0 {
+            encoder.append(UInt64(presentationReconstructionRadius))
+        }
+        if presentationHistoryWeight > 0 || mapsPresentation {
+            try encoder.append(presentationHistoryWeight)
+        }
+        if mapsPresentation {
+            encoder.append(UInt64(presentationRayRaster?.columns ?? 0))
+            encoder.append(UInt64(presentationRayRaster?.rows ?? 0))
+            try encoder.append(presentationHistoryMotionScale ?? 0)
+            encoder.append(retainsPresentationHistory ? UInt64(1) : UInt64(0))
+        }
         contentIdentity = encoder.finalize()
+    }
+
+    /// True when the commitment asks the presentation pass to reconstruct
+    /// (spatially, temporally or both) rather than present each ray as is.
+    public var presentsReconstruction: Bool {
+        presentationReconstructionRadius > 0 || presentationHistoryWeight > 0
+    }
+
+    /// True when the presentation pass does more than map one ray onto one
+    /// drawable pixel: a reconstruction, a ray raster or history retention.
+    /// Every such commitment is presentation-only.
+    public var mapsPresentation: Bool {
+        presentsReconstruction
+            || presentationRayRaster != nil
+            || retainsPresentationHistory
+    }
+
+    /// Pixels the rays of a request under this commitment are marched at:
+    /// the ray raster when one is committed, else the presented viewport.
+    public func rayViewport(for viewport: RenderViewport) -> RenderViewport {
+        presentationRayRaster ?? viewport
     }
 }
 
@@ -102,6 +273,10 @@ public struct RenderRequest: Hashable, Sendable {
     public let quality: RenderQualityCommitment
     public let outputProfile: RenderOutputProfile
     public let outputIntent: RenderOutputIntent
+    /// Raster the rays are marched at: the quality's ray raster when one is
+    /// committed, else the presented viewport. `maximumAdmittedSamples` is
+    /// its pixel count times `samplesPerRay`.
+    public let rayRaster: RenderViewport
     public let samplesPerRay: UInt64
     public let maximumAdmittedSamples: UInt64
     public let contentIdentity: VoxeliaDigest
@@ -113,7 +288,14 @@ public struct RenderRequest: Hashable, Sendable {
         outputProfile: RenderOutputProfile,
         outputIntent: RenderOutputIntent
     ) throws {
-        let pixels = UInt64(viewport.pixelCount)
+        if let raster = quality.presentationRayRaster {
+            guard raster.columns <= viewport.columns,
+                  raster.rows <= viewport.rows else {
+                throw RenderingContractError.invalidPresentationRayRaster
+            }
+        }
+        let rayRaster = quality.rayViewport(for: viewport)
+        let pixels = UInt64(rayRaster.pixelCount)
         guard pixels <= quality.maximumPixelCount else {
             throw RenderingContractError.pixelBudgetExceeded(
                 required: pixels, maximum: quality.maximumPixelCount
@@ -142,11 +324,19 @@ public struct RenderRequest: Hashable, Sendable {
                 required: total, maximum: quality.maximumTotalSamples
             )
         }
+        // A presentation reconstruction is applied only while the ray raster
+        // is mapped onto a drawable; an output that is read back would carry
+        // rays the reconstruction never touched, so such a pairing is refused.
+        guard !quality.mapsPresentation
+            || outputIntent == .presentationOnly else {
+            throw RenderingContractError.presentationReconstructionRequiresPresentationOnly
+        }
         self.scene = scene
         self.viewport = viewport
         self.quality = quality
         self.outputProfile = outputProfile
         self.outputIntent = outputIntent
+        self.rayRaster = rayRaster
         samplesPerRay = samples
         maximumAdmittedSamples = total
         var encoder = CanonicalDigestEncoder(
@@ -213,6 +403,8 @@ public struct RenderResult: Hashable, Sendable {
     public let requestIdentity: VoxeliaDigest
     public let sceneIdentity: VoxeliaDigest
     public let viewport: RenderViewport
+    /// Raster the rays were marched at (see `RenderRequest.rayRaster`).
+    public let rayRaster: RenderViewport
     public let outputProfile: RenderOutputProfile
     public let output: RenderOutput
     public let accountedSamples: UInt64
@@ -251,6 +443,7 @@ public struct RenderResult: Hashable, Sendable {
         requestIdentity = request.contentIdentity
         sceneIdentity = request.scene.contentIdentity
         viewport = request.viewport
+        rayRaster = request.rayRaster
         outputProfile = request.outputProfile
         self.output = output
         self.accountedSamples = accountedSamples

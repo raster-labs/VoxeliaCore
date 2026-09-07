@@ -1,0 +1,56 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_presentation_raster_mapping_traceability",
+ "recordId": "POST-PH12-PRESENTATION-RASTER-MAPPING-001",
+ "tests": [
+  {
+   "id": "PRM-T001",
+   "name": "PresentationReconstructionTests.rasterMappingContract",
+   "requirements": [
+    "REQ-CORE-PRM-001"
+   ]
+  },
+  {
+   "id": "PRM-T002",
+   "name": "PresentationReconstructionTests.rasterMappingRequest",
+   "requirements": [
+    "REQ-CORE-PRM-002"
+   ]
+  },
+  {
+   "id": "PRM-T003",
+   "name": "PresentationReconstructionTests.rasterMappingRungOrder",
+   "requirements": [
+    "REQ-CORE-PRM-003"
+   ]
+  },
+  {
+   "id": "PRM-T004",
+   "name": "PresentationReconstructionTests.rasterMappingWitness",
+   "requirements": [
+    "REQ-CORE-PRM-004"
+   ]
+  },
+  {
+   "id": "PRM-T005",
+   "name": "PresentationReconstructionTests.motionDisplacement",
+   "requirements": [
+    "REQ-CORE-PRM-005"
+   ]
+  },
+  {
+   "id": "PRM-T006",
+   "name": "PA04MetalRenderSessionTests.retainedHistoryAcrossInteractions",
+   "requirements": [
+    "REQ-CORE-PRM-006"
+   ]
+  },
+  {
+   "id": "PRM-T007",
+   "name": "PresentationReconstructionTests.historyLedger",
+   "requirements": [
+    "REQ-CORE-PRM-007"
+   ]
+  }
+ ]
+}

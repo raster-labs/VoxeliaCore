@@ -1,0 +1,31 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_presentation_history_raster_correction_governance",
+ "repository": "Raster-Lab/VoxeliaCore",
+ "recordId": "POST-PH12-PRESENTATION-HISTORY-RASTER-CORRECTION-001",
+ "authority": {
+  "kind": "product_owner_instruction",
+  "date": "2026-09-07",
+  "statement": "Review and correct visible grain during zoom, rotate and spin while preserving the three runtime ownership layers."
+ },
+ "entryBase": {
+  "commit": "a4524c2d5a8868ec851805dba426e059d72455b2",
+  "tree": "e58db2a56e0250c1a503332309a256d020f0cb79"
+ },
+ "implementation": {
+  "branch": "claude/gradient-confidence-headlight",
+  "phase": "POST-PH12-PRESENTATION-HISTORY-RASTER-CORRECTION"
+ },
+ "scope": {
+  "diagnosis": "Motion attenuation compared projections measured in different ray rasters. An unchanged physical camera could appear to move when transitioning between settled and interactive density, discarding retained history.",
+  "correction": "Remember the ray raster with the content-bound presented camera. Convert previous projected coordinates into the current ray raster by endpoint-preserving axis ratios before measuring corner displacement. Preserve translation, zoom and orbit displacement. Clear camera and raster metadata with the history.",
+  "compatibility": "No new scalar-domain values, rendering policy, shader contract, refusal or configuration identity. A missing historical raster keeps the existing same-lattice behavior. Content changes and explicit replacement still suppress blending."
+ },
+ "claims": {
+  "renderingQualityCorrection": true,
+  "performance": false,
+  "clinical": false,
+  "patientUse": false,
+  "release": false
+ }
+}

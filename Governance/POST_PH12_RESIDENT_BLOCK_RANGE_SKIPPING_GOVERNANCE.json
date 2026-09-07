@@ -1,0 +1,42 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_resident_block_range_skipping_governance",
+ "repository": "Raster-Lab/VoxeliaCore",
+ "recordId": "POST-PH12-RESIDENT-BLOCK-RANGE-SKIPPING-001",
+ "authority": {
+  "kind": "product_owner_instruction",
+  "date": "2026-09-07",
+  "statement": "The integrated Voxelia 3D presentation must meet the owner's quality bar at interactive and settled cadence without any change to what is rendered; the performance mechanism belongs in the Voxelia stack and must be exact.",
+  "diagnosis": "A harness measurement on one reduced field with the support excluded and the material transparent below its onset showed the resident march spending most of a settled 2604-pixel frame (269 to 321 ms) and a large share of a moving 960-pixel frame (16 to 26 ms) on samples that classify to exactly zero opacity or fall in wholly excluded space; stepping over eight-voxel blocks whose haloed scalar range cannot classify to any opacity brought the settled frame to 126 to 128 ms, the 960-pixel frame to 13 to 16 ms and the 1302-pixel frame from 27 to 19 to 22 ms with identical output images."
+ },
+ "entryBase": {
+  "commit": "a4524c2d5a8868ec851805dba426e059d72455b2",
+  "tree": "e58db2a56e0250c1a503332309a256d020f0cb79"
+ },
+ "implementation": {
+  "branch": "claude/gradient-confidence-headlight",
+  "phase": "POST-PH12-RESIDENT-BLOCK-RANGE-SKIPPING",
+  "candidateCommitRecordedExternallyAfterQualification": true
+ },
+ "scope": {
+  "ownership": "session-owned, ledger-reserved, outside the resident footprint and the preflight, released at close \u2014 the presentation-history precedent",
+  "budget": "reserved after the frame's own transient reservation; ranges the ledger budget cannot admit (residentVolumeBudgetExceeded from prepare) leave that frame unskipped and disclosed (emptySpaceSkipping false, blockRangeBytes zero), never refused, so a ledger budgeted to exactly the preflighted peak still admits the frame; the ranges persist across a frame the target refuses after the march, as the presentation history does, and the D87, PA04 session and PA04 combined-interaction witnesses now count that reservation A cached range reservation is reclaimed before a single retry of required frame/history admission only when this is its sole active operation; replacement retries after eviction has completed. True shortages still refuse.",
+  "layout": "MetalResidentBlockRangeLayout: ceil(extent / 8) blocks per axis (MetalResidentBlockRanges.blockEdge = 8), blockCount and byteCount = blockCount x 8; layout(dimensions:) refuses any overflow or a block coordinate not representable in UInt32 with VOX-MTL-040",
+  "ranges": "MetalResidentBlockRanges.prepare computes, once per resident volume identity, the (minimum, maximum) of every block's voxels plus a one-voxel halo clamped to the volume directly from the resident samples into its own shared buffer, ignoring excluded voxels by sentinel bit pattern; a footprint without an included voxel is written as (greatestFiniteMagnitude, -greatestFiniteMagnitude); every included range is widened by one part in 2^16 of its largest magnitude so the kernel's float trilinear reconstruction can never place a skipped sample outside it; the reservation identity is derived from the session identity in domain voxelia.metal.render-session-block-ranges.v1; the buffer carries no physical-allocation lifetime count; the session releases the ranges at close, at every eviction and at every replacement, and a set of another volume identity is recomputed, never bound",
+  "kernel": "voxeliaVolumeRaycast binds const device float2 *blockRanges at buffer(5); a resident frame packs the block edge in counts[2].w and the transparent spans in vectors[0].w and vectors[4].w (zero on transient frames, which never read the slot and bind the count buffer as a stand-in); a sample inside the volume whose block satisfies range.x > range.y || range.y <= zeroBelow || range.x >= zeroAbove advances to the block's exit plane along the index-space ray direction with the identical per-sample arithmetic (travelled += min(stepLength, depth - travelled) per skipped sample, never travelled += k * stepLength), so the float sequence of travelled is the unskipped one Only exactly-zero index directions are treated as parallel; a fixed derivative epsilon must not turn valid scale changes into skipped visible structure.",
+  "spans": "MetalVolumeExecutor.zeroOpacitySpans(of:) mirrors classify: below = Float(scalar) of the last control point of the leading run of zero-opacity points or -inf, above = Float(scalar) of the first control point of the trailing run or +inf, (+inf, -inf) when every point is transparent",
+  "disclosure": "MetalResidentDirectPresentationObservation.emptySpaceSkipping (a block edge was packed and the material has a zero span) and blockRangeBytes (the reservation's accounted bytes, zero when none); MetalVolumeResidencySnapshot and MetalResidentWorkloadPreflight are unchanged; accountedSamples remains the planned request.maximumAdmittedSamples at every call site",
+  "shaderSourceSha256": "edcf7c38854ea3273cfec53fa4d16bae22b01bb432483123380a2b93369898c1",
+  "newRefusals": [
+   "VOX-MTL-040"
+  ],
+  "exactness": "output byte-identical to the unskipped march; witnessed lane-wise"
+ },
+ "claims": {
+  "renderingQualityCorrection": false,
+  "performance": true,
+  "clinical": false,
+  "patientUse": false,
+  "release": false
+ }
+}

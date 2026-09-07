@@ -1,0 +1,105 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_resident_block_range_skipping_traceability",
+ "recordId": "POST-PH12-RESIDENT-BLOCK-RANGE-SKIPPING-001",
+ "tests": [
+  {
+   "id": "RBS-T001",
+   "name": "ResidentBlockRangeSkippingTests.zeroOpacitySpans",
+   "requirements": [
+    "REQ-CORE-RBS-001"
+   ]
+  },
+  {
+   "id": "RBS-T002",
+   "name": "ResidentBlockRangeSkippingTests.layoutAndLedgerAccounting",
+   "requirements": [
+    "REQ-CORE-RBS-002"
+   ]
+  },
+  {
+   "id": "RBS-T003",
+   "name": "ResidentBlockRangeSkippingTests.rangesFollowTheResidentVolume",
+   "requirements": [
+    "REQ-CORE-RBS-003"
+   ]
+  },
+  {
+   "id": "RBS-T004",
+   "name": "ResidentBlockRangeSkippingTests.blockRangesMatchNaiveComputation",
+   "requirements": [
+    "REQ-CORE-RBS-004"
+   ]
+  },
+  {
+   "id": "RBS-T005",
+   "name": "ResidentBlockRangeSkippingTests.kernelSkippingIsByteIdentical",
+   "requirements": [
+    "REQ-CORE-RBS-005"
+   ]
+  },
+  {
+   "id": "RBS-T006",
+   "name": "ResidentBlockRangeSkippingTests.residentPresentationMatchesReference",
+   "requirements": [
+    "REQ-CORE-RBS-006"
+   ]
+  },
+  {
+   "id": "RBS-T007",
+   "name": "ResidentBlockRangeSkippingTests.observationDisclosesSkipping",
+   "requirements": [
+    "REQ-CORE-RBS-007"
+   ]
+  },
+  {
+   "id": "RBS-T008",
+   "name": "ResidentBlockRangeSkippingTests.budgetBoundedRanges (with D87MetalResidentReleaseLifetimeTests.inactiveErrorEscapesChildTask, PA04MetalRenderSessionTests.lifecycleAndDrain, PA04CombinedInteractionRenderSessionTests.interactionTransactionRenderSessionIntegration)",
+   "requirements": [
+    "REQ-CORE-RBS-008"
+   ]
+  },
+  {
+   "id": "RBS-T009",
+   "name": "ResidentBlockRangeSkippingTests.scaledAdjacentRaysPreserveThinStructure",
+   "requirements": [
+    "REQ-CORE-RBS-005"
+   ]
+  },
+  {
+   "id": "RBS-T010",
+   "name": "ResidentBlockRangeAdmissionTests.previewThenFullFrame",
+   "requirements": [
+    "REQ-CORE-RBS-008"
+   ]
+  },
+  {
+   "id": "RBS-T011",
+   "name": "ResidentBlockRangeAdmissionTests.genuineFrameBudgetRefusal",
+   "requirements": [
+    "REQ-CORE-RBS-008"
+   ]
+  },
+  {
+   "id": "RBS-T012",
+   "name": "ResidentBlockRangeAdmissionTests.replacementReclaimsOldRanges",
+   "requirements": [
+    "REQ-CORE-RBS-008"
+   ]
+  },
+  {
+   "id": "RBS-T013",
+   "name": "ResidentBlockRangeAdmissionTests.concurrentCacheUseCannotBeReclaimed",
+   "requirements": [
+    "REQ-CORE-RBS-008"
+   ]
+  },
+  {
+   "id": "RBS-T014",
+   "name": "ResidentBlockRangeAdmissionTests.concurrentFirstPreparationIsOptional",
+   "requirements": [
+    "REQ-CORE-RBS-008"
+   ]
+  }
+ ]
+}

@@ -94,7 +94,29 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
     public let settledBudget: RenderPolicyDuration
     public let promotionEvidenceCount: UInt64
     public let initialRungIndex: Int
+    /// Evidence an interactive frame returns with. `onGlass`, the historical
+    /// value, waits for the drawable's on-glass timestamp; `scheduled`
+    /// returns once the drawable is handed to the compositor so the next
+    /// frame's work overlaps this frame's on-glass wait. Settled frames
+    /// always return with on-glass evidence.
+    public let interactivePresentationEvidence: RenderPresentationEvidence
     public let contentIdentity: VoxeliaDigest
+
+    /// A higher rung never marches fewer rays than a lower one: an absent
+    /// ray raster is the full presented viewport and therefore never below a
+    /// committed raster, while a committed raster never sits above an
+    /// absent one.
+    static func rayRasterOrdered(
+        lower: RenderQualityCommitment,
+        higher: RenderQualityCommitment
+    ) -> Bool {
+        switch (lower.presentationRayRaster, higher.presentationRayRaster) {
+        case (nil, nil), (.some, nil): true
+        case (nil, .some): false
+        case (.some(let low), .some(let high)):
+            high.pixelCount >= low.pixelCount
+        }
+    }
 
     public init(
         qualityRungs: [RenderQualityCommitment],
@@ -102,7 +124,8 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
         interactiveBudget: RenderPolicyDuration,
         settledBudget: RenderPolicyDuration,
         promotionEvidenceCount: UInt64,
-        initialRungIndex: Int
+        initialRungIndex: Int,
+        interactivePresentationEvidence: RenderPresentationEvidence = .onGlass
     ) throws {
         guard !qualityRungs.isEmpty,
               promotionEvidenceCount > 0,
@@ -116,7 +139,12 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
                   higher.referenceSampleLength == lower.referenceSampleLength,
                   higher.maximumPixelCount >= lower.maximumPixelCount,
                   higher.maximumSamplesPerRay >= lower.maximumSamplesPerRay,
-                  higher.maximumTotalSamples > lower.maximumTotalSamples else {
+                  higher.maximumTotalSamples > lower.maximumTotalSamples,
+                  higher.presentationReconstructionRadius
+                      <= lower.presentationReconstructionRadius,
+                  higher.presentationHistoryWeight
+                      <= lower.presentationHistoryWeight,
+                  Self.rayRasterOrdered(lower: lower, higher: higher) else {
                 throw RenderingContractError.invalidPolicyRungOrder(index: index)
             }
         }
@@ -126,6 +154,7 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
         self.settledBudget = settledBudget
         self.promotionEvidenceCount = promotionEvidenceCount
         self.initialRungIndex = initialRungIndex
+        self.interactivePresentationEvidence = interactivePresentationEvidence
         var encoder = CanonicalDigestEncoder(
             domain: try VoxeliaDigestDomain("voxelia.rendering.policy-configuration.v1")
         )
@@ -138,6 +167,12 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
         if let settledQuality {
             encoder.append("settled-quality")
             encoder.append(settledQuality.contentIdentity)
+        }
+        // Historical configurations keep their identity; scheduled interactive
+        // evidence is identity-bearing only when committed.
+        if interactivePresentationEvidence != .onGlass {
+            encoder.append("interactive-presentation-evidence")
+            encoder.append(interactivePresentationEvidence.rawValue)
         }
         contentIdentity = encoder.finalize()
     }

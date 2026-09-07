@@ -1,0 +1,32 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_scheduled_presentation_evidence_requirements",
+ "recordId": "POST-PH12-SCHEDULED-PRESENTATION-EVIDENCE-001",
+ "requirements": [
+  {
+   "id": "REQ-CORE-SPE-001",
+   "statement": "A policy configuration carries the interactive presentation evidence kind; on-glass keeps the historical identity and scheduled evidence is identity-bearing.",
+   "verification": [
+    "SPE-T001"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-SPE-002",
+   "statement": "With scheduled evidence an interactive frame returns once its drawable is handed to the compositor and its observation and timing carry the scheduled kind; the settled frame of the same session returns with on-glass evidence.",
+   "verification": [
+    "SPE-T002"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-SPE-003",
+   "statement": "The on-glass instant of a scheduled frame is delivered to the session exactly once after the frame returned, from the drawable's presented handler or its presented-time property, bound to its generation; a host that never reports it delivers nothing rather than a fabricated instant.",
+   "verification": [
+    "SPE-T002",
+    "SPE-T003"
+   ],
+   "truthState": "implemented_and_tested"
+  }
+ ]
+}

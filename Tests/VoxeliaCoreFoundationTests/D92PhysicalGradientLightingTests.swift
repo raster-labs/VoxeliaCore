@@ -57,9 +57,12 @@ struct D92PhysicalGradientLightingTests {
             .appendingPathComponent("Shaders/VoxeliaVolume.metal")
         let source = try String(contentsOf: sourceURL, encoding: .utf8)
         #expect(source.contains("physicalGradient"))
-        #expect(source.contains("2.0f * spacing.x"))
-        #expect(source.contains("2.0f * spacing.y"))
-        #expect(source.contains("2.0f * spacing.z"))
+        // Physically spaced central differences over the policy stencil radius
+        // (radius one is the historical D92 stencil).
+        #expect(source.contains("const float baseline = 2.0f * stencilRadius;"))
+        #expect(source.contains("baseline * spacing.x"))
+        #expect(source.contains("baseline * spacing.y"))
+        #expect(source.contains("baseline * spacing.z"))
         #expect(source.contains("physicalGradientHeadlight && classified.w > 0.001f"))
         #expect(source.contains("float3(1.0f)"))
     }

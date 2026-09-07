@@ -1,0 +1,35 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_presentation_history_raster_correction_traceability",
+ "recordId": "POST-PH12-PRESENTATION-HISTORY-RASTER-CORRECTION-001",
+ "tests": [
+  {
+   "id": "PHRC-T001",
+   "name": "PresentationHistoryRasterMotionTests.densityChangeIsNotMotion",
+   "requirements": [
+    "REQ-CORE-PHRC-001"
+   ]
+  },
+  {
+   "id": "PHRC-T002",
+   "name": "PresentationHistoryRasterMotionTests.translatedDensityChange",
+   "requirements": [
+    "REQ-CORE-PHRC-002"
+   ]
+  },
+  {
+   "id": "PHRC-T003",
+   "name": "PresentationHistoryRasterMotionTests.zoomAndOrbitMotion",
+   "requirements": [
+    "REQ-CORE-PHRC-003"
+   ]
+  },
+  {
+   "id": "PHRC-T004",
+   "name": "PresentationHistoryRasterMotionTests.contentAndResetAuthority",
+   "requirements": [
+    "REQ-CORE-PHRC-004"
+   ]
+  }
+ ]
+}

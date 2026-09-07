@@ -1,0 +1,39 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_constant_field_reconstruction_requirements",
+ "recordId": "POST-PH12-CONSTANT-FIELD-RECONSTRUCTION-001",
+ "requirements": [
+  {
+   "id": "REQ-CORE-CFR-001",
+   "statement": "An exactly constant included field retains zero gradient and unchanged hard-headlight shade across synthetic pan, zoom and orbit poses.",
+   "verification": [
+    "CFR-T001"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-CFR-002",
+   "statement": "Only positive-weight, non-excluded contributors participate in exact-constant detection. Partial coverage, all-excluded and outside-support outcomes, zero-weight corners, edge clamping and half-voxel support retain their existing semantics.",
+   "verification": [
+    "CFR-T002"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-CFR-003",
+   "statement": "Finite positive, negative, fractional, zero and extreme constant inputs retain finite rendered output and the independently calculated coverage-adjusted material, with and without excluded support.",
+   "verification": [
+    "CFR-T003"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-CFR-004",
+   "statement": "Heterogeneous footprints retain the existing weighted reconstruction and genuine gradients retain their analytic hard-headlight shading without a new tolerance, threshold or consumer value.",
+   "verification": [
+    "CFR-T004"
+   ],
+   "truthState": "implemented_and_tested"
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_presentation_reconstruction_governance",
+ "repository": "Raster-Lab/VoxeliaCore",
+ "recordId": "POST-PH12-PRESENTATION-RECONSTRUCTION-001",
+ "authority": {
+  "kind": "product_owner_instruction",
+  "date": "2026-09-06",
+  "statement": "Grain remains visible during interactive motion on a high-gradient material in the integrated RasterOneImage Voxelia 3D presentation after the gradient-confidence headlight; the correction belongs in the Voxelia stack, not in the product.",
+  "diagnosis": "A bounded interactive ray raster is magnified onto the drawable one ray per raster pixel. Where genuine gradients are strong the headlight confidence cannot suppress per-ray shading variation, so every moving frame carries a different high-frequency pattern that reads as grain in motion. A presentation-time reconstruction over neighbouring rays removes most of the per-frame variation without changing any ray; the exact settled frame stays unfiltered because its commitment carries no radius."
+ },
+ "entryBase": {
+  "commit": "4d9bdf91571baffcc601ced52b9d13424aa0d301",
+  "tree": "43b30cf83deaacbc8c1617f5a190c2388bf72f0c"
+ },
+ "implementation": {
+  "branch": "claude/gradient-confidence-headlight",
+  "phase": "POST-PH12-PRESENTATION-RECONSTRUCTION",
+  "candidateCommitRecordedExternallyAfterQualification": true
+ },
+ "scope": {
+  "commitmentField": "RenderQualityCommitment.presentationReconstructionRadius (ray-raster pixels, 0...4; zero is the historical value)",
+  "identity": "quality-commitment identity v1 preserved byte-for-byte at radius zero; v2 binds the radius only when one is committed",
+  "intentRule": "a request whose commitment carries a radius is admitted only with the presentation-only output intent; readback intents refuse",
+  "rungRule": "a higher quality rung never carries a larger radius than a lower rung",
+  "shaderEncoding": "fourth count of the second count row; the presentation fragment applies an edge-clamped box average over the committed neighbourhood and passes radius zero unchanged",
+  "raysUnchanged": true,
+  "readbackUnchanged": true,
+  "consumerSelects": "the consumer commits the radius per quality rung; Core defines no default radius",
+  "temporalSuccessor": {
+   "commitmentField": "RenderQualityCommitment.presentationHistoryWeight (share in [0, 1) of the last presented raster of one interaction; zero is the historical value)",
+   "identity": "quality-commitment identity v3 binds radius and history weight only when a weight is committed; v1 and v2 unchanged",
+   "history": "MetalPresentationHistory: session-owned raster allocated on first blended frame at the presented viewport, ledger-accounted while allocated, emptied at every interaction begin and resize, released at close",
+   "shaderEncoding": "tenth vector row z (weight) and w (history holds a presented frame); the presentation fragment blends after the spatial reconstruction and writes the result back as history",
+   "intentRule": "a positive weight is admitted only with the presentation-only output intent",
+   "rungRule": "a higher quality rung never carries a larger history weight than a lower rung"
+  }
+ },
+ "refusals": [
+  {
+   "code": "VOX-REN-052",
+   "case": "invalidPresentationReconstruction"
+  },
+  {
+   "code": "VOX-REN-053",
+   "case": "presentationReconstructionRequiresPresentationOnly"
+  },
+  {
+   "code": "VOX-MTL-038",
+   "case": "presentationHistoryUnavailable"
+  }
+ ],
+ "artifacts": {
+  "shaderSourceSha256": "4b5ec016ce9b6cea19ae4e3492d86e7e9b9037e4a8f97079a48578ccdce385fa",
+  "metallibs": [
+   "macos",
+   "ios",
+   "ios-simulator",
+   "tvos",
+   "visionos"
+  ],
+  "compiler": "Apple metal 32023.864 (Metal Toolchain 17C7003j)"
+ },
+ "claims": {
+  "renderingQualityCorrection": true,
+  "performance": false,
+  "diagnostic": false,
+  "clinical": false,
+  "patientUse": false,
+  "release": false,
+  "distribution": false
+ }
+}

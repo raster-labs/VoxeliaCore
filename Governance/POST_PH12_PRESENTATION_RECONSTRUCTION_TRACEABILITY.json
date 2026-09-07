@@ -1,0 +1,65 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_presentation_reconstruction_traceability",
+ "recordId": "POST-PH12-PRESENTATION-RECONSTRUCTION-001",
+ "tests": [
+  {
+   "id": "PRR-T001",
+   "name": "PresentationReconstructionTests.commitmentContract",
+   "requirements": [
+    "REQ-CORE-PRR-001"
+   ]
+  },
+  {
+   "id": "PRR-T002",
+   "name": "PresentationReconstructionTests.requestIntentContract",
+   "requirements": [
+    "REQ-CORE-PRR-002"
+   ]
+  },
+  {
+   "id": "PRR-T003",
+   "name": "PresentationReconstructionTests.rungOrder",
+   "requirements": [
+    "REQ-CORE-PRR-003"
+   ]
+  },
+  {
+   "id": "PRR-T004",
+   "name": "PresentationReconstructionTests.governedSourceContract + Tools/post_ph12_wlvoi_padding_check.py source tokens and artifact digests",
+   "requirements": [
+    "REQ-CORE-PRR-004",
+    "REQ-CORE-PRR-005",
+    "REQ-CORE-PRR-007"
+   ]
+  },
+  {
+   "id": "PRR-T005",
+   "name": "PresentationReconstructionTests.presentationFragmentWitness",
+   "requirements": [
+    "REQ-CORE-PRR-004"
+   ]
+  },
+  {
+   "id": "PRR-T006",
+   "name": "PresentationReconstructionTests.historyWeightContract",
+   "requirements": [
+    "REQ-CORE-PRR-006"
+   ]
+  },
+  {
+   "id": "PRR-T007",
+   "name": "PresentationReconstructionTests.presentationHistoryWitness",
+   "requirements": [
+    "REQ-CORE-PRR-007"
+   ]
+  },
+  {
+   "id": "PRR-T008",
+   "name": "PresentationReconstructionTests.historyLedgerContract",
+   "requirements": [
+    "REQ-CORE-PRR-008"
+   ]
+  }
+ ]
+}

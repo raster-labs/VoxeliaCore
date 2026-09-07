@@ -220,7 +220,10 @@ struct PA04CombinedInteractionRenderSessionTests {
     #expect(evidence.presentedFrameTotal == 0)
     #expect(evidence.residency.lifetimePublicationCount == 1)
     #expect(evidence.residency.lifetimeReuseCount == 3)
-    #expect(evidence.resources.activeReservationCount == 1)
+    // The resident reservation plus the session's block ranges, prepared for
+    // the first march the inactive target then refused; both drain at close.
+    #expect(evidence.resources.activeReservationCount == 2)
+    #expect(session.residentBlockRanges.isAllocated)
 
     _ = try await transaction.close()
     let closed = try await session.closeAndDrain()

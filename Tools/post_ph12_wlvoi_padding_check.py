@@ -42,6 +42,9 @@ PRODUCTION_FILES = {
     "Sources/VoxeliaMetal/MetalShaderArtifact.swift",
     "Sources/VoxeliaMetal/MetalVolumeExecutor.swift",
     "Sources/VoxeliaMetal/MetalVolumeResidency.swift",
+    # Resident block-range skipping successor (AGENTS.md, 2026-09-07): the
+    # session-owned range buffer is linted with the resident production set.
+    "Sources/VoxeliaMetal/MetalResidentBlockRanges.swift",
 }
 TEST_FILES = {
     "Tests/VoxeliaCoreFoundationTests/D83MetalVolumeResidencyOptimizationTests.swift",
@@ -70,7 +73,11 @@ EXPECTED_INVENTORY = {
     ("M", "Scripts/conformance.sh"),
     ("M", "Scripts/lint.sh"),
     *(('A', path) for path in GOVERNANCE_FILES),
-    *(('M', path) for path in PRODUCTION_FILES if not path.endswith("MetalScalarSampleEncoding.swift")),
+    *(
+        ('M', path)
+        for path in PRODUCTION_FILES
+        if not path.endswith(("MetalScalarSampleEncoding.swift", "MetalResidentBlockRanges.swift"))
+    ),
     ("A", "Sources/VoxeliaMetal/MetalScalarSampleEncoding.swift"),
     *(('M', path) for path in TEST_FILES),
     *(('M', path) for path in METAL_RESOURCE_FILES),
@@ -94,6 +101,102 @@ EXPECTED_INVENTORY = {
     # immutable Array CoW semantics while avoiding a second full-volume copy.
     ("M", "Sources/VoxeliaStorage/ImmutableByteStorage.swift"),
     ("M", "Tests/VoxeliaCoreFoundationTests/PH02StorageAndLayoutTests.swift"),
+    # Gradient-confidence headlight successor (AGENTS.md, 2026-09-04): the
+    # physical-gradient headlight takes a consumer-supplied confidence ramp and
+    # stencil radius through a tenth vector row; lit output gains a CPU oracle
+    # and a deterministic synthetic grain witness; five metallibs rebuilt.
+    ("M", "Sources/VoxeliaRendering/RenderScene.swift"),
+    ("M", "Sources/VoxeliaRendering/RenderingContractError.swift"),
+    ("M", "Sources/VoxeliaRendering/RenderingRefusalRegistry.swift"),
+    ("M", "Sources/VoxeliaRendering/ScalarPresentationMapping.swift"),
+    ("M", "Sources/VoxeliaCPU/CPUContractError.swift"),
+    ("M", "Sources/VoxeliaCPU/CPURefusalRegistry.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/D92PhysicalGradientLightingTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PH08ResourcePerformanceTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PostPH12PresentationTargetTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PH03RefusalRegistryTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PH09ConsolidatedAcceptanceTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PA04InteractionTransactionTests.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/GradientConfidenceHeadlightTests.swift"),
+    ("A", "Governance/POST_PH12_GRADIENT_CONFIDENCE_HEADLIGHT_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_GRADIENT_CONFIDENCE_HEADLIGHT_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_GRADIENT_CONFIDENCE_HEADLIGHT_TRACEABILITY.json"),
+    # Presentation reconstruction successor (AGENTS.md, 2026-09-06): a quality
+    # commitment may carry an edge-clamped box-average radius that the
+    # presentation fragment applies while mapping the ray raster onto the
+    # drawable; readback intents refuse it; five metallibs rebuilt.
+    ("M", "Sources/VoxeliaRendering/RenderTransaction.swift"),
+    ("M", "Sources/VoxeliaRendering/RenderPolicy.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/PresentationReconstructionTests.swift"),
+    ("A", "Governance/POST_PH12_PRESENTATION_RECONSTRUCTION_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_RECONSTRUCTION_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_RECONSTRUCTION_TRACEABILITY.json"),
+    # Temporal successor of the presentation reconstruction (AGENTS.md,
+    # 2026-09-06): a session-owned, ledger-accounted history raster blended by
+    # the presentation fragment; refusal VOX-MET-038.
+    ("A", "Sources/VoxeliaMetal/MetalPresentationHistory.swift"),
+    ("M", "Sources/VoxeliaMetal/MetalContractError.swift"),
+    ("M", "Sources/VoxeliaMetal/MetalRefusalRegistry.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PH08MetalDeviceTests.swift"),
+    # Presentation-field successor (AGENTS.md, 2026-09-06): integer box
+    # reduction of a scalar volume per axis, exclusion-aware, identity-bearing;
+    # four imaging refusals VOX-IMG-013...016.
+    ("A", "Sources/VoxeliaImaging/ScalarVolumeBoxReduction.swift"),
+    ("M", "Sources/VoxeliaImaging/ImagingContractError.swift"),
+    ("M", "Sources/VoxeliaImaging/ImagingRefusalRegistry.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PH02RefusalRegistryTests.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/ScalarVolumeBoxReductionTests.swift"),
+    ("A", "Governance/POST_PH12_VOLUME_BOX_REDUCTION_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_VOLUME_BOX_REDUCTION_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_VOLUME_BOX_REDUCTION_TRACEABILITY.json"),
+    # Scheduled presentation evidence successor (AGENTS.md, 2026-09-07): an
+    # interactive frame may return once its drawable is handed to the
+    # compositor; the on-glass instant follows through the session.
+    ("M", "Sources/VoxeliaRendering/RenderPresentation.swift"),
+    ("M", "Sources/VoxeliaRendering/RenderPolicy.swift"),
+    ("M", "Sources/VoxeliaMetal/MetalRenderSession.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PA04MetalRenderSessionTests.swift"),
+    ("M", "Scripts/test.sh"),
+    ("A", "Governance/POST_PH12_SCHEDULED_PRESENTATION_EVIDENCE_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_SCHEDULED_PRESENTATION_EVIDENCE_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_SCHEDULED_PRESENTATION_EVIDENCE_TRACEABILITY.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_RASTER_MAPPING_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_RASTER_MAPPING_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_RASTER_MAPPING_TRACEABILITY.json"),
+    ("A", "Sources/VoxeliaImaging/ScalarVolumeSupportExclusion.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/ScalarVolumeSupportExclusionTests.swift"),
+    ("A", "Sources/VoxeliaImaging/ScalarVolumeExclusionSentinel.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/ScalarVolumeExclusionSentinelTests.swift"),
+    ("A", "Governance/POST_PH12_PRESENTATION_FIELD_SUPPORT_EXCLUSION_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_FIELD_SUPPORT_EXCLUSION_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_FIELD_SUPPORT_EXCLUSION_TRACEABILITY.json"),
+    # Resident block-range skipping successor (AGENTS.md, 2026-09-07): a
+    # session-owned, ledger-reserved (minimum, maximum) per eight-voxel block
+    # of the resident samples lets the resident march step over blocks that
+    # cannot classify to any opacity with byte-identical output; refusal
+    # VOX-MTL-040; five metallibs rebuilt. The shader, executor and session
+    # files are already inventoried as modified.
+    ("A", "Sources/VoxeliaMetal/MetalResidentBlockRanges.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/ResidentBlockRangeSkippingTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/D87MetalResidentReleaseLifetimeTests.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PA04CombinedInteractionRenderSessionTests.swift"),
+    ("A", "Governance/POST_PH12_RESIDENT_BLOCK_RANGE_SKIPPING_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_RESIDENT_BLOCK_RANGE_SKIPPING_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_RESIDENT_BLOCK_RANGE_SKIPPING_TRACEABILITY.json"),
+    # Review corrections: cache pressure must not refuse an admitted frame,
+    # and history motion must compare positions in a common ray raster.
+    ("A", "Tests/VoxeliaCoreFoundationTests/ResidentBlockRangeAdmissionTests.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/PresentationHistoryRasterMotionTests.swift"),
+    ("A", "Governance/POST_PH12_PRESENTATION_HISTORY_RASTER_CORRECTION_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_HISTORY_RASTER_CORRECTION_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_PRESENTATION_HISTORY_RASTER_CORRECTION_TRACEABILITY.json"),
+    # Constant-field reconstruction successor (AGENTS.md, 2026-09-07):
+    # exact equal included contributors cannot acquire a rounded gradient.
+    # The governed shader and its artifacts are already inventoried above.
+    ("A", "Tests/VoxeliaCoreFoundationTests/ConstantFieldHeadlightTests.swift"),
+    ("A", "Governance/POST_PH12_CONSTANT_FIELD_RECONSTRUCTION_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_CONSTANT_FIELD_RECONSTRUCTION_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_CONSTANT_FIELD_RECONSTRUCTION_TRACEABILITY.json"),
 }
 REQUIREMENTS = {f"REQ-CORE-WLVOI-PAD-{number:03d}" for number in range(1, 6)}
 TESTS = {f"WLVOI-PAD-T{number:03d}" for number in range(1, 8)}
@@ -227,6 +330,23 @@ def source_contract_errors(sources: dict[str, str]) -> list[str]:
             "calibratedIncludedValue(x: x, y: y, z: z)",
             "MetalScalarSampleEncoding.excluded",
             "volume.storedValueExclusion.lowerBound == nil ? 0 : 1",
+            # Gradient-confidence headlight successor: tenth policy row.
+            "static let vectorRowCount = 10",
+            "Self.headlightPolicyRow(request.scene.headlightPolicy)",
+            "guard let policy else { return SIMD4(0, 1, 0, 0) }",
+            # Presentation reconstruction successor: fourth count of row two.
+            "SIMD4(columns, rows, sampleCount, reconstructionRadius)",
+            "exactly: request.quality.presentationReconstructionRadius",
+            # Temporal successor: tenth row z/w and the history binding.
+            "policyRow.z = Float(quality.presentationHistoryWeight)",
+            "encoder.setFragmentBuffer(history ?? frame.outputBuffer, offset: 0, index: 3)",
+            # Resident block-range skipping successor: transparent spans.
+            "zeroOpacitySpans(of:",
+        ),
+        "Sources/VoxeliaMetal/MetalResidentBlockRanges.swift": (
+            # Resident block-range skipping successor: block edge and owner.
+            "static let blockEdge = 8",
+            "MetalResidentBlockRanges",
         ),
         "Sources/VoxeliaMetal/MetalVolumeResidency.swift": (
             "volume.storedValueExclusion.excludes(stored)",
@@ -241,6 +361,31 @@ def source_contract_errors(sources: dict[str, str]) -> list[str]:
             "classified.w *= scalar.coverage",
             "hasStoredValueExclusion",
             "gradientAvailable && gradientMagnitude > 0.0001f",
+            # Gradient-confidence headlight successor.
+            "const float gradientConfidenceRamp = vectors[9].x;",
+            "const float gradientStencilRadius = max(vectors[9].y, 1.0f);",
+            "if (gradientConfidenceRamp > 0.0f) {",
+            "classified.xyz = mix(classified.xyz, shaded, confidence);",
+            # Presentation reconstruction successor.
+            "const uint reconstructionRadius = counts[1].w;",
+            "if (reconstructionRadius == 0u) {",
+            "const int radius = int(min(reconstructionRadius, 4u));",
+            "accumulated / neighbourCount",
+            # Temporal successor.
+            "const float historyWeight = vectors[9].z;",
+            "reconstructed = mix(reconstructed, history[index], historyWeight);",
+            "history[index] = reconstructed;",
+            # Resident block-range skipping successor.
+            "const device float2 *blockRanges [[buffer(5)]]",
+            "const uint blockEdge = counts[2].w;",
+            "range.x > range.y || range.y <= zeroBelow || range.x >= zeroAbove",
+            # Constant-field reconstruction successor: equality is exact and
+            # heterogeneous footprints retain their weighted arithmetic.
+            "bool constantIncludedValue = true;",
+            "else if (sample != firstIncludedValue)",
+            "constantIncludedValue = false;",
+            "constantIncludedValue ? firstIncludedValue : accumulated, 1.0f, true",
+            "constantIncludedValue ? firstIncludedValue : accumulated / includedWeight",
         ),
     }
     for relative, tokens in required_tokens.items():
@@ -342,6 +487,12 @@ def witness_errors(root: Path = ROOT) -> list[str]:
             "inclusiveLowerBound: -32_768",
             "MetalScalarSampleEncoding.excludedBitPattern",
             "lifetimePhysicalReleaseCount == 1",
+        ),
+        "ConstantFieldHeadlightTests.swift": (
+            "func flatFieldMotionInvariant(",
+            "func constantIncludedSupport(",
+            "func finiteConstantExtrema(",
+            "func genuineRampShading(",
         ),
     }
     directory = root / "Tests/VoxeliaCoreFoundationTests"

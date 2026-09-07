@@ -395,3 +395,309 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   never a rendering-evidence, cadence, qualification or acceptance source; no
   claim of any kind attaches to simulator execution. The four ARM64 device
   platforms and their governed artifacts remain the qualification surface.
+
+## Gradient-confidence headlight successor
+
+- The product owner's 2026-09-04 instruction to correct visible grain in the
+  integrated Voxelia 3D presentation, with the correction placed in the
+  Voxelia stack rather than the product, authorizes branch
+  `claude/gradient-confidence-headlight` from exact Core baseline
+  `32100515e01972f7b4707dce36c13b1373ae1ca0`.
+- Diagnosis: the D92 headlight shades every contributing sample from an
+  unbounded central-difference gradient, so acquisition noise in homogeneous
+  regions produces random normals and random darkening that composite into
+  grain at rest and flicker in motion. Sparse interactive sampling multiplies
+  the effect but remains a consumer-owned policy outside this increment.
+- This increment is limited to a consumer-supplied `RenderHeadlightPolicy`
+  (finite non-negative confidence ramp in calibrated units per millimetre;
+  stencil radius one through four voxels) carried by a policy-bearing
+  `RenderScene` initializer and an optional `RenderMaterialMapping` field,
+  encoded in one additional tenth vector row, a `smoothstep` blend between the
+  unshaded and shaded colour in the governed shader, an independent CPU
+  headlight oracle, and a deterministic synthetic grain witness.
+- Core defines no scalar-domain ramp value; the consumer that understands the
+  scalar domain supplies it. An absent policy encodes as (0, 1, 0, 0) and
+  executes the previous arithmetic, so previous lit output, scene and
+  material identities are preserved. Two typed refusals are added
+  (`VOX-REN-051`, `VOX-CPU-016`).
+- Preserve the D87 four-buffer topology and all logical Metal buffer bindings;
+  rebuild and source-digest pin all five destination metallibs with Xcode
+  26.2. Extend the live WLVOI-03 checker inventory rather than rewriting the
+  predecessor checker. Committed tests use independently generated values.
+- This is a rendering-quality correction, not a performance, diagnostic,
+  clinical, patient-use, release or distribution claim.
+
+## Presentation reconstruction successor
+
+- The product owner's 2026-09-06 observation that grain remains visible
+  during interactive motion on a high-gradient material after the
+  gradient-confidence headlight, with the correction again placed in the
+  Voxelia stack, extends branch `claude/gradient-confidence-headlight` from
+  exact Core baseline `4d9bdf91571baffcc601ced52b9d13424aa0d301`.
+- Diagnosis: a bounded interactive ray raster is magnified onto the drawable
+  one ray per raster pixel. Where genuine gradients are strong the headlight
+  confidence cannot suppress per-ray shading variation, so every moving frame
+  carries a different high-frequency pattern that reads as grain in motion.
+- This increment is limited to an optional
+  `RenderQualityCommitment.presentationReconstructionRadius` (zero to four
+  ray-raster pixels; zero is the historical value and keeps the historical
+  identity byte-for-byte), packed as the fourth count of the second count row
+  and applied by the presentation fragment as an edge-clamped box average
+  while it maps the ray raster onto the drawable. Rays are unchanged, the
+  readback path is unchanged, and a request that reads back refuses a
+  positive radius. A higher quality rung never reconstructs more than a lower
+  one. Two typed refusals are added (`VOX-REN-052`, `VOX-REN-053`).
+- Core defines no default radius; the consumer commits it per quality rung
+  from its own interaction policy, so an exact settled frame that commits no
+  radius is presented unfiltered.
+- Preserve the D87 four-buffer topology and all logical Metal buffer bindings;
+  rebuild and source-digest pin all five destination metallibs with Xcode
+  26.2. Extend the live WLVOI-03 checker inventory rather than rewriting the
+  predecessor checker. Committed tests use independently generated values and
+  a GPU witness of the staged presentation fragment.
+- This is a rendering-quality correction, not a performance, diagnostic,
+  clinical, patient-use, release or distribution claim.
+- Temporal successor (same owner instruction, 2026-09-06): the spatial box
+  average alone left a per-frame boiling on a genuine-gradient material, so a
+  commitment may also carry `presentationHistoryWeight` (share in [0, 1) of
+  the last presented raster of one interaction; zero is the historical value
+  and keeps the v1/v2 identities). A session-owned `MetalPresentationHistory`
+  raster is allocated on the first blended frame at the presented viewport,
+  ledger-accounted while allocated, emptied at every interaction begin and
+  resize, and released at close; the presentation fragment blends after the
+  spatial reconstruction and writes the result back. A blended commitment
+  without a history refuses (`VOX-MTL-038`). Core defines no default weight.
+
+## Presentation-field successor (volume box reduction)
+
+- The product owner's 2026-09-06 direction, after the headlight confidence and
+  the spatial and temporal presentation reconstructions still left a
+  thin-kernel 0.3 mm CT grainy in motion and hazy at rest, is that both the
+  interactive and the settled presentation read one reduced field, with the
+  mechanism in the Voxelia stack. This increment extends branch
+  `claude/gradient-confidence-headlight` from exact Core baseline
+  `d40a2770ba09c8e7397fcc7e0360136f941a4723`.
+- This increment is limited to `ScalarVolumeBoxReduction` in VoxeliaImaging:
+  an exact rounded box mean in the stored-value domain by
+  `ScalarVolumeReductionFactors` (one to eight per axis), exclusion-aware
+  (excluded values never contribute; under half coverage stays excluded),
+  with the voxel-centre geometry preserved exactly and calibration, polarity,
+  bit layout, byte order and exclusion carried unchanged. The result identity
+  binds the source content and the factors; identity factors return the
+  source. `nearest(toTargetSpacing:for:dimensions:)` derives factors from a
+  target spacing by nearest rounding, never below one and never leaving an
+  axis with fewer than two voxels; the target value is the consumer's. Four imaging refusals are added (`VOX-IMG-013` to `-016`).
+- Core defines no default factor or target, publishes no second resident
+  volume and changes no shader; the consumer reduces before residency so the
+  exact and the interactive presentation share one field.
+- This is a rendering-quality correction, not a performance, diagnostic,
+  clinical, patient-use, release or distribution claim.
+
+## Scheduled presentation evidence successor
+
+- Per-frame instrumentation of the built product (2026-09-07) showed a 24 ms
+  interactive GPU march followed by about 27 ms in which the frame only
+  waited for the drawable's on-glass timestamp before the next frame could
+  start. This increment adds `RenderPresentationEvidence` (`onGlass`, the
+  historical kind, and `scheduled`) to presented observations and timing
+  observations, `RenderPolicyConfiguration.interactivePresentationEvidence`
+  (default on-glass; identity-bearing only when scheduled), and an executor
+  path that returns a scheduled-evidence frame as soon as its completed
+  command buffer has handed the drawable to the compositor, forwarding the
+  on-glass instant from the drawable's presented handler to the session
+  (`onGlassObservationsSnapshot`). Settled frames always return with
+  on-glass evidence. No shader, refusal or residency change.
+- This is a cadence correction, not a performance, diagnostic, clinical,
+  patient-use, release or distribution claim.
+
+## Presentation raster mapping successor
+
+- A numerical audit of the built product's screen recordings (2026-09-07)
+  showed that moving frames kept about one twentieth of the settled frame's
+  high-frequency energy: the rays were marched into a 960-pixel drawable that
+  the compositor magnified 2.7 times after the box average and the history
+  blend ran at the ray raster; the visible settle pop was dominated by the
+  temporal history's lag at gesture end; and every gesture start and settle
+  resized the drawable and emptied the history. This increment extends branch
+  `claude/gradient-confidence-headlight` from exact Core baseline
+  `9302458307c9934642bbc9524c721adde1e388be`.
+- `RenderQualityCommitment` gains `presentationRayRaster` (the rays are
+  marched at a raster no larger than the presented viewport and the
+  presentation pass reconstructs every presented pixel with the edge-clamped
+  Mitchell–Netravali kernel, B = C = 1/3, end rays on end pixels),
+  `presentationHistoryMotionScale` (the history weight falls linearly to zero
+  with the ray-raster displacement of the volume corners between consecutive
+  presented cameras) and `retainsPresentationHistory` (the presented raster is
+  written into the history without a weight, and an interaction under such a
+  commitment continues from the retained history). The v4 identity binds all
+  presentation fields only when one of the three is committed; v1–v3 stay
+  byte-identical. `RenderRequest`/`RenderResult` expose `rayRaster`; the pixel
+  budget and the admitted samples are the ray raster's. Refusals
+  `VOX-REN-054` (ray raster larger than the viewport or paired with a box
+  radius), `VOX-REN-055` (motion scale without a weight or non-positive) and
+  `VOX-MTL-039` (mapping commitment on the transient presentation path) are
+  added; mapping commitments are presentation-only (`VOX-REN-053`).
+- `MetalRenderSession.submit` takes a `RenderPresentationHistoryDirective`
+  (`blend`, historical; `replace` presents without any history share and
+  writes the frame as the new history). The history keeps the camera and the
+  camera-independent scene identity (`RenderScene.presentationContentIdentity`)
+  of the raster it holds and never offers a raster of other content; the
+  session empties it at every resize and at every interaction begin under a
+  commitment that does not retain it. The executor packs a third count row
+  (presented raster, history-write flag) on both preparation paths; a
+  one-to-one raster runs the historical fragment arithmetic unchanged.
+- Core defines no raster size, weight, scale or directive policy; the
+  consumer commits them. Five metallibs are rebuilt with the replay recipe.
+- This is a rendering-quality correction, not a performance, diagnostic,
+  clinical, patient-use, release or distribution claim.
+
+## Presentation field support exclusion successor
+
+- Frontal renders of the built product's presentation field (2026-09-07)
+  showed a striped translucent slab behind and beside the skeleton: the
+  patient support rendered through the mineralised-tissue material. It is a
+  separate connected structure of the field, not anatomy, and no material
+  change removes it without also removing bone. A clinical-safety review of
+  a naive largest-component rule found it would silently remove isolated
+  intra-body structure and could retain the support in place of a small
+  patient; the rules below answer that review. This increment extends branch
+  `claude/gradient-confidence-headlight` from exact Core baseline
+  `366dc8133dac11fb7c3ff8744b949f48d4a7832d`.
+- This increment is limited to `ScalarVolumeSupportExclusion` in
+  VoxeliaImaging. Under a consumer policy (calibrated threshold, calibrated
+  dense threshold, minimum dense voxel count, minimum boundary faces,
+  maximum excluded fraction) it labels the
+  26-connected components of included voxels at or above the threshold; the
+  component with the most dense voxels is the primary and is always retained;
+  a component is written to the volume's stored-value exclusion sentinel only
+  if it holds fewer dense voxels than the minimum and touches at least the
+  minimum number of field faces. Every other candidate and every voxel below the threshold
+  is untouched. The outcome is applied (volume and report) or declined
+  (reason and report: no sentinel, field below eight voxels per axis, no
+  candidate, no dense anchor, nothing to exclude, excluded share above the
+  bound); a decline never modifies the field. Layout, encoding, geometry,
+  calibration, polarity and the exclusion range are unchanged; the result
+  identity binds the source and the policy. Three imaging refusals are added
+  (`VOX-IMG-017` invalid policy, `-018` multi-component layout, `-019` over
+  the voxel budget).
+- `ScalarVolumeExclusionSentinel.adopt` gives a volume without a
+  stored-value exclusion range (a series carrying no padding value) a
+  sentinel: the stored value just below the smallest observed value, or just
+  above the largest, whichever the significant-bit layout represents; the
+  bytes are shared and unchanged, only the exclusion range and the identity
+  differ; a volume whose values fill the representable range refuses
+  (`VOX-IMG-020`) rather than aliasing a real value. The support exclusion
+  adopts a sentinel only when structure qualifies for exclusion
+  (`adoptingSentinelWhenNeeded`) and reports the adopted value; a field with
+  nothing to exclude is never changed.
+- Core defines no threshold, density, count, fraction or face value and
+  changes no shader; the consumer supplies the values, adopts a sentinel when
+  the source has none, applies the exclusion before residency and discloses
+  the report and any decline.
+- This is a rendering-quality correction, not a performance, diagnostic,
+  clinical, patient-use, release or distribution claim.
+
+## Resident block-range skipping successor
+
+- A harness measurement (2026-09-07) on one reduced presentation field, with
+  the support excluded and the material transparent below its onset, showed
+  the resident march spending most of a settled 2604-pixel frame (269–321 ms)
+  and a large share of a moving 960-pixel frame (16–26 ms) on samples that
+  classify to exactly zero opacity or fall in wholly excluded space; stepping
+  over eight-voxel blocks whose haloed scalar range cannot classify to any
+  opacity brought those frames to 126–128 ms and 13–16 ms (the 1302-pixel
+  frame from 27 to 19–22 ms) with identical output images. The owner's
+  instruction places the mechanism in the Voxelia stack and requires it to be
+  exact. This increment extends branch `claude/gradient-confidence-headlight`
+  from exact Core baseline `a4524c2d5a8868ec851805dba426e059d72455b2`.
+- `MetalResidentBlockRanges` (`blockEdge = 8`, `MetalResidentBlockRangeLayout`
+  with `ceil(extent / 8)` blocks per axis and eight bytes per block) is a
+  session-owned, ledger-reserved resource modelled on the presentation
+  history: it is outside `MetalVolumeResidencySnapshot`, outside
+  `MetalResidentWorkloadPreflight`, carries no physical-allocation lifetime
+  count, is reserved under a session-derived identity in domain
+  `voxelia.metal.render-session-block-ranges.v1`, and is released at close,
+  at every eviction and at every replacement. `prepare` computes, once per
+  resident volume identity and directly from the resident samples, the
+  `(minimum, maximum)` of every block's voxels plus a one-voxel halo clamped
+  to the volume, ignoring excluded voxels by sentinel bit pattern, writing a
+  footprint without an included voxel as a minimum above its maximum, and
+  widening every included range by one part in 2^16 of its largest magnitude
+  so the kernel's float trilinear reconstruction can never place a skipped
+  sample outside it; a set computed from another volume is recomputed, never
+  bound. Exactness: every skipped sample either has coverage zero or its
+  trilinear value, a convex combination of included corners inside the haloed
+  range, classifies to opacity exactly zero (clamp to, or interpolation
+  between, transparent control points), so its weight is zero, `accumulated`
+  is untouched and the headlight (gated on a positive opacity) is never
+  evaluated; the march advances with the identical per-sample arithmetic so
+  the float sequence of `travelled` is the unskipped one and the output is
+  byte-identical, witnessed lane-wise by `ResidentBlockRangeSkippingTests`.
+  One typed refusal is added (`VOX-MTL-040`, block layout overflow).
+- The executor packs the block edge in the fourth count of the third row and
+  the material's transparent spans (`zeroOpacitySpans(of:)`, mirroring the
+  kernel's `classify`: the scalar of the last leading and the first trailing
+  fully transparent control point) in the fourth lanes of the first and fifth
+  vector rows on the resident path only, binds the range buffer at
+  `buffer(5)` and leaves the three lanes zero on transient frames, which bind
+  the count buffer as a stand-in the kernel never reads. The ranges are
+  reserved after the frame's own transient reservation; ranges the ledger
+  budget cannot admit leave that frame unskipped and disclosed, never
+  refused, so a ledger budgeted to exactly the preflighted peak still admits
+  the frame, and the ranges persist across a frame the target refuses after
+  the march, as the history does. `accountedSamples` remains the planned
+  admission at every call site. The observation discloses
+  `emptySpaceSkipping` and `blockRangeBytes` additively.
+- Core defines no material policy; the consumer's material decides what is
+  transparent. Preserve the D87 four-buffer topology and all logical Metal
+  buffer bindings; five metallibs are rebuilt with the replay recipe and
+  source-digest pinned with Xcode 26.2. Extend the live WLVOI-03 checker
+  inventory rather than rewriting the predecessor checker. Committed tests
+  use independently generated values and a GPU witness of the staged kernel.
+- This is an exact performance mechanism, not a rendering-quality,
+  diagnostic, clinical, patient-use, release or distribution claim.
+
+
+## Presentation-history raster correction
+
+- The owner's 2026-09-07 request to review and correct grain during zoom,
+  rotate and spin authorizes the correction of motion attenuation across
+  settled/interactive ray-raster changes on the current successor branch.
+- Store the presented ray raster beside its content-bound camera. Compare
+  both corner projections in the current ray raster using endpoint-preserving
+  coordinate ratios. A density change alone is zero motion; translation,
+  zoom and orbit remain motion. History reset/release clears both fields.
+- This fixes the existing retained-history contract without changing a
+  consumer value, configuration identity, material or shader. Independently
+  computed synthetic motion witnesses cover both density-transition
+  directions, translation, zoom, orbit, content replacement and reset.
+- Review of the pending block-range successor also requires scale-independent
+  block traversal and safe optional-cache reclamation before retrying required
+  frame/history or replacement admission. Reclamation never releases a cache
+  held by another active operation, and genuine resource shortages still refuse.
+- No clinical, patient-use, release or distribution claim is made.
+
+## Constant-field reconstruction successor
+
+- The owner's 2026-09-07 instruction to correct visible grain during zoom,
+  rotate and spin authorizes a narrow numerical correction from exact Core
+  baseline `bf77962977e2123416a1f1da69c238d59feaf17a` and tree
+  `59e6be3505bc4dc07befad940a61277d8a0767ac` on the current successor branch.
+- A synthetic constant field exposed changing nonzero central differences
+  from rounded Float trilinear products and sums. The existing hard headlight
+  amplifies those numerical differences although the field has no gradient.
+  The governed shader must return the first included value unchanged when
+  every positive-weight, non-excluded contributor compares exactly equal.
+  Zero-weight and excluded corners cannot disqualify that constant support.
+- Preserve the weighted arithmetic for every heterogeneous footprint and the
+  existing half-voxel bounds, edge clamping, exclusion sentinel, coverage and
+  all-excluded result. Do not add a tolerance, gradient threshold, material
+  value, rendering policy, public API, refusal, allocation or shader binding.
+  Genuine gradients retain the existing headlight arithmetic.
+- Add independent synthetic GPU witnesses in `ConstantFieldHeadlightTests.swift`
+  for constant-field motion, included support, finite constants and genuine
+  ramp shading. Extend the live WLVOI-03 checker inventory and successor
+  records; preserve predecessor records. Rebuild all five destination
+  metallibs and refresh their source authority with Xcode 26.2.
+- This is a numerical rendering-quality correction. Verification does not
+  establish a performance, clinical, patient-use, release or distribution claim.

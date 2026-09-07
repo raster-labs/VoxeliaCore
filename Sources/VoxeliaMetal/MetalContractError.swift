@@ -36,6 +36,8 @@ public enum MetalContractError: Error, Equatable, Sendable {
   case presentationCommandEncodingFailed
   case presentedTimeUnavailable
   case presentationTimeout
+  case presentationHistoryUnavailable
+  case presentationMappingRequiresResidency
   case residentVolumeForeignHandle
   case residentVolumeEvicted
   case residentVolumeMissing
@@ -46,4 +48,5 @@ public enum MetalContractError: Error, Equatable, Sendable {
   case residentVolumeContentMismatch
   case residentVolumeAccountingMismatch
   case deviceScalarConversionNotFinite
+  case residentBlockRangeLayoutOverflow
 }

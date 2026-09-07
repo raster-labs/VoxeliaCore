@@ -25,6 +25,13 @@ public struct MetalRenderSessionTimingObservation: Hashable, Sendable {
   public let mode: RenderPolicyMode
   public let totalDuration: RenderPolicyDuration
   public let presentedInstant: RenderPresentedInstant
+  public let evidence: RenderPresentationEvidence
+}
+
+/// An on-glass instant delivered after a scheduled-evidence frame returned.
+public struct MetalRenderSessionOnGlassObservation: Hashable, Sendable {
+  public let generation: ExecutionGeneration
+  public let instant: RenderPresentedInstant
 }
 
 public struct MetalRenderSessionFrameObservation: Sendable {
@@ -107,6 +114,8 @@ public final class MetalRenderSession {
   private let presentationAuthority: RenderPresentationAuthority
   private let ledger: BoundedResourceLedger
   private let residency: MetalVolumeResidency
+  private let history: MetalPresentationHistory
+  private let blockRanges: MetalResidentBlockRanges
   private let timingCapacity: Int
   private var policy: RenderPolicy
   private var pacingEstimator = ModeSeparatedRenderEstimator()
@@ -119,6 +128,7 @@ public final class MetalRenderSession {
   ] = []
   private var terminalCloseResult: Result<Void, MetalContractError>?
   private var timingObservations: [MetalRenderSessionTimingObservation] = []
+  private var onGlassObservations: [MetalRenderSessionOnGlassObservation] = []
   private var submittedFrameTotal: UInt64 = 0
   private var presentedFrameTotal: UInt64 = 0
   private var suppressedFrameTotal: UInt64 = 0
@@ -161,8 +171,61 @@ public final class MetalRenderSession {
     self.ledger = ledger
     self.residency = residency
     self.sessionIdentity = sessionIdentity
+    history = MetalPresentationHistory(
+      reservationIdentity: try Self.historyReservationIdentity(sessionIdentity)
+    )
+    blockRanges = MetalResidentBlockRanges(
+      reservationIdentity: try Self.blockRangeReservationIdentity(sessionIdentity)
+    )
     timingCapacity = observationCapacity
     policy = RenderPolicy(configuration: policyConfiguration)
+  }
+
+  /// The session's presentation history raster: allocated and ledger-accounted
+  /// only while a frame writes it (a committed history weight, a retaining
+  /// commitment or the `replace` directive), emptied at every resize and at
+  /// every interaction begin under a commitment that does not retain it, and
+  /// released at close.
+  public var presentationHistory: MetalPresentationHistory { history }
+
+  /// The session's resident block ranges: computed from the resident samples
+  /// at the first resident presentation of a volume, ledger-accounted while
+  /// allocated, outside the resident volume footprint and the preflight,
+  /// released whenever the resident volume is evicted or replaced and at
+  /// close. The resident march steps over blocks that cannot classify to any
+  /// opacity; its output is byte-identical to the unskipped march.
+  public var residentBlockRanges: MetalResidentBlockRanges { blockRanges }
+
+  private static func historyReservationIdentity(
+    _ sessionIdentity: ExecutionSessionIdentity
+  ) throws -> ResourceReservationIdentity {
+    try ResourceReservationIdentity(
+      opaqueIdentity: VoxeliaOpaqueIdentity(
+        domain: try VoxeliaDigestDomain("voxelia.metal.render-session-history.v1"),
+        canonicalPayload: sessionIdentity.digest.bytes
+      )
+    )
+  }
+
+  private static func blockRangeReservationIdentity(
+    _ sessionIdentity: ExecutionSessionIdentity
+  ) throws -> ResourceReservationIdentity {
+    try ResourceReservationIdentity(
+      opaqueIdentity: VoxeliaOpaqueIdentity(
+        domain: try VoxeliaDigestDomain("voxelia.metal.render-session-block-ranges.v1"),
+        canonicalPayload: sessionIdentity.digest.bytes
+      )
+    )
+  }
+
+  /// Releases block ranges that were computed from a volume other than the
+  /// resident one (after an eviction or a replacement) so a stale set is
+  /// never bound to another volume. Called after the residency has finished
+  /// every use of the previous volume.
+  private func releaseBlockRanges(unless volumeIdentity: VoxeliaDigest? = nil) async throws {
+    guard let prepared = blockRanges.preparedVolumeIdentity else { return }
+    if let volumeIdentity, prepared == volumeIdentity { return }
+    try await blockRanges.release(ledger: ledger)
   }
 
   public func publish(
@@ -173,7 +236,7 @@ public final class MetalRenderSession {
     defer { finishOperation() }
     let handle: MetalResidentVolumeHandle
     do {
-      handle = try await residency.publish(
+      handle = try await publishReclaimingOptionalRanges(
         volume,
         replacementPolicy: replacementPolicy
       )
@@ -181,6 +244,7 @@ public final class MetalRenderSession {
       if replacementPolicy == .replaceExisting,
          (await residency.snapshot()).state != .resident {
         currentResidentVolume = nil
+        try? await releaseBlockRanges()
       }
       throw error
     }
@@ -188,8 +252,31 @@ public final class MetalRenderSession {
       _ = try? await residency.clear(handle)
       throw MetalContractError.residentVolumeSessionClosed
     }
+    // A replacement has evicted the previous volume; its ranges go with it
+    // before the new handle is published to submissions.
+    try await releaseBlockRanges(unless: volume.contentIdentity)
     currentResidentVolume = handle
     return handle
+  }
+
+  /// Residency completes eviction before allocating a replacement. Only at
+  /// that completed boundary may an old optional cache be reclaimed to
+  /// recover allocation capacity; an in-flight volume use has already drained.
+  private func publishReclaimingOptionalRanges(
+    _ volume: NativeScalarVolume,
+    replacementPolicy: MetalResidentVolumeReplacementPolicy
+  ) async throws -> MetalResidentVolumeHandle {
+    do {
+      return try await residency.publish(volume, replacementPolicy: replacementPolicy)
+    } catch MetalContractError.residentVolumeBudgetExceeded {
+      guard replacementPolicy == .replaceExisting,
+            (await residency.snapshot()).state == .empty,
+            blockRanges.isAllocated else {
+        throw MetalContractError.residentVolumeBudgetExceeded
+      }
+      try await releaseBlockRanges()
+      return try await residency.publish(volume, replacementPolicy: replacementPolicy)
+    }
   }
 
   /// Returns the exact device-specific resident-volume footprint before an
@@ -258,6 +345,7 @@ public final class MetalRenderSession {
     }
     let observation = try await residency.clear(handle)
     if currentResidentVolume == handle { currentResidentVolume = nil }
+    try await releaseBlockRanges()
     return observation
   }
 
@@ -269,19 +357,34 @@ public final class MetalRenderSession {
     if observation != nil, currentResidentVolume == handleBeforeEviction {
       currentResidentVolume = nil
     }
+    if observation != nil {
+      try await releaseBlockRanges()
+    }
     return observation
   }
 
   public func resize(to viewport: RenderViewport) throws {
     try requireOpen()
     try target.resize(to: viewport)
+    // A resized raster never blends into a history of another size; the
+    // next blended frame re-allocates and starts a new accumulation.
+    history.reset()
   }
 
   public func beginInteraction(
     _ identity: RenderPolicyInteractionIdentity
   ) throws -> RenderPolicyCommitment {
     try requireOpen()
-    return try policy.beginInteraction(identity)
+    let commitment = try policy.beginInteraction(identity)
+    // An interaction under a commitment that does not retain the history
+    // starts its own accumulation: no frame of a previous interaction is
+    // blended into it. A retaining commitment continues from the raster the
+    // history holds (the settled frame that retained it, or the last blended
+    // frame); a resize still starts afresh.
+    if !commitment.quality.retainsPresentationHistory {
+      history.reset()
+    }
+    return commitment
   }
 
   public func concludeInteraction(
@@ -299,7 +402,8 @@ public final class MetalRenderSession {
 
   public func submit(
     scene: RenderScene,
-    mode: RenderPolicyMode
+    mode: RenderPolicyMode,
+    historyDirective: RenderPresentationHistoryDirective = .blend
   ) async throws -> MetalRenderSessionFrameDecision {
     try beginOperation()
     defer { finishOperation() }
@@ -320,6 +424,19 @@ public final class MetalRenderSession {
         ticket: ticket,
         requestIdentity: request.contentIdentity
       )
+      // Settled frames always carry on-glass evidence; interactive frames
+      // carry the configured evidence, and a scheduled frame's on-glass
+      // instant is recorded here when the drawable's handler fires.
+      let evidence: RenderPresentationEvidence =
+        mode == .interactive ? policy.configuration.interactivePresentationEvidence : .onGlass
+      let generation = ticket.generation
+      let onGlass: MetalVolumeExecutor.OnGlassSink? = evidence == .scheduled
+        ? { @Sendable [weak self] instant in
+          _ = Task { @MainActor in
+            self?.recordOnGlass(generation: generation, instant: instant)
+          }
+        }
+        : nil
       let decision = try await executor.executeResidentPresentation(
         scheduled: scheduled,
         residentVolume: residentVolume,
@@ -328,7 +445,12 @@ public final class MetalRenderSession {
         presentationAuthority: presentationAuthority,
         target: target,
         ledger: ledger,
-        reservationIdentity: reservationIdentity
+        reservationIdentity: reservationIdentity,
+        history: history,
+        blockRanges: blockRanges,
+        evidence: evidence,
+        onGlass: onGlass,
+        historyDirective: historyDirective
       )
       switch decision {
       case .executionSuppressed(let reason):
@@ -356,7 +478,8 @@ public final class MetalRenderSession {
           generation: ticket.generation,
           mode: mode,
           totalDuration: duration,
-          presentedInstant: observation.presented.presentedInstant
+          presentedInstant: observation.presented.presentedInstant,
+          evidence: observation.presented.evidence
         )
         timingObservations.append(timing)
         if timingObservations.count > timingCapacity {
@@ -374,6 +497,21 @@ public final class MetalRenderSession {
     } catch {
       increment(&failedSubmittedFrameTotal)
       throw error
+    }
+  }
+
+  /// On-glass instants of scheduled-evidence frames, newest last, bounded by
+  /// the observation capacity.
+  public func onGlassObservationsSnapshot() -> [MetalRenderSessionOnGlassObservation] {
+    onGlassObservations
+  }
+
+  private func recordOnGlass(generation: ExecutionGeneration, instant: RenderPresentedInstant) {
+    onGlassObservations.append(
+      MetalRenderSessionOnGlassObservation(generation: generation, instant: instant)
+    )
+    if onGlassObservations.count > timingCapacity {
+      onGlassObservations.removeFirst()
     }
   }
 
@@ -444,6 +582,8 @@ public final class MetalRenderSession {
       _ = try await residency.close()
       target.invalidate()
       currentResidentVolume = nil
+      try await history.release(ledger: ledger)
+      try await blockRanges.release(ledger: ledger)
       let resources = await ledger.snapshot()
       guard resources.activeReservationCount == 0,
             resources.residentBytes == 0,

@@ -27,6 +27,7 @@ public enum CPURefusalRegistry {
         row("013", .operational, "invalidImageDimensions"),
         row("014", .operational, "rayCountMismatch"),
         row("015", .safety, "pixelCountMismatch"),
+        row("016", .safety, "invalidHeadlightPlan"),
     ]
 
     public static func identity(for error: CPUContractError) -> VoxeliaRefusalIdentity {
@@ -46,6 +47,7 @@ public enum CPURefusalRegistry {
         case .invalidImageDimensions: all[12]
         case .rayCountMismatch: all[13]
         case .pixelCountMismatch: all[14]
+        case .invalidHeadlightPlan: all[15]
         }
     }
 

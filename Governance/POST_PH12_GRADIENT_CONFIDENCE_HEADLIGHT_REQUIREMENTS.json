@@ -1,0 +1,59 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_gradient_confidence_headlight_requirements",
+ "recordId": "POST-PH12-GRADIENT-CONFIDENCE-HEADLIGHT-001",
+ "requirements": [
+  {
+   "id": "REQ-CORE-GCH-001",
+   "statement": "The physical-gradient headlight accepts a consumer-supplied confidence ramp in calibrated units per millimetre and a stencil radius in voxels; both are validated and identity-bearing.",
+   "verification": [
+    "GCH-T001",
+    "GCH-T002"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-GCH-002",
+   "statement": "Absent policy reproduces the previous lit output exactly and the previous scene and material identities.",
+   "verification": [
+    "GCH-T002",
+    "GCH-T004"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-GCH-003",
+   "statement": "The governed shader applies smoothstep(0, ramp, |gradient|) between unshaded and shaded colour when the ramp is positive and reads the policy from the tenth vector row.",
+   "verification": [
+    "GCH-T003",
+    "GCH-T005"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-GCH-004",
+   "statement": "Lit Metal output has an independent CPU oracle within a stated component tolerance, with and without a policy.",
+   "verification": [
+    "GCH-T004",
+    "GCH-T005"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-GCH-005",
+   "statement": "On a deterministic synthetic noisy slab the ramp removes noise-driven shading spread to near the unlit floor while a genuine surface remains shaded.",
+   "verification": [
+    "GCH-T006"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-GCH-006",
+   "statement": "Core defines no scalar-domain value for the ramp; production sources remain domain-neutral.",
+   "verification": [
+    "GCH-T003"
+   ],
+   "truthState": "implemented_and_tested"
+  }
+ ]
+}

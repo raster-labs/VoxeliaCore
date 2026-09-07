@@ -1,0 +1,47 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_presentation_field_support_exclusion_requirements",
+ "recordId": "POST-PH12-PRESENTATION-FIELD-SUPPORT-EXCLUSION-001",
+ "requirements": [
+  {
+   "id": "REQ-CORE-PSE-001",
+   "statement": "An exclusion policy validates its threshold, dense threshold, minimum dense count, boundary faces and maximum excluded fraction and binds an identity to them.",
+   "verification": [
+    "PSE-T001"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PSE-002",
+   "statement": "A support structure spanning the field without cortical density is written to the sentinel while the primary structure, its layout, geometry, calibration and every voxel below the threshold are untouched; the report counts are exact and the outcome is deterministic.",
+   "verification": [
+    "PSE-T002"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PSE-003",
+   "statement": "Isolated structure touching too few faces, structure with at least the minimum dense voxels, structure joined by diagonal contact are retained; the primary is the component with the most dense voxels.",
+   "verification": [
+    "PSE-T003"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PSE-004",
+   "statement": "An exclusion above the permitted share, a field without a dense anchor, without candidates, without a sentinel or below the minimum extent declines with a typed reason and an untouched field; an over-budget volume and an invalid policy refuse with VOX-IMG-017 to VOX-IMG-019.",
+   "verification": [
+    "PSE-T004"
+   ],
+   "truthState": "implemented_and_tested"
+  },
+  {
+   "id": "REQ-CORE-PSE-005",
+   "statement": "A volume without a stored-value exclusion range adopts an unused stored value as its sentinel with shared, unchanged bytes and a distinct identity; the support exclusion adopts one only when structure qualifies for exclusion and reports the adopted value, so a field with nothing to exclude is never changed; a volume that already excludes is returned unchanged; a volume whose values fill the representable range refuses with VOX-IMG-020 (or the exclusion declines).",
+   "verification": [
+    "PSE-T005"
+   ],
+   "truthState": "implemented_and_tested"
+  }
+ ]
+}
