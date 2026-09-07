@@ -94,6 +94,9 @@ public struct ScalarVolumeSupportExclusionReport: Hashable, Sendable {
     public let excludedComponentCount: Int
     public let excludedVoxelCount: Int
     public let largestExcludedVoxelCount: Int
+    /// The stored value adopted as the exclusion sentinel because the source
+    /// carried none; nil when the source's own range was written.
+    public let adoptedSentinelStoredValue: Int64?
 
     /// Share of the candidate voxels the exclusion removed (or would have).
     public var excludedFraction: Double {
@@ -130,10 +133,16 @@ public enum ScalarVolumeSupportExclusionOutcome: Hashable, Sendable {
 public enum ScalarVolumeSupportExclusion {
     public static let minimumFieldExtent = 8
 
+    /// - Parameter adoptingSentinelWhenNeeded: when the source carries no
+    ///   stored-value exclusion range and structure qualifies for exclusion,
+    ///   adopt an unused stored value as the sentinel
+    ///   (`ScalarVolumeExclusionSentinel`) instead of declining; a source
+    ///   with nothing to exclude is never changed.
     public static func exclude(
         _ source: NativeScalarVolume,
         policy: ScalarVolumeSupportExclusionPolicy,
-        maximumVoxelCount: Int
+        maximumVoxelCount: Int,
+        adoptingSentinelWhenNeeded: Bool = false
     ) throws -> ScalarVolumeSupportExclusionOutcome {
         guard source.layout.componentCount == 1 else {
             throw ImagingContractError.unsupportedExclusionLayout
@@ -148,9 +157,10 @@ public enum ScalarVolumeSupportExclusion {
         let empty = ScalarVolumeSupportExclusionReport(
             includedVoxelCount: 0, candidateVoxelCount: 0, componentCount: 0,
             primaryVoxelCount: 0, primaryDenseVoxelCount: 0, retainedComponentCount: 0,
-            excludedComponentCount: 0, excludedVoxelCount: 0, largestExcludedVoxelCount: 0
+            excludedComponentCount: 0, excludedVoxelCount: 0, largestExcludedVoxelCount: 0,
+            adoptedSentinelStoredValue: nil
         )
-        guard let sentinel = source.storedValueExclusion.lowerBound else {
+        guard source.storedValueExclusion.lowerBound != nil || adoptingSentinelWhenNeeded else {
             return .declined(.noExclusionSentinel, empty)
         }
         guard dimensions.x >= Self.minimumFieldExtent,
@@ -194,7 +204,8 @@ public enum ScalarVolumeSupportExclusion {
             return .declined(.noCandidate, ScalarVolumeSupportExclusionReport(
                 includedVoxelCount: includedCount, candidateVoxelCount: 0, componentCount: 0,
                 primaryVoxelCount: 0, primaryDenseVoxelCount: 0, retainedComponentCount: 0,
-                excludedComponentCount: 0, excludedVoxelCount: 0, largestExcludedVoxelCount: 0
+                excludedComponentCount: 0, excludedVoxelCount: 0, largestExcludedVoxelCount: 0,
+                adoptedSentinelStoredValue: nil
             ))
         }
         // 26-connected labelling with per-component size, dense count and
@@ -263,14 +274,16 @@ public enum ScalarVolumeSupportExclusion {
         let primaryDense = denseCounts[primary]
         let primarySize = sizes[primary]
         func report(
-            retained: Int, excludedComponents: Int, excludedVoxels: Int, largestExcluded: Int
+            retained: Int, excludedComponents: Int, excludedVoxels: Int, largestExcluded: Int,
+            adopted: Int64? = nil
         ) -> ScalarVolumeSupportExclusionReport {
             ScalarVolumeSupportExclusionReport(
                 includedVoxelCount: includedCount, candidateVoxelCount: candidateCount,
                 componentCount: componentCount, primaryVoxelCount: primarySize,
                 primaryDenseVoxelCount: primaryDense, retainedComponentCount: retained,
                 excludedComponentCount: excludedComponents, excludedVoxelCount: excludedVoxels,
-                largestExcludedVoxelCount: largestExcluded
+                largestExcludedVoxelCount: largestExcluded,
+                adoptedSentinelStoredValue: adopted
             )
         }
         guard primaryDense >= policy.minimumDenseVoxelCount else {
@@ -293,18 +306,48 @@ public enum ScalarVolumeSupportExclusion {
                 largestExcluded = max(largestExcluded, sizes[component])
             }
         }
-        let facts = report(
+        let analysis = report(
             retained: componentCount - excludedComponents,
             excludedComponents: excludedComponents,
             excludedVoxels: excludedVoxels,
             largestExcluded: largestExcluded
         )
         guard excludedComponents > 0 else {
-            return .declined(.nothingToExclude, facts)
+            return .declined(.nothingToExclude, analysis)
         }
-        guard facts.excludedFraction <= policy.maximumExcludedFraction else {
-            return .declined(.excludedShareAboveBound, facts)
+        guard analysis.excludedFraction <= policy.maximumExcludedFraction else {
+            return .declined(.excludedShareAboveBound, analysis)
         }
+        // The sentinel: the source's own range, or one adopted now that
+        // structure qualifies; a source whose values fill the range declines.
+        let written: NativeScalarVolume
+        let sentinel: Int64
+        var adopted: Int64?
+        if let own = source.storedValueExclusion.lowerBound {
+            written = source
+            sentinel = own
+        } else {
+            do {
+                let adoption = try ScalarVolumeExclusionSentinel.adopt(
+                    source, maximumVoxelCount: maximumVoxelCount
+                )
+                guard let value = adoption.adoptedStoredValue else {
+                    return .declined(.noExclusionSentinel, analysis)
+                }
+                written = adoption.volume
+                sentinel = value
+                adopted = value
+            } catch ImagingContractError.noUnusedStoredValue {
+                return .declined(.noExclusionSentinel, analysis)
+            }
+        }
+        let facts = report(
+            retained: componentCount - excludedComponents,
+            excludedComponents: excludedComponents,
+            excludedVoxels: excludedVoxels,
+            largestExcluded: largestExcluded,
+            adopted: adopted
+        )
         var output = [UInt8](repeating: 0, count: source.layout.byteCount)
         try unsafe source.storage.withUnsafeBytes { input in
             try unsafe output.withUnsafeMutableBufferPointer { destination in
@@ -332,7 +375,7 @@ public enum ScalarVolumeSupportExclusion {
         }
         let identity = VoxeliaOpaqueIdentity(
             domain: try VoxeliaDigestDomain("voxelia.imaging.support-exclusion.v1"),
-            canonicalPayload: source.contentIdentity.bytes + policy.contentIdentity.bytes
+            canonicalPayload: written.contentIdentity.bytes + policy.contentIdentity.bytes
         )
         let volume = try NativeScalarVolume(
             storage: ImmutableByteStorage(
@@ -346,7 +389,7 @@ public enum ScalarVolumeSupportExclusion {
             polarity: source.polarity,
             geometry: source.geometry,
             sourceIdentity: identity,
-            storedValueExclusion: source.storedValueExclusion
+            storedValueExclusion: written.storedValueExclusion
         )
         return .applied(volume, facts)
     }

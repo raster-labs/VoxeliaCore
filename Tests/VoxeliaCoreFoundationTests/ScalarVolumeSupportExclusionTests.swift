@@ -102,6 +102,7 @@ struct ScalarVolumeSupportExclusionTests {
     #expect(report.excludedVoxelCount == 7 * 2 * Self.depth)
     #expect(report.largestExcludedVoxelCount == report.excludedVoxelCount)
     #expect(report.retainedComponentCount == 1)
+    #expect(report.adoptedSentinelStoredValue == nil)
     #expect(abs(report.excludedFraction - 140.0 / 700.0) < 1e-12)
     #expect(try volume.storedInteger(x: 5, y: 10, z: 3) == 250)
     #expect(try volume.storedInteger(x: 3, y: 3, z: 3) == 120)
@@ -217,7 +218,8 @@ struct ScalarVolumeSupportExclusionTests {
     if case .declined(let why, _) = empty { #expect(why == .noCandidate) } else {
       Issue.record("expected a decline without candidates")
     }
-    // No sentinel declines.
+    // No sentinel declines unless adoption is permitted, in which case the
+    // unused value below the minimum is adopted and written.
     let plain = try PH03Fixture.volume(
       dimensions: VolumeDimensions(x: Self.width, y: Self.height, z: Self.depth), values: values
     )
@@ -227,6 +229,31 @@ struct ScalarVolumeSupportExclusionTests {
     if case .declined(let why, _) = unsupported { #expect(why == .noExclusionSentinel) } else {
       Issue.record("expected a decline without a sentinel")
     }
+    let adopted = try ScalarVolumeSupportExclusion.exclude(
+      plain, policy: Self.policy(), maximumVoxelCount: 1 << 20, adoptingSentinelWhenNeeded: true
+    )
+    guard case .applied(let adoptedVolume, let adoptedReport) = adopted else {
+      Issue.record("expected the sentinel to be adopted and the support excluded"); return
+    }
+    #expect(adoptedReport.adoptedSentinelStoredValue == 9)
+    #expect(adoptedVolume.storedValueExclusion.lowerBound == 9)
+    #expect(adoptedVolume.storedValueExclusion.upperBound == 9)
+    #expect(try adoptedVolume.storedInteger(x: 5, y: 10, z: 3) == 9)
+    #expect(try adoptedVolume.storedInteger(x: 3, y: 3, z: 3) == 120)
+    #expect(adoptedReport.excludedVoxelCount == 140)
+    // A source with nothing to exclude is never given a sentinel.
+    var lone = Self.field()
+    Self.addBody(&lone)
+    let loneVolume = try PH03Fixture.volume(
+      dimensions: VolumeDimensions(x: Self.width, y: Self.height, z: Self.depth), values: lone
+    )
+    let untouched = try ScalarVolumeSupportExclusion.exclude(
+      loneVolume, policy: Self.policy(), maximumVoxelCount: 1 << 20, adoptingSentinelWhenNeeded: true
+    )
+    if case .declined(let why, let report) = untouched {
+      #expect(why == .nothingToExclude)
+      #expect(report.adoptedSentinelStoredValue == nil)
+    } else { Issue.record("expected a decline with the field untouched") }
     // A field below the minimum extent declines.
     let tiny = try PH03Fixture.volume(
       dimensions: VolumeDimensions(x: 4, y: 4, z: 4),

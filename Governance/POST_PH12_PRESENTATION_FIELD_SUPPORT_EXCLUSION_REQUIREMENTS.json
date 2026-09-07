@@ -37,7 +37,7 @@
   },
   {
    "id": "REQ-CORE-PSE-005",
-   "statement": "A volume without a stored-value exclusion range adopts an unused stored value as its sentinel with shared, unchanged bytes and a distinct identity; a volume that already excludes is returned unchanged; a volume whose values fill the representable range refuses with VOX-IMG-020.",
+   "statement": "A volume without a stored-value exclusion range adopts an unused stored value as its sentinel with shared, unchanged bytes and a distinct identity; the support exclusion adopts one only when structure qualifies for exclusion and reports the adopted value, so a field with nothing to exclude is never changed; a volume that already excludes is returned unchanged; a volume whose values fill the representable range refuses with VOX-IMG-020 (or the exclusion declines).",
    "verification": [
     "PSE-T005"
    ],

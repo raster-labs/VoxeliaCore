@@ -586,7 +586,10 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   above the largest, whichever the significant-bit layout represents; the
   bytes are shared and unchanged, only the exclusion range and the identity
   differ; a volume whose values fill the representable range refuses
-  (`VOX-IMG-020`) rather than aliasing a real value.
+  (`VOX-IMG-020`) rather than aliasing a real value. The support exclusion
+  adopts a sentinel only when structure qualifies for exclusion
+  (`adoptingSentinelWhenNeeded`) and reports the adopted value; a field with
+  nothing to exclude is never changed.
 - Core defines no threshold, density, count, fraction or face value and
   changes no shader; the consumer supplies the values, adopts a sentinel when
   the source has none, applies the exclusion before residency and discloses
