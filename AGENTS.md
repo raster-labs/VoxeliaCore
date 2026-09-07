@@ -742,3 +742,15 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   convex premultiplied output, history-free successive frames, primary pixel
   restoration and unchanged resident allocation/packing. Integrated quality
   and performance remain separate checks. No clinical or release claim.
+
+## Current-frame reconstruction cost correction
+
+- The same no-slowdown instruction authorizes a narrow execution optimization
+  from Core `935bf111e70e6150965d62bb3650036e7191ced0` on the same branch.
+- Select the cubic kernel once per presentation pixel and reuse four weights
+  per axis across the sixteen taps. Preserve both weight functions, tap order,
+  normalization, edge behavior, ray results, resource layout and public APIs.
+- Rebuild all five governed artifacts and retain the earlier verification
+  record. Check independent numerical witnesses and exact synthetic parity
+  with both predecessor kernels; direct GPU timing is synthetic component
+  evidence, not an integrated or universal performance verdict.

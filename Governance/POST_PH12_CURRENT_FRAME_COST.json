@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordId": "POST-PH12-CURRENT-FRAME-COST-001",
+  "authority": {
+    "kind": "product_owner_instruction",
+    "date": "2026-09-08",
+    "statement": "Remove remaining motion grain without slower interaction."
+  },
+  "entryBase": {
+    "commit": "935bf111e70e6150965d62bb3650036e7191ced0"
+  },
+  "scope": [
+    "Move cubic-kernel selection out of the sixteen-tap loop",
+    "Evaluate each of the four row and column weights once per pixel",
+    "Rebuild five governed Metal artifacts and refresh source authority"
+  ],
+  "invariants": [
+    "Both weight functions, sample order, normalization and edge clamping unchanged",
+    "No extra ray, pass, allocation, history, resource binding or public API",
+    "Default Mitchell behavior and explicit B-spline output preserved",
+    "Ray march, shading, Medical values and Adapter semantics unchanged"
+  ],
+  "verification": {
+    "status": "Scripts/verify.sh passed: 256 tests in 48 suites, three isolated physical witnesses, two optimized Release lifetime replays, lint, conformance, build, platform probes and five artifact replays",
+    "syntheticParity": "Exact presented pixels for both kernels across deterministic noise, constant, ramp and impulse patterns",
+    "syntheticTiming": "Alternated component GPU timing shows lower presentation-pass cost; integrated app replay remains required"
+  },
+  "claims": {
+    "clinical": false,
+    "patientUse": false,
+    "release": false,
+    "universalPerformance": false
+  }
+}
