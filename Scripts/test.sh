@@ -18,6 +18,7 @@ developer_directory="${DEVELOPER_DIR:-/Applications/Xcode-26.2.app/Contents/Deve
 reproducer_developer_directory="${D87_REPRODUCER_DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 windowed_tests=(
     "PA04MetalRenderSessionTests.visiblePhysicalTiming"
+    "PA04MetalRenderSessionTests.visibleScheduledEvidence"
     "PostPH12PresentationTargetTests.physicalDirectPresentation"
 )
 release_tests=(

@@ -1,0 +1,29 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_scheduled_presentation_evidence_traceability",
+ "recordId": "POST-PH12-SCHEDULED-PRESENTATION-EVIDENCE-001",
+ "tests": [
+  {
+   "id": "SPE-T001",
+   "name": "PA04MetalRenderSessionTests.scheduledEvidenceConfiguration",
+   "requirements": [
+    "REQ-CORE-SPE-001"
+   ]
+  },
+  {
+   "id": "SPE-T002",
+   "name": "PA04MetalRenderSessionTests.visibleScheduledEvidence (windowed, isolated)",
+   "requirements": [
+    "REQ-CORE-SPE-002",
+    "REQ-CORE-SPE-003"
+   ]
+  },
+  {
+   "id": "SPE-T003",
+   "name": "PA04MetalRenderSessionTests.onGlassObserverDelivery",
+   "requirements": [
+    "REQ-CORE-SPE-003"
+   ]
+  }
+ ]
+}

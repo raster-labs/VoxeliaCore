@@ -492,3 +492,20 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   exact and the interactive presentation share one field.
 - This is a rendering-quality correction, not a performance, diagnostic,
   clinical, patient-use, release or distribution claim.
+
+## Scheduled presentation evidence successor
+
+- Per-frame instrumentation of the built product (2026-09-07) showed a 24 ms
+  interactive GPU march followed by about 27 ms in which the frame only
+  waited for the drawable's on-glass timestamp before the next frame could
+  start. This increment adds `RenderPresentationEvidence` (`onGlass`, the
+  historical kind, and `scheduled`) to presented observations and timing
+  observations, `RenderPolicyConfiguration.interactivePresentationEvidence`
+  (default on-glass; identity-bearing only when scheduled), and an executor
+  path that returns a scheduled-evidence frame as soon as its completed
+  command buffer has handed the drawable to the compositor, forwarding the
+  on-glass instant from the drawable's presented handler to the session
+  (`onGlassObservationsSnapshot`). Settled frames always return with
+  on-glass evidence. No shader, refusal or residency change.
+- This is a cadence correction, not a performance, diagnostic, clinical,
+  patient-use, release or distribution claim.

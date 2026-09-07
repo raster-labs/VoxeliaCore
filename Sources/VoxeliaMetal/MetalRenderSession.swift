@@ -25,6 +25,13 @@ public struct MetalRenderSessionTimingObservation: Hashable, Sendable {
   public let mode: RenderPolicyMode
   public let totalDuration: RenderPolicyDuration
   public let presentedInstant: RenderPresentedInstant
+  public let evidence: RenderPresentationEvidence
+}
+
+/// An on-glass instant delivered after a scheduled-evidence frame returned.
+public struct MetalRenderSessionOnGlassObservation: Hashable, Sendable {
+  public let generation: ExecutionGeneration
+  public let instant: RenderPresentedInstant
 }
 
 public struct MetalRenderSessionFrameObservation: Sendable {
@@ -120,6 +127,7 @@ public final class MetalRenderSession {
   ] = []
   private var terminalCloseResult: Result<Void, MetalContractError>?
   private var timingObservations: [MetalRenderSessionTimingObservation] = []
+  private var onGlassObservations: [MetalRenderSessionOnGlassObservation] = []
   private var submittedFrameTotal: UInt64 = 0
   private var presentedFrameTotal: UInt64 = 0
   private var suppressedFrameTotal: UInt64 = 0
@@ -347,6 +355,19 @@ public final class MetalRenderSession {
         ticket: ticket,
         requestIdentity: request.contentIdentity
       )
+      // Settled frames always carry on-glass evidence; interactive frames
+      // carry the configured evidence, and a scheduled frame's on-glass
+      // instant is recorded here when the drawable's handler fires.
+      let evidence: RenderPresentationEvidence =
+        mode == .interactive ? policy.configuration.interactivePresentationEvidence : .onGlass
+      let generation = ticket.generation
+      let onGlass: MetalVolumeExecutor.OnGlassSink? = evidence == .scheduled
+        ? { @Sendable [weak self] instant in
+          _ = Task { @MainActor in
+            self?.recordOnGlass(generation: generation, instant: instant)
+          }
+        }
+        : nil
       let decision = try await executor.executeResidentPresentation(
         scheduled: scheduled,
         residentVolume: residentVolume,
@@ -356,7 +377,9 @@ public final class MetalRenderSession {
         target: target,
         ledger: ledger,
         reservationIdentity: reservationIdentity,
-        history: history
+        history: history,
+        evidence: evidence,
+        onGlass: onGlass
       )
       switch decision {
       case .executionSuppressed(let reason):
@@ -384,7 +407,8 @@ public final class MetalRenderSession {
           generation: ticket.generation,
           mode: mode,
           totalDuration: duration,
-          presentedInstant: observation.presented.presentedInstant
+          presentedInstant: observation.presented.presentedInstant,
+          evidence: observation.presented.evidence
         )
         timingObservations.append(timing)
         if timingObservations.count > timingCapacity {
@@ -402,6 +426,21 @@ public final class MetalRenderSession {
     } catch {
       increment(&failedSubmittedFrameTotal)
       throw error
+    }
+  }
+
+  /// On-glass instants of scheduled-evidence frames, newest last, bounded by
+  /// the observation capacity.
+  public func onGlassObservationsSnapshot() -> [MetalRenderSessionOnGlassObservation] {
+    onGlassObservations
+  }
+
+  private func recordOnGlass(generation: ExecutionGeneration, instant: RenderPresentedInstant) {
+    onGlassObservations.append(
+      MetalRenderSessionOnGlassObservation(generation: generation, instant: instant)
+    )
+    if onGlassObservations.count > timingCapacity {
+      onGlassObservations.removeFirst()
     }
   }
 

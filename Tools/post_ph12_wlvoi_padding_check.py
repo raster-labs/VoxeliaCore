@@ -142,6 +142,17 @@ EXPECTED_INVENTORY = {
     ("A", "Governance/POST_PH12_VOLUME_BOX_REDUCTION_GOVERNANCE.json"),
     ("A", "Governance/POST_PH12_VOLUME_BOX_REDUCTION_REQUIREMENTS.json"),
     ("A", "Governance/POST_PH12_VOLUME_BOX_REDUCTION_TRACEABILITY.json"),
+    # Scheduled presentation evidence successor (AGENTS.md, 2026-09-07): an
+    # interactive frame may return once its drawable is handed to the
+    # compositor; the on-glass instant follows through the session.
+    ("M", "Sources/VoxeliaRendering/RenderPresentation.swift"),
+    ("M", "Sources/VoxeliaRendering/RenderPolicy.swift"),
+    ("M", "Sources/VoxeliaMetal/MetalRenderSession.swift"),
+    ("M", "Tests/VoxeliaCoreFoundationTests/PA04MetalRenderSessionTests.swift"),
+    ("M", "Scripts/test.sh"),
+    ("A", "Governance/POST_PH12_SCHEDULED_PRESENTATION_EVIDENCE_GOVERNANCE.json"),
+    ("A", "Governance/POST_PH12_SCHEDULED_PRESENTATION_EVIDENCE_REQUIREMENTS.json"),
+    ("A", "Governance/POST_PH12_SCHEDULED_PRESENTATION_EVIDENCE_TRACEABILITY.json"),
 }
 REQUIREMENTS = {f"REQ-CORE-WLVOI-PAD-{number:03d}" for number in range(1, 6)}
 TESTS = {f"WLVOI-PAD-T{number:03d}" for number in range(1, 8)}

@@ -9,7 +9,7 @@ import AppKit
 import VoxeliaCore
 import VoxeliaExecution
 import VoxeliaImaging
-import VoxeliaMetal
+@testable import VoxeliaMetal
 import VoxeliaRendering
 import VoxeliaSpatial
 import VoxeliaStorage
@@ -67,7 +67,9 @@ struct PA04MetalRenderSessionTests {
     )
   }
 
-  private func policy() throws -> RenderPolicyConfiguration {
+  private func policy(
+    interactivePresentationEvidence: RenderPresentationEvidence = .onGlass
+  ) throws -> RenderPolicyConfiguration {
     try RenderPolicyConfiguration(
       qualityRungs: [
         RenderQualityCommitment(
@@ -81,8 +83,60 @@ struct PA04MetalRenderSessionTests {
       interactiveBudget: RenderPolicyDuration(nanoseconds: 1_000_000_000),
       settledBudget: RenderPolicyDuration(nanoseconds: 1_000_000_000),
       promotionEvidenceCount: 2,
-      initialRungIndex: 0
+      initialRungIndex: 0,
+      interactivePresentationEvidence: interactivePresentationEvidence
     )
+  }
+
+  @Test("the on-glass observer delivers once from the handler value or the presented-time property")
+  func onGlassObserverDelivery() async throws {
+    // Handler value already recorded: delivered immediately, exactly once.
+    let handlerProbe = OnGlassProbe()
+    MetalVolumeExecutor.observeOnGlass(
+      readCallback: { 1.25 },
+      readProperty: { 0 },
+      onGlass: { handlerProbe.record($0) },
+      attempts: 3,
+      interval: .milliseconds(1)
+    )
+    let fromHandler = await handlerProbe.wait()
+    #expect(fromHandler.map(\.nanoseconds) == [1_250_000_000])
+    // No handler; the property becomes observable on a later attempt.
+    let propertyProbe = OnGlassProbe()
+    let calls = MetalCallbackCounter()
+    MetalVolumeExecutor.observeOnGlass(
+      readCallback: { nil },
+      readProperty: { calls.increment() >= 3 ? 2.5 : 0 },
+      onGlass: { propertyProbe.record($0) },
+      attempts: 10,
+      interval: .milliseconds(1)
+    )
+    let fromProperty = await propertyProbe.wait()
+    #expect(fromProperty.map(\.nanoseconds) == [2_500_000_000])
+    // Neither ever appears: nothing is delivered.
+    let silentProbe = OnGlassProbe()
+    MetalVolumeExecutor.observeOnGlass(
+      readCallback: { nil },
+      readProperty: { 0 },
+      onGlass: { silentProbe.record($0) },
+      attempts: 3,
+      interval: .milliseconds(1)
+    )
+    try await Task.sleep(for: .milliseconds(60))
+    #expect(silentProbe.recorded().isEmpty)
+  }
+
+  @Test("scheduled interactive evidence is identity-bearing and settled evidence stays on-glass")
+  func scheduledEvidenceConfiguration() throws {
+    let historical = try policy()
+    let scheduled = try policy(interactivePresentationEvidence: .scheduled)
+    #expect(historical.interactivePresentationEvidence == .onGlass)
+    #expect(scheduled.interactivePresentationEvidence == .scheduled)
+    #expect(historical.contentIdentity != scheduled.contentIdentity)
+    let again = try policy(interactivePresentationEvidence: .scheduled)
+    #expect(again.contentIdentity == scheduled.contentIdentity)
+    #expect(RenderPresentationEvidence.onGlass.rawValue == "onGlass")
+    #expect(RenderPresentationEvidence.scheduled.rawValue == "scheduled")
   }
 
   @MainActor
@@ -419,5 +473,215 @@ struct PA04MetalRenderSessionTests {
         == closed.resources.cumulativeReleasedBytes
     )
   }
+
+  @MainActor
+  @Test("visible physical session returns scheduled interactive evidence and on-glass settled evidence")
+  func visibleScheduledEvidence() async throws {
+    let application = NSApplication.shared
+    let originalPolicy = application.activationPolicy()
+    _ = application.setActivationPolicy(.regular)
+    application.finishLaunching()
+    application.activate()
+    defer { _ = application.setActivationPolicy(originalPolicy) }
+
+    guard let device = MTLCreateSystemDefaultDevice() else {
+      Issue.record("A physical Metal device is required")
+      return
+    }
+    let viewport = try RenderViewport(columns: 32, rows: 32)
+    let surface = try RenderPresentationSurfaceIdentity(
+      opaqueIdentity: opaque("voxelia.tests.pa04.visible-scheduled-surface.v1", 1)
+    )
+    let layer = CAMetalLayer()
+    let target = try MetalLayerPresentationTarget(
+      layer: layer,
+      surfaceIdentity: surface,
+      viewport: viewport,
+      device: device
+    )
+    let window = NSWindow(
+      contentRect: NSRect(x: 100, y: 100, width: 32, height: 32),
+      styleMask: [.borderless],
+      backing: .buffered,
+      defer: false
+    )
+    window.animationBehavior = .none
+    window.isReleasedWhenClosed = false
+    let view = NSView(frame: window.contentView?.bounds ?? .zero)
+    view.wantsLayer = true
+    view.layer = layer
+    layer.frame = view.bounds
+    layer.contentsScale = window.backingScaleFactor
+    layer.displaySyncEnabled = false
+    window.contentView = view
+    window.makeKeyAndOrderFront(nil)
+    window.orderFrontRegardless()
+    window.displayIfNeeded()
+    CATransaction.flush()
+    for _ in 0..<20 where !window.occlusionState.contains(.visible) {
+      try await Task.sleep(for: .milliseconds(25))
+      window.displayIfNeeded()
+      CATransaction.flush()
+    }
+    defer { window.close() }
+
+    let session = try await MetalRenderSession(
+      target: target,
+      sessionIdentity: ExecutionSessionIdentity(
+        opaqueIdentity: opaque("voxelia.tests.pa04.visible-scheduled-session.v1", 1)
+      ),
+      residencyIdentity: MetalVolumeResidencyIdentity(
+        opaqueIdentity: opaque("voxelia.tests.pa04.visible-scheduled-residency.v1", 1)
+      ),
+      ledgerIdentity: ResourceLedgerIdentity(
+        opaqueIdentity: opaque("voxelia.tests.pa04.visible-scheduled-ledger.v1", 1)
+      ),
+      resourceBudget: ResourceBudget(
+        maximumResidentBytes: 16 * 1_024 * 1_024,
+        allocationGranularityBytes: 16 * 1_024
+      ),
+      presentationAuthorityIdentity: RenderPresentationAuthorityIdentity(
+        opaqueIdentity: opaque("voxelia.tests.pa04.visible-scheduled-authority.v1", 1)
+      ),
+      policyConfiguration: policy(interactivePresentationEvidence: .scheduled),
+      observationCapacity: 16
+    )
+    let source = try volume(4)
+    _ = try await session.publish(source)
+    let interaction = try RenderPolicyInteractionIdentity(
+      opaqueIdentity: opaque("voxelia.tests.pa04.visible-scheduled-interaction.v1", 1)
+    )
+    _ = try session.beginInteraction(interaction)
+
+    let interactive: MetalRenderSessionFrameDecision
+    do {
+      interactive = try await session.submit(
+        scene: scene(volume: source),
+        mode: .interactive
+      )
+    } catch let error as MetalContractError
+      where !window.occlusionState.contains(.visible)
+        && (error == .presentedTimeUnavailable || error == .presentationTimeout)
+    {
+      let beforeClose = await session.snapshot()
+      #expect(beforeClose.residency.lifetimePublicationCount == 1)
+      #expect(beforeClose.residency.lifetimeReuseCount == 1)
+      let closed = try await session.closeAndDrain()
+      #expect(closed.resources.residentBytes == 0)
+      return
+    }
+    guard case .presented(let interactiveObservation) = interactive else {
+      Issue.record("The interactive frame was suppressed")
+      return
+    }
+    #expect(interactiveObservation.mode == .interactive)
+    #expect(interactiveObservation.presentation.presented.evidence == .scheduled)
+    #expect(interactiveObservation.timing.evidence == .scheduled)
+    // When this host reports the drawable's presented time, the scheduled
+    // frame's on-glass instant arrives through the session bound to its
+    // generation; embedded test hosts that never report it deliver nothing,
+    // never a fabricated instant.
+    var onGlass = session.onGlassObservationsSnapshot()
+    for _ in 0..<40 where onGlass.isEmpty {
+      try await Task.sleep(for: .milliseconds(25))
+      onGlass = session.onGlassObservationsSnapshot()
+    }
+    #expect(onGlass.count <= 1)
+    if let first = onGlass.first {
+      #expect(first.generation == interactiveObservation.timing.generation)
+      #expect(first.instant >= interactiveObservation.presentation.presented.presentedInstant)
+    }
+    #expect(
+      interactiveObservation.presentation.transientPhysicalAllocationCount == 4
+    )
+    #expect(
+      interactiveObservation.presentation.transientPhysicalReleaseCount == 4
+    )
+    #expect(
+      interactiveObservation.presentation.transientHighWaterPhysicalAllocationCount == 4
+    )
+    _ = try session.concludeInteraction(interaction)
+    try session.resize(to: RenderViewport(columns: 36, rows: 28))
+    let settled = try await session.submit(
+      scene: scene(volume: source, cameraOffset: 0.25, colorOffset: 0.1),
+      mode: .settled
+    )
+    guard case .presented(let settledObservation) = settled else {
+      Issue.record("The settled frame was suppressed")
+      return
+    }
+    #expect(settledObservation.mode == .settled)
+    #expect(settledObservation.presentation.presented.evidence == .onGlass)
+    #expect(settledObservation.timing.evidence == .onGlass)
+    #expect(settledObservation.presentation.transientPhysicalAllocationCount == 4)
+    #expect(settledObservation.presentation.transientPhysicalReleaseCount == 4)
+    #expect(
+      settledObservation.presentation.transientHighWaterPhysicalAllocationCount == 4
+    )
+
+    let evidence = await session.snapshot()
+    #expect(evidence.presentedFrameTotal == 2)
+    #expect(evidence.presentation.recordedTotal == 2)
+    #expect(evidence.retainedTimingObservations.map(\.mode) == [.interactive, .settled])
+    #expect(evidence.pacingEstimator.interactive != nil)
+    #expect(evidence.pacingEstimator.settled != nil)
+    #expect(evidence.residency.lifetimePublicationCount == 1)
+    #expect(evidence.residency.lifetimeReuseCount == 2)
+    #expect(evidence.residency.livePhysicalAllocationCount == 1)
+    #expect(evidence.residency.lifetimePhysicalAllocationCount == 1)
+    #expect(evidence.residency.lifetimePhysicalReleaseCount == 0)
+    #expect(!evidence.residency.physicalAllocationAccountingViolation)
+    #expect(evidence.resources.activeReservationCount == 1)
+    #expect(evidence.resources.residentBytes == evidence.residency.accountedResidentBytes)
+
+    let closed = try await session.closeAndDrain()
+    #expect(closed.resources.activeReservationCount == 0)
+    #expect(closed.resources.residentBytes == 0)
+    #expect(closed.residency.livePhysicalAllocationCount == 0)
+    #expect(closed.residency.lifetimePhysicalAllocationCount == 1)
+    #expect(closed.residency.lifetimePhysicalReleaseCount == 1)
+    #expect(
+      closed.resources.cumulativeReservedBytes
+        == closed.resources.cumulativeReleasedBytes
+    )
+  }
 #endif
+}
+
+private final class MetalCallbackCounter: @unchecked Sendable {
+  private let lock = NSLock()
+  private var value = 0
+  func increment() -> Int {
+    lock.lock()
+    defer { lock.unlock() }
+    value += 1
+    return value
+  }
+}
+
+/// Collects on-glass instants delivered by the executor's observer.
+private final class OnGlassProbe: @unchecked Sendable {
+  private let lock = NSLock()
+  private var values: [RenderPresentedInstant] = []
+  func record(_ instant: RenderPresentedInstant) {
+    lock.lock()
+    values.append(instant)
+    lock.unlock()
+  }
+  func recorded() -> [RenderPresentedInstant] {
+    lock.lock()
+    defer { lock.unlock() }
+    return values
+  }
+  func wait() async -> [RenderPresentedInstant] {
+    for _ in 0..<200 {
+      let current = recorded()
+      if !current.isEmpty {
+        try? await Task.sleep(for: .milliseconds(20))
+        return recorded()
+      }
+      try? await Task.sleep(for: .milliseconds(5))
+    }
+    return recorded()
+  }
 }

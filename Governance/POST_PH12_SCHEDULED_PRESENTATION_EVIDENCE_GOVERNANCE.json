@@ -1,0 +1,37 @@
+{
+ "schemaVersion": "1.0.0",
+ "recordType": "post_ph12_scheduled_presentation_evidence_governance",
+ "repository": "Raster-Lab/VoxeliaCore",
+ "recordId": "POST-PH12-SCHEDULED-PRESENTATION-EVIDENCE-001",
+ "authority": {
+  "kind": "product_owner_instruction",
+  "date": "2026-09-07",
+  "statement": "Interactive cadence in the integrated RasterOneImage Voxelia 3D presentation remains too low after the field, spatial and temporal corrections; the correction belongs in the Voxelia stack.",
+  "diagnosis": "Per-frame instrumentation of the built product shows a 24 ms GPU march followed by about 27 ms in which the frame only waits for the drawable's on-glass timestamp (8 ms polling plus compositor latency) before the next frame may start; every other phase is below a millisecond."
+ },
+ "entryBase": {
+  "commit": "a000f5a4fbc8446ed7f507908b51998b4703c305",
+  "tree": "51255dd20c107bec8eed6bb489a76e48b32834fb"
+ },
+ "implementation": {
+  "branch": "claude/gradient-confidence-headlight",
+  "phase": "POST-PH12-SCHEDULED-PRESENTATION-EVIDENCE",
+  "candidateCommitRecordedExternallyAfterQualification": true
+ },
+ "scope": {
+  "evidenceKinds": "RenderPresentationEvidence.onGlass (historical) and .scheduled",
+  "observation": "RenderPresentedObservation.evidence; on-glass observations keep the v1 identity byte-for-byte, scheduled observations bind the evidence under presented-observation.v2",
+  "policy": "RenderPolicyConfiguration.interactivePresentationEvidence (default onGlass, identity-bearing only when scheduled); settled frames always return with on-glass evidence",
+  "executor": "a scheduled-evidence frame returns after its command buffer completed and the drawable was handed to the compositor, with the scheduling instant; the drawable's presented handler forwards the on-glass instant to the session",
+  "session": "MetalRenderSession records on-glass instants of scheduled frames (onGlassObservationsSnapshot) and stamps every timing observation with its evidence",
+  "noShaderChange": true,
+  "noNewRefusal": true
+ },
+ "claims": {
+  "renderingCadenceCorrection": true,
+  "performance": false,
+  "clinical": false,
+  "patientUse": false,
+  "release": false
+ }
+}

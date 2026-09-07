@@ -406,7 +406,9 @@ public actor MetalVolumeExecutor {
     target: MetalLayerPresentationTarget,
     ledger: BoundedResourceLedger,
     reservationIdentity: ResourceReservationIdentity,
-    history: MetalPresentationHistory? = nil
+    history: MetalPresentationHistory? = nil,
+    evidence: RenderPresentationEvidence = .onGlass,
+    onGlass: OnGlassSink? = nil
   ) async throws -> MetalResidentDirectPresentationDecision {
     try Task.checkCancellation()
     let request = scheduled.request
@@ -459,7 +461,9 @@ public actor MetalVolumeExecutor {
         targetDescriptor: targetDescriptor,
         permit: permit,
         physicalLifetime: physicalLifetime,
-        historyBuffer: historyBuffer
+        historyBuffer: historyBuffer,
+        evidence: evidence,
+        onGlass: onGlass
       )
       if case .presented = decision { history?.markPresented() }
       let lifetime = physicalLifetime.snapshot()
@@ -528,7 +532,9 @@ public actor MetalVolumeExecutor {
     targetDescriptor: RenderPresentationTargetDescriptor,
     permit: ResourceReservationPermit,
     physicalLifetime: MetalPhysicalAllocationLifetimeProbe,
-    historyBuffer: (any MTLBuffer)? = nil
+    historyBuffer: (any MTLBuffer)? = nil,
+    evidence: RenderPresentationEvidence = .onGlass,
+    onGlass: OnGlassSink? = nil
   ) async throws -> ResidentPresentationWorkDecision {
     let residentLease = try await residency.borrow(useToken)
     var drawableLease: MetalPresentationDrawableLease?
@@ -597,12 +603,15 @@ public actor MetalVolumeExecutor {
         history: historyBuffer,
         permitsResidentScheduledFallback:
           scheduled.ticket.generation.rawValue > 1
-          || acquired.permitsScheduledFallback
+          || acquired.permitsScheduledFallback,
+        evidence: evidence,
+        onGlass: onGlass
       )
       let presented: RenderPresentedObservation
       switch try await presentationAuthority.recordPresented(
         presentationPermit,
-        at: presentation.instant
+        at: presentation.instant,
+        evidence: presentation.evidence
       ) {
       case .suppressed:
         throw MetalContractError.drawableLeaseMismatch
@@ -843,8 +852,13 @@ public actor MetalVolumeExecutor {
 
   private struct PresentedFrame {
     let instant: RenderPresentedInstant
+    let evidence: RenderPresentationEvidence
     let gpuDuration: RenderPolicyDuration
   }
+
+  /// Receives a drawable's on-glass instant after a scheduled-evidence frame
+  /// has already returned.
+  public typealias OnGlassSink = @Sendable (RenderPresentedInstant) -> Void
 
   private func prepare(
     _ request: RenderRequest,
@@ -1441,7 +1455,9 @@ public actor MetalVolumeExecutor {
     frame: PreparedPresentationFrame,
     lease: MetalPresentationDrawableLease,
     history: (any MTLBuffer)? = nil,
-    permitsResidentScheduledFallback: Bool = false
+    permitsResidentScheduledFallback: Bool = false,
+    evidence: RenderPresentationEvidence = .onGlass,
+    onGlass: OnGlassSink? = nil
   ) async throws -> PresentedFrame {
     let pass = MTLRenderPassDescriptor()
     pass.colorAttachments[0].texture = lease.drawable.texture
@@ -1490,6 +1506,32 @@ public actor MetalVolumeExecutor {
       throw MetalContractError.commandExecutionFailed
     }
     guard commandSucceeded else { throw MetalContractError.commandExecutionFailed }
+    if evidence == .scheduled {
+      // Scheduled evidence: the completed command buffer has handed the
+      // drawable to the compositor. The frame returns now so the next frame's
+      // march overlaps this frame's on-glass wait; the on-glass instant
+      // reaches the sink off the frame's critical path, from the drawable's
+      // presented handler or, on hosts that never invoke it, from the
+      // drawable's presented-time property observed in the background.
+      if let onGlass {
+        Self.observeOnGlass(
+          readCallback: { presentedCallback.recordedValue() },
+          readProperty: {
+            #if targetEnvironment(simulator)
+              return 0
+            #else
+              return await MainActor.run { lease.drawable.presentedTime }
+            #endif
+          },
+          onGlass: onGlass
+        )
+      }
+      return PresentedFrame(
+        instant: try Self.presentedInstant(from: CACurrentMediaTime()),
+        evidence: .scheduled,
+        gpuDuration: try gpuDuration(commandBuffer)
+      )
+    }
     // The scheduled presentation is now eligible for display. Poll both
     // Metal's callback and timestamp property because embedded CAMetalLayer
     // hosts are not consistent about which one becomes observable first.
@@ -1527,8 +1569,39 @@ public actor MetalVolumeExecutor {
     let instant = try Self.presentedInstant(from: seconds)
     return PresentedFrame(
       instant: instant,
+      evidence: .onGlass,
       gpuDuration: try gpuDuration(commandBuffer)
     )
+  }
+
+  /// Delivers a scheduled frame's on-glass instant to `onGlass` exactly once,
+  /// from the presented handler when the host invokes it or otherwise from
+  /// the drawable's presented-time property, polled off the critical path.
+  static func observeOnGlass(
+    readCallback: @escaping @Sendable () -> Double?,
+    readProperty: @escaping @Sendable () async -> Double,
+    onGlass: @escaping OnGlassSink,
+    attempts: Int = 250,
+    interval: Duration = .milliseconds(8)
+  ) {
+    Task.detached(priority: .utility) {
+      for _ in 0..<attempts {
+        if let seconds = readCallback(), seconds.isFinite, seconds > 0,
+          let instant = try? Self.presentedInstant(from: seconds)
+        {
+          onGlass(instant)
+          return
+        }
+        let propertySeconds = await readProperty()
+        if propertySeconds.isFinite, propertySeconds > 0,
+          let instant = try? Self.presentedInstant(from: propertySeconds)
+        {
+          onGlass(instant)
+          return
+        }
+        try? await Task.sleep(for: interval)
+      }
+    }
   }
 
   private func gpuDuration(_ commandBuffer: any MTLCommandBuffer) throws

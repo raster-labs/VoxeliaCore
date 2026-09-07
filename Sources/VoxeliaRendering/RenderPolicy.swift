@@ -94,6 +94,12 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
     public let settledBudget: RenderPolicyDuration
     public let promotionEvidenceCount: UInt64
     public let initialRungIndex: Int
+    /// Evidence an interactive frame returns with. `onGlass`, the historical
+    /// value, waits for the drawable's on-glass timestamp; `scheduled`
+    /// returns once the drawable is handed to the compositor so the next
+    /// frame's work overlaps this frame's on-glass wait. Settled frames
+    /// always return with on-glass evidence.
+    public let interactivePresentationEvidence: RenderPresentationEvidence
     public let contentIdentity: VoxeliaDigest
 
     public init(
@@ -102,7 +108,8 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
         interactiveBudget: RenderPolicyDuration,
         settledBudget: RenderPolicyDuration,
         promotionEvidenceCount: UInt64,
-        initialRungIndex: Int
+        initialRungIndex: Int,
+        interactivePresentationEvidence: RenderPresentationEvidence = .onGlass
     ) throws {
         guard !qualityRungs.isEmpty,
               promotionEvidenceCount > 0,
@@ -130,6 +137,7 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
         self.settledBudget = settledBudget
         self.promotionEvidenceCount = promotionEvidenceCount
         self.initialRungIndex = initialRungIndex
+        self.interactivePresentationEvidence = interactivePresentationEvidence
         var encoder = CanonicalDigestEncoder(
             domain: try VoxeliaDigestDomain("voxelia.rendering.policy-configuration.v1")
         )
@@ -142,6 +150,12 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
         if let settledQuality {
             encoder.append("settled-quality")
             encoder.append(settledQuality.contentIdentity)
+        }
+        // Historical configurations keep their identity; scheduled interactive
+        // evidence is identity-bearing only when committed.
+        if interactivePresentationEvidence != .onGlass {
+            encoder.append("interactive-presentation-evidence")
+            encoder.append(interactivePresentationEvidence.rawValue)
         }
         contentIdentity = encoder.finalize()
     }

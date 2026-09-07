@@ -89,30 +89,52 @@ public enum RenderPresentationCommitDecision: Hashable, Sendable {
     case suppressed(RenderPresentationSuppressionReason)
 }
 
+/// What a presented observation's instant attests.
+public enum RenderPresentationEvidence: String, Hashable, Sendable {
+    /// The drawable's on-glass timestamp was observed before the frame
+    /// returned (the historical evidence).
+    case onGlass
+    /// The frame returned once its completed command buffer had handed the
+    /// drawable to the compositor; the instant is the scheduling instant and
+    /// the on-glass instant is delivered afterwards through the session.
+    case scheduled
+}
+
 public struct RenderPresentedObservation: Hashable, Sendable {
     public let authorityIdentity: RenderPresentationAuthorityIdentity
     public let surfaceIdentity: RenderPresentationSurfaceIdentity
     public let sessionIdentity: ExecutionSessionIdentity
     public let generation: ExecutionGeneration
     public let presentedInstant: RenderPresentedInstant
+    public let evidence: RenderPresentationEvidence
     public let renderResultIdentity: VoxeliaDigest
     public let contentIdentity: VoxeliaDigest
 
     fileprivate init(
         permit: RenderPresentationPermit,
-        presentedInstant: RenderPresentedInstant
+        presentedInstant: RenderPresentedInstant,
+        evidence: RenderPresentationEvidence
     ) throws {
         authorityIdentity = permit.authorityIdentity
         surfaceIdentity = permit.surfaceIdentity
         sessionIdentity = permit.completion.permit.ticket.sessionIdentity
         generation = permit.completion.permit.ticket.generation
         self.presentedInstant = presentedInstant
+        self.evidence = evidence
         renderResultIdentity = permit.completion.result.contentIdentity
+        // On-glass observations keep their historical identity byte-for-byte;
+        // scheduled evidence is identity-bearing under a successor domain.
+        let domain = evidence == .onGlass
+            ? "voxelia.rendering.presented-observation.v1"
+            : "voxelia.rendering.presented-observation.v2"
         var encoder = CanonicalDigestEncoder(
-            domain: try VoxeliaDigestDomain("voxelia.rendering.presented-observation.v1")
+            domain: try VoxeliaDigestDomain(domain)
         )
         encoder.append(permit.contentIdentity)
         encoder.append(presentedInstant.nanoseconds)
+        if evidence != .onGlass {
+            encoder.append(evidence.rawValue)
+        }
         contentIdentity = encoder.finalize()
     }
 }
@@ -207,7 +229,8 @@ public actor RenderPresentationAuthority {
 
     public func recordPresented(
         _ permit: RenderPresentationPermit,
-        at instant: RenderPresentedInstant
+        at instant: RenderPresentedInstant,
+        evidence: RenderPresentationEvidence = .onGlass
     ) throws -> RenderPresentationRecordDecision {
         guard permit.authorityIdentity == authorityIdentity else {
             throw RenderingContractError.presentationAuthorityMismatch
@@ -240,7 +263,8 @@ public actor RenderPresentationAuthority {
         }
         let observation = try RenderPresentedObservation(
             permit: permit,
-            presentedInstant: instant
+            presentedInstant: instant,
+            evidence: evidence
         )
         recordedPermitIdentity = permit.contentIdentity
         if wasCommitted { committedPermit = nil }
