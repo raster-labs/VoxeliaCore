@@ -826,3 +826,21 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   Require that storage to satisfy the current scene too; never permit an
   underprepared override. Product composition derives catalogue requirements
   from owner mappings and publishes the admitted field once.
+
+## Current-frame contour reconstruction and shared-gradient successor
+
+- The owner's continued instruction to fix the remaining contours and verification
+  failures, with no slower interaction, authorizes this successor from `e2607f4e19202975cc7cc877e061ea4999455339`.
+- Add an explicit quality-identity-bound current-frame edge-preserving colour
+  reconstruction. Require the existing cubic mapping; retain its exact alpha.
+  Use fixed nonnegative support and colour/coverage range weights. Preserve
+  absent-option identities, source samples, classification, ray raster/step,
+  resource counts and history behavior. Raster owns product selection.
+- Share the eight central lattice values across the three radius-one interior
+  gradient differences, reducing distinct scalar loads from 48 to 32. Retain
+  historical fallback for boundaries, zero interpolation weights, other radii
+  and unrepresentable differences. Verify Float reassociation against independent
+  gradients and exclusion witnesses; do not claim bit-exact shaded pixels.
+- Verify independent reconstruction/edge/alpha/history/identity/packing witnesses,
+  all five artifacts, and paired complete compute-plus-presentation GPU timings.
+  Study-derived evidence remains private. No clinical/release claim is created.

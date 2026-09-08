@@ -118,6 +118,56 @@ static float3 physicalGradient(
     // Central differences over `stencilRadius` voxels per side. Radius one is
     // the historical stencil; a wider radius averages acquisition noise out of
     // the surface normal at the cost of sub-stencil shading detail.
+    const float3 fastFraction = index - floor(index);
+    if (stencilRadius == 1.0f && all(index >= 1.0f)
+        && all(index < float3(dimensions - 2u))
+        && all(fastFraction > 0.0f) && all(fastFraction < 1.0f)) {
+        // The central eight corners contribute to all three differences.
+        // Load them once, then load eight outer neighbours per axis.
+        const uint3 base = uint3(index);
+        const uint plane = dimensions.x * dimensions.y;
+        const uint linear = (base.z * dimensions.y + base.y) * dimensions.x + base.x;
+        const uint strides[3] = {1u, dimensions.x, plane};
+        float central[8];
+        bool valid = true;
+        for (uint corner = 0; corner < 8; ++corner) {
+            central[corner] = samples[linear + (corner & 1u)
+                + ((corner >> 1u) & 1u) * dimensions.x + (corner >> 2u) * plane];
+            valid = valid && as_type<uint>(central[corner]) != voxeliaExcludedSampleBitPattern;
+        }
+        float3 gradient = float3(0.0f);
+        for (uint axis = 0; axis < 3; ++axis) {
+            const uint otherAxis = (axis + 1u) % 3u;
+            const uint lastAxis = (axis + 2u) % 3u;
+            for (uint corner = 0; corner < 4; ++corner) {
+                const uint otherOffset = corner & 1u;
+                const uint lastOffset = corner >> 1u;
+                const uint point = linear + otherOffset * strides[otherAxis]
+                    + lastOffset * strides[lastAxis];
+                const float low = samples[point - strides[axis]];
+                const float high = samples[point + 2u * strides[axis]];
+                valid = valid && as_type<uint>(low) != voxeliaExcludedSampleBitPattern
+                    && as_type<uint>(high) != voxeliaExcludedSampleBitPattern;
+                const uint centralCorner = (otherOffset << otherAxis) | (lastOffset << lastAxis);
+                const float lowDifference = central[centralCorner | (1u << axis)] - low;
+                const float highDifference = high - central[centralCorner];
+                const float weight =
+                    (otherOffset == 0 ? 1.0f - fastFraction[otherAxis] : fastFraction[otherAxis])
+                    * (lastOffset == 0 ? 1.0f - fastFraction[lastAxis] : fastFraction[lastAxis]);
+                gradient[axis] += ((1.0f - fastFraction[axis]) * lowDifference
+                    + fastFraction[axis] * highDifference) * weight;
+            }
+        }
+        if (!valid) {
+            available = false;
+            return float3(0.0f);
+        }
+        if (all(isfinite(gradient))) {
+            available = true;
+            gradient /= 2.0f * spacing;
+            return xAxis * gradient.x + yAxis * gradient.y + zAxis * gradient.z;
+        }
+    }
     // In the interior, interpolation and a central difference commute.
     // Reuse one set of eight weights for all three gradient components
     // instead of reconstructing six complete scalar neighbourhoods.
@@ -470,7 +520,8 @@ static float4 voxeliaReconstructPresentation(
     const uint columns = counts[1].x;
     const uint rows = counts[1].y;
     const uint reconstructionRadius = counts[1].w;
-    const bool cubicBSpline = reconstructionRadius == 8u;
+    const bool edgePreserving = reconstructionRadius == 9u;
+    const bool cubicBSpline = reconstructionRadius == 8u || edgePreserving;
     // Third count row: the presented raster the rays are mapped onto and
     // whether this frame writes the history raster. A zero raster maps the
     // rays one to one.
@@ -562,6 +613,44 @@ static float4 voxeliaReconstructPresentation(
         }
         const float neighbourCount = float((2 * radius + 1) * (2 * radius + 1));
         reconstructed = accumulated / neighbourCount;
+    }
+    // Refine only current-frame colour. The range weights exclude contrast
+    // and coverage edges; the original cubic alpha remains authoritative.
+    // The support is fixed at 36 ray taps, with no allocation or extra pass.
+    if (edgePreserving) {
+        const float2 scale = float2(
+            columns > 1u ? float(columns - 1u) / float(max(presentationColumns, 2u) - 1u) : 0.0f,
+            rows > 1u ? float(rows - 1u) / float(max(presentationRows, 2u) - 1u) : 0.0f);
+        const float2 sample = float2(position) * scale;
+        const int2 base = int2(floor(sample));
+        const float2 fraction = sample - float2(base);
+        float3 filtered = float3(0.0f);
+        float weightSum = 0.0f;
+        float rowWeights[6];
+        float columnWeights[6];
+        for (int offset = 0; offset < 6; ++offset) {
+            rowWeights[offset] = voxeliaBSplineWeight((float(offset - 2) - fraction.y) / 1.5f);
+            columnWeights[offset] = voxeliaBSplineWeight((float(offset - 2) - fraction.x) / 1.5f);
+        }
+        for (int rowOffset = -2; rowOffset <= 3; ++rowOffset) {
+            const float rowWeight = rowWeights[rowOffset + 2];
+            for (int columnOffset = -2; columnOffset <= 3; ++columnOffset) {
+                const float columnWeight = columnWeights[columnOffset + 2];
+                const uint2 neighbourPosition = uint2(clamp(base + int2(columnOffset, rowOffset),
+                    int2(0), int2(columns - 1u, rows - 1u)));
+                const float4 neighbour = pixels[neighbourPosition.x + neighbourPosition.y * columns];
+                const float4 delta = neighbour - reconstructed;
+                const float distance = dot(delta.xyz, delta.xyz) / (3.0f * 0.12f * 0.12f)
+                    + delta.w * delta.w / (0.05f * 0.05f);
+                const float range = max(0.0f, 1.0f - distance);
+                const float weight = columnWeight * rowWeight * range * range;
+                filtered += neighbour.xyz * weight;
+                weightSum += weight;
+            }
+        }
+        if (weightSum > 0.0f) {
+            reconstructed.xyz = min(filtered / weightSum, reconstructed.w);
+        }
     }
     // Temporal reconstruction: blend this frame's share of the history
     // raster into the current one, and keep the result as the history for

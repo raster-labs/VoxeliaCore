@@ -135,6 +135,7 @@ EXPECTED_INVENTORY = {
     ("A", "Governance/POST_PH12_DISPLAY_QUANTIZATION.json"),
     ("A", "Governance/POST_PH12_INTERIOR_GRADIENT_EXECUTION.json"),
     ("A", "Governance/POST_PH12_GRADIENT_FIELD_FILTERING.json"),
+    ("A", "Governance/POST_PH12_EDGE_PRESERVING_RECONSTRUCTION.json"),
     ("A", "Sources/VoxeliaMetal/MetalGradientField.swift"),
     ("A", "Tests/VoxeliaCoreFoundationTests/GradientFieldFilteringTests.swift"),
     # Presentation reconstruction successor (AGENTS.md, 2026-09-06): a quality

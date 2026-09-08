@@ -1286,8 +1286,10 @@ public actor MetalVolumeExecutor {
           allocationShape.viewportRows,
           allocationShape.samplesPerRay,
           // Box radii occupy 0...4 and cannot accompany a mapped raster.
-          // Code 8 selects cubic B-spline mapping without changing this row.
-          request.quality.usesCubicBSplineReconstruction ? 8 : reconstructionRadius
+          // Codes 8 and 9 select cubic B-spline and current-frame edge-
+          // preserving colour reconstruction without changing this row.
+          request.quality.usesEdgePreservingReconstruction ? 9
+            : request.quality.usesCubicBSplineReconstruction ? 8 : reconstructionRadius
         ),
         SIMD4(
           allocationShape.presentationColumns,
