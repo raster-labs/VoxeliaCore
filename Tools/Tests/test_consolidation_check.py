@@ -2,11 +2,12 @@
 # SPDX-License-Identifier: MIT
 """Successor gate detects owner leakage and rejects missing admission guards."""
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from consolidation_check import operator_errors, sampling_contract_errors
+from consolidation_check import grid_contract_errors, operator_errors, sampling_contract_errors
 
 
 class ConsolidationBoundaryTests(unittest.TestCase):
@@ -40,6 +41,27 @@ class ConsolidationBoundaryTests(unittest.TestCase):
                 self.assertTrue(sampling_contract_errors(sampler.replace(token, "removed"), adapter))
         self.assertTrue(sampling_contract_errors(sampler, adapter.replace("sampler.sample(", "other(")))
         self.assertTrue(sampling_contract_errors(sampler, adapter + "\nfunc duplicate() { for n in 0...7 {} }"))
+
+    def test_grid_keeps_bounded_execution_and_shared_sampling(self):
+        root = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as scratch:
+            copy = Path(scratch)
+            for relative in ("Sources/VoxeliaImaging/ScalarSamplingGrid.swift",
+                             "Sources/VoxeliaImaging/ScalarGridSampling.swift",
+                             "Governance/CONSOLIDATION_GRID_CONTRACTS.json"):
+                target = copy / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((root / relative).read_bytes())
+            self.assertEqual(grid_contract_errors(copy), [])
+            target = copy / "Sources/VoxeliaImaging/ScalarGridSampling.swift"
+            source = target.read_text()
+            for token in ("Task.checkCancellation()", "work <= budget.maximumSampleCount",
+                          "outputBytes <= budget.maximumOutputBytes", "sampler.sample(atWorldPoint:"):
+                with self.subTest(token=token):
+                    target.write_text(source.replace(token, "removed"))
+                    self.assertTrue(grid_contract_errors(copy))
+            target.write_text(source + "\nimport VoxeliaMedical\n")
+            self.assertTrue(grid_contract_errors(copy))
 
 
 if __name__ == "__main__":

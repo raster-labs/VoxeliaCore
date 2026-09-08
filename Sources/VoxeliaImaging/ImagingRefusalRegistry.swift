@@ -47,6 +47,11 @@ public enum ImagingRefusalRegistry {
         row("033", .safety, "samplingComponentInterpretationUnsupported"),
         row("034", .safety, "samplingTransformUnavailable"),
         row("035", .safety, "nonFiniteSampleValue"),
+        row("036", .safety, "invalidSamplingGrid"),
+        row("037", .safety, "invalidSamplingDepth"),
+        row("038", .safety, "invalidSamplingBudget"),
+        row("039", .safety, "samplingWorkOverflow"),
+        row("040", .safety, "samplingBudgetExceeded"),
     ]
 
     public static func identity(for error: ImagingContractError) -> VoxeliaRefusalIdentity {
@@ -86,6 +91,11 @@ public enum ImagingRefusalRegistry {
         case .samplingComponentInterpretationUnsupported: all[32]
         case .samplingTransformUnavailable: all[33]
         case .nonFiniteSampleValue: all[34]
+        case .invalidSamplingGrid: all[35]
+        case .invalidSamplingDepth: all[36]
+        case .invalidSamplingBudget: all[37]
+        case .samplingWorkOverflow: all[38]
+        case .samplingBudgetExceeded: all[39]
         }
     }
 

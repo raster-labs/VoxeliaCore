@@ -15,6 +15,11 @@ import post_ph12_wlvoi_padding_check as predecessor
 BASE = "6ffe80d4441744770f9b2b00bf285f953fef278d"
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = {
+    'Sources/VoxeliaImaging/ScalarSamplingGrid.swift',
+    'Sources/VoxeliaImaging/ScalarGridSampling.swift',
+    'Tests/VoxeliaCoreFoundationTests/ScalarGridSamplingTests.swift',
+    'Governance/CONSOLIDATION_GRID_CONTRACTS.json',
+
     "Sources/VoxeliaCPU/TrilinearVolumeSampler.swift",
     'Sources/VoxeliaImaging/ScalarVolumeSampler.swift',
     'Tests/VoxeliaCoreFoundationTests/ScalarVolumeSamplerTests.swift',
@@ -42,6 +47,11 @@ CHANGES = {
     "Tools/Tests/test_consolidation_check.py",
 }
 NEW_FILES = {
+    'Sources/VoxeliaImaging/ScalarSamplingGrid.swift',
+    'Sources/VoxeliaImaging/ScalarGridSampling.swift',
+    'Tests/VoxeliaCoreFoundationTests/ScalarGridSamplingTests.swift',
+    'Governance/CONSOLIDATION_GRID_CONTRACTS.json',
+
     'Sources/VoxeliaImaging/ScalarVolumeSampler.swift',
     'Tests/VoxeliaCoreFoundationTests/ScalarVolumeSamplerTests.swift',
     'Governance/CONSOLIDATION_SAMPLING_CONTRACTS.json',
@@ -177,8 +187,36 @@ def current_padding_source_errors(root: Path) -> list[str]:
     return errors
 
 
+
+def grid_contract_errors(root: Path) -> list[str]:
+    errors = []
+    contracts = {
+        "ScalarSamplingGrid.swift": ({"VoxeliaCore", "VoxeliaSpatial"}, (
+            "public struct ScalarSamplingGrid", "public struct ScalarSamplingDepth",
+            "columns.multipliedReportingOverflow(by: rows)", "(lastOffset - firstOffset).isFinite")),
+        "ScalarGridSampling.swift": ({"VoxeliaCore"}, (
+            "public struct ScalarGridSamplingRequest", "public enum ScalarGridSampling",
+            "Task.checkCancellation()", "outputBytes <= budget.maximumOutputBytes",
+            "work <= budget.maximumSampleCount", "let sampler = try ScalarVolumeSampler(",
+            "sampler.sample(atWorldPoint:", "coverageSum / Double(request.depth.sampleCount)")),
+    }
+    for name, (allowed, required) in contracts.items():
+        path = root / "Sources/VoxeliaImaging" / name
+        text = path.read_text()
+        if set(re.findall(r"(?m)^\s*import\s+(\w+)", text)) != allowed:
+            errors.append("grid owner boundary differs: " + name)
+        for token in (*required, "#if !arch(arm64)", "// SPDX-License-Identifier: MIT"):
+            if token not in text:
+                errors.append("grid contract missing: " + token)
+    record = json.loads((root / "Governance/CONSOLIDATION_GRID_CONTRACTS.json").read_text())
+    if (record.get("sourceCopiedFromLegacy") is not False or record.get("qualificationClaim") is not False
+            or record.get("entryCoreRevision") != "92ebdcad2ff884feccfc9b3e419eb62d39fd88c0"):
+        errors.append("grid successor record differs")
+    return errors
+
+
 def evaluate(root: Path, replay: bool = False) -> list[str]:
-    errors = inventory_errors(root) + image_contract_errors(root)
+    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root)
     # These continue to check current preserved owner, shader and source facts.
     # The predecessor's historical diff inventory/script entrypoints are
     # replayed at its exact baseline, never weakened to accept this successor.

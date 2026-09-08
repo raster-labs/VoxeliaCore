@@ -35,6 +35,16 @@
       "destination": "VoxeliaImaging.ScalarVolumeSampler",
       "implementation": "Relocate existing Core trilinear arithmetic and retain a delegating CPU compatibility API. Independently add nearest selection and explicit per-corner value-pipeline evaluation; no OneRender or OneRenderV2 source copied.",
       "tests": "Independent multilinear polynomial, physical support and singleton axes, representable neighbors at nearest ties, nonlinear LUT order, composed exclusions, negative affine calibration, rotated geometry and stable CPU refusals."
+    },
+    {
+      "id": "C14-C16-grid",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "2fb678726ec30633e0a8c840fc48f34ec4067e01",
+      "sourcePath": "Packages/OneRender/Sources/OneRender/ThickSlab.swift",
+      "concept": "Plane sampling and depth reductions over an explicitly calibrated source field, with physical geometry and validity kept separate from display.",
+      "destination": "VoxeliaImaging.ScalarGridSampling",
+      "implementation": "Independently authored grid/depth contracts and bounded reduction using the existing shared Core sampler. No legacy source copied.",
+      "tests": "Independent source-plane and oblique affine equations, negative calibration extrema, fractional support/coverage, deterministic identities, cancellation and checked work/payload admission."
     }
   ]
 }

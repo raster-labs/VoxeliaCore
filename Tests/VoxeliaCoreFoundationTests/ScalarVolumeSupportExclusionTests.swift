@@ -271,8 +271,8 @@ struct ScalarVolumeSupportExclusionTests {
       try ScalarVolumeSupportExclusion.exclude(source, policy: Self.policy(), maximumVoxelCount: 100)
     }
     let registry = ImagingRefusalRegistry.all
-    #expect(registry.count == 35)
-    #expect(registry.last?.code == "VOX-IMG-035")
+    #expect(registry.count == 40)
+    #expect(registry.last?.code == "VOX-IMG-040")
     #expect(ImagingRefusalRegistry.identity(for: .invalidExclusionPolicy).code == "VOX-IMG-017")
     #expect(ImagingRefusalRegistry.identity(for: .unsupportedExclusionLayout).code == "VOX-IMG-018")
     #expect(

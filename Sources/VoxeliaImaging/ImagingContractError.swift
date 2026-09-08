@@ -58,4 +58,9 @@ public enum ImagingContractError: Error, Equatable, Sendable {
     case samplingComponentInterpretationUnsupported
     case samplingTransformUnavailable
     case nonFiniteSampleValue
+    case invalidSamplingGrid
+    case invalidSamplingDepth
+    case invalidSamplingBudget
+    case samplingWorkOverflow
+    case samplingBudgetExceeded(field: ScalarSamplingBudgetField, required: Int, maximum: Int)
 }
