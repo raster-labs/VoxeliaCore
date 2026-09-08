@@ -401,8 +401,8 @@ struct StoredValueCodec {
     let bytesPerValue: Int
     let bitsStored: Int
     let lowBit: Int
-    let mask: UInt16
-    let signBit: UInt16
+    let mask: UInt32
+    let signBit: UInt32
     let signed: Bool
     let littleEndian: Bool
 
@@ -410,23 +410,30 @@ struct StoredValueCodec {
         bytesPerValue = volume.layout.encoding.bytesPerComponent
         bitsStored = volume.significantBits.bitsStored
         lowBit = volume.significantBits.highBit + 1 - bitsStored
-        mask = UInt16((UInt32(1) << UInt32(bitsStored)) - 1)
-        signBit = UInt16(1) << UInt16(bitsStored - 1)
+        mask = UInt32((UInt64(1) << UInt64(bitsStored)) - 1)
+        signBit = UInt32(1) << UInt32(bitsStored - 1)
         signed = volume.layout.encoding.isSigned
         littleEndian = volume.byteOrder == .littleEndian
     }
 
     @unsafe
     func decode(_ input: UnsafeBufferPointer<UInt8>, at offset: Int) -> Int64 {
-        let raw: UInt16
+        let raw: UInt32
         if bytesPerValue == 1 {
-            raw = unsafe UInt16(input[offset])
+            raw = unsafe UInt32(input[offset])
+        } else if bytesPerValue == 4 {
+            let a = unsafe UInt32(input[offset])
+            let b = unsafe UInt32(input[offset + 1])
+            let c = unsafe UInt32(input[offset + 2])
+            let d = unsafe UInt32(input[offset + 3])
+            raw = littleEndian ? a | (b << 8) | (c << 16) | (d << 24)
+                : (a << 24) | (b << 16) | (c << 8) | d
         } else {
-            let first = unsafe UInt16(input[offset])
-            let second = unsafe UInt16(input[offset + 1])
+            let first = unsafe UInt32(input[offset])
+            let second = unsafe UInt32(input[offset + 1])
             raw = littleEndian ? first | (second << 8) : (first << 8) | second
         }
-        let significant = (raw >> UInt16(lowBit)) & mask
+        let significant = (raw >> UInt32(lowBit)) & mask
         if signed, significant & signBit != 0 {
             return Int64(significant) - (Int64(1) << Int64(bitsStored))
         }
@@ -435,10 +442,15 @@ struct StoredValueCodec {
 
     @unsafe
     func encode(_ value: Int64, into bytes: UnsafeMutableBufferPointer<UInt8>, at offset: Int) {
-        let twos = value < 0 ? UInt16(truncatingIfNeeded: value) : UInt16(value)
-        let significant = (twos & mask) << UInt16(lowBit)
+        let twos = value < 0 ? UInt32(truncatingIfNeeded: value) : UInt32(value)
+        let significant = (twos & mask) << UInt32(lowBit)
         if bytesPerValue == 1 {
             unsafe bytes[offset] = UInt8(truncatingIfNeeded: significant)
+        } else if bytesPerValue == 4 {
+            for index in 0..<4 {
+                let shift = (littleEndian ? index : 3 - index) * 8
+                unsafe bytes[offset + index] = UInt8(truncatingIfNeeded: significant >> shift)
+            }
         } else if littleEndian {
             unsafe bytes[offset] = UInt8(truncatingIfNeeded: significant)
             unsafe bytes[offset + 1] = UInt8(truncatingIfNeeded: significant >> 8)

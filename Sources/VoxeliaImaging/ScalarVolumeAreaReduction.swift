@@ -71,9 +71,10 @@ public enum ScalarVolumeAreaReduction {
         }
         if outputCount == inputCount { return source }
         // Bound both interval coordinates and every possible signed weighted
-        // sum before allocation. Native scalar containers have at most 16 bits.
+        // sum before allocation, including the widest native stored-value range.
         let (_, overlapOverflow) = inputCount.multipliedReportingOverflow(by: outputCount)
-        let (_, sumOverflow) = Int64(inputCount).multipliedReportingOverflow(by: 65_535)
+        let maximumMagnitude = (Int64(1) << source.significantBits.bitsStored) - 1
+        let (_, sumOverflow) = Int64(inputCount).multipliedReportingOverflow(by: maximumMagnitude)
         guard !overlapOverflow, !sumOverflow else {
             throw ImagingContractError.areaReductionArithmeticOverflow
         }
@@ -160,7 +161,31 @@ public enum ScalarVolumeAreaReduction {
         innerCount: Int,
         outerCount: Int
     ) throws {
-        let scalar = IntegerStorageCodec(source)
+        if source.layout.encoding.bytesPerComponent == 4 {
+            try unsafe writeReducedSamples(
+                source: source, output: &output, inputCount: inputCount,
+                outputCount: outputCount, innerCount: innerCount, outerCount: outerCount,
+                scalar: IntegerStorageCodec<UInt32>(source))
+        } else {
+            try unsafe writeReducedSamples(
+                source: source, output: &output, inputCount: inputCount,
+                outputCount: outputCount, innerCount: innerCount, outerCount: outerCount,
+                scalar: IntegerStorageCodec<UInt16>(source))
+        }
+    }
+
+    // Specialize storage width once per operation so wider source support does
+    // not add branches or widen the established 8/16-bit sample loop.
+    @unsafe
+    private static func writeReducedSamples<Word: FixedWidthInteger & UnsignedInteger>(
+        source: NativeScalarVolume,
+        output: inout [UInt8],
+        inputCount: Int,
+        outputCount: Int,
+        innerCount: Int,
+        outerCount: Int,
+        scalar: IntegerStorageCodec<Word>
+    ) throws {
         let exclusion = source.storedValueExclusion
         let emptyValue = exclusion.lowerBound.map { max($0, scalar.minimum) }
         let totalWeight = Int64(inputCount)
@@ -231,10 +256,10 @@ public enum ScalarVolumeAreaReduction {
 
 /// Storage mechanics shared by this operator's read/write loops. Geometry,
 /// layout and arithmetic are admitted before either unchecked buffer is used.
-private struct IntegerStorageCodec {
+private struct IntegerStorageCodec<Word: FixedWidthInteger & UnsignedInteger> {
     let byteCount: Int
-    let shift: UInt16
-    let mask: UInt16
+    let shift: Word
+    let mask: Word
     let modulus: Int64
     let signed: Bool
     let littleEndian: Bool
@@ -243,9 +268,9 @@ private struct IntegerStorageCodec {
 
     init(_ source: NativeScalarVolume) {
         byteCount = source.layout.encoding.bytesPerComponent
-        shift = UInt16(source.significantBits.lowBit)
+        shift = Word(source.significantBits.lowBit)
         modulus = Int64(1) << source.significantBits.bitsStored
-        mask = UInt16(modulus - 1)
+        mask = Word(modulus - 1)
         signed = source.layout.encoding.isSigned
         littleEndian = source.byteOrder == .littleEndian
         minimum = signed ? -(modulus / 2) : 0
@@ -255,9 +280,15 @@ private struct IntegerStorageCodec {
     @unsafe
     @inline(__always)
     func read(_ bytes: UnsafeBufferPointer<UInt8>, offset: Int) -> Int64 {
-        var bits = unsafe UInt16(bytes[offset])
-        if byteCount == 2 {
-            let next = unsafe UInt16(bytes[offset + 1])
+        var bits = unsafe Word(bytes[offset])
+        if MemoryLayout<Word>.size == 4 {
+            let b = unsafe Word(bytes[offset + 1])
+            let c = unsafe Word(bytes[offset + 2])
+            let d = unsafe Word(bytes[offset + 3])
+            bits = littleEndian ? bits | (b << 8) | (c << 16) | (d << 24)
+                : (bits << 24) | (b << 16) | (c << 8) | d
+        } else if byteCount == 2 {
+            let next = unsafe Word(bytes[offset + 1])
             bits = littleEndian ? bits | next << 8 : bits << 8 | next
         }
         let value = Int64((bits >> shift) & mask)
@@ -267,9 +298,14 @@ private struct IntegerStorageCodec {
     @unsafe
     @inline(__always)
     func write(_ value: Int64, to bytes: UnsafeMutableBufferPointer<UInt8>, offset: Int) {
-        let bits = (UInt16(truncatingIfNeeded: value) & mask) << shift
+        let bits = (Word(truncatingIfNeeded: value) & mask) << shift
         if byteCount == 1 {
             unsafe bytes[offset] = UInt8(truncatingIfNeeded: bits)
+        } else if MemoryLayout<Word>.size == 4 {
+            for index in 0..<4 {
+                let shift = (littleEndian ? index : 3 - index) * 8
+                unsafe bytes[offset + index] = UInt8(truncatingIfNeeded: bits >> shift)
+            }
         } else {
             let low = UInt8(truncatingIfNeeded: bits)
             let high = UInt8(truncatingIfNeeded: bits >> 8)

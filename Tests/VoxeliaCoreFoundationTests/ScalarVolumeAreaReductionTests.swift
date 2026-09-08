@@ -109,7 +109,7 @@ struct ScalarVolumeAreaReductionTests {
                 let source = try makeVolume(
                     input, encoding: encoding, order: order, bits: stored, high: high)
                 let reduced = try ScalarVolumeAreaReduction.reduce(
-                    source, along: .x, to: 2, maximumByteCount: 4)
+                    source, along: .x, to: 2, maximumByteCount: 2 * encoding.bytesPerComponent)
                 let expected: [Int64] = encoding.isSigned ? [-13, 8] : [1, 31]
                 #expect(try (0..<2).map { try reduced.storedInteger(x: $0, y: 0, z: 0) } == expected)
                 #expect(reduced.byteOrder == order)
@@ -173,13 +173,12 @@ struct ScalarVolumeAreaReductionTests {
     ) throws -> NativeScalarVolume {
         var bytes = [UInt8]()
         for value in values {
-            let pattern = (UInt16(truncatingIfNeeded: value) & UInt16((1 << bits) - 1))
+            let pattern = (UInt64(bitPattern: value) & ((UInt64(1) << bits) - 1))
                 << (high + 1 - bits)
-            if encoding.bytesPerComponent == 1 {
-                bytes.append(UInt8(truncatingIfNeeded: pattern))
-            } else {
-                let pair = [UInt8(truncatingIfNeeded: pattern), UInt8(truncatingIfNeeded: pattern >> 8)]
-                bytes.append(contentsOf: order == .littleEndian ? pair : Array(pair.reversed()))
+            let width = encoding.bytesPerComponent
+            for index in 0..<width {
+                let shift = (order == .littleEndian ? index : width - 1 - index) * 8
+                bytes.append(UInt8(truncatingIfNeeded: pattern >> shift))
             }
         }
         let dimensions = try VolumeDimensions(x: values.count, y: 1, z: 1)

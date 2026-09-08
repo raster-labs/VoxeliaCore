@@ -15,6 +15,19 @@ import post_ph12_wlvoi_padding_check as predecessor
 BASE = "6ffe80d4441744770f9b2b00bf285f953fef278d"
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = {
+    "Governance/CONSOLIDATION_NATIVE32_CONTRACTS.json",
+    "Sources/VoxeliaImaging/NativeScalarVolume.swift",
+    "Sources/VoxeliaImaging/ScalarVolumeBoxReduction.swift",
+    "Sources/VoxeliaImaging/ScalarVolumeSupportExclusion.swift",
+    "Sources/VoxeliaImaging/VolumeLayout.swift",
+    "Sources/VoxeliaMetal/MetalContractError.swift",
+    "Sources/VoxeliaMetal/MetalRefusalRegistry.swift",
+    "Sources/VoxeliaMetal/MetalVolumeExecutor.swift",
+    "Sources/VoxeliaMetal/MetalVolumeResidency.swift",
+    "Sources/VoxeliaMetal/MetalWideScalarConversion.swift",
+    "Tests/VoxeliaCoreFoundationTests/NativeScalar32Tests.swift",
+    "Tests/VoxeliaCoreFoundationTests/PH08MetalDeviceTests.swift",
+
     'Sources/VoxeliaImaging/ScalarSamplingGrid.swift',
     'Sources/VoxeliaImaging/ScalarGridSampling.swift',
     'Tests/VoxeliaCoreFoundationTests/ScalarGridSamplingTests.swift',
@@ -47,6 +60,10 @@ CHANGES = {
     "Tools/Tests/test_consolidation_check.py",
 }
 NEW_FILES = {
+    "Sources/VoxeliaMetal/MetalWideScalarConversion.swift",
+    "Tests/VoxeliaCoreFoundationTests/NativeScalar32Tests.swift",
+    "Governance/CONSOLIDATION_NATIVE32_CONTRACTS.json",
+
     'Sources/VoxeliaImaging/ScalarSamplingGrid.swift',
     'Sources/VoxeliaImaging/ScalarGridSampling.swift',
     'Tests/VoxeliaCoreFoundationTests/ScalarGridSamplingTests.swift',
@@ -215,8 +232,43 @@ def grid_contract_errors(root: Path) -> list[str]:
     return errors
 
 
+
+def native32_contract_errors(root: Path) -> list[str]:
+    errors = []
+    record = json.loads((root / "Governance/CONSOLIDATION_NATIVE32_CONTRACTS.json").read_text())
+    if (record.get("entryCoreRevision") != "376d703bc2eae3c8ddd1a6d92cc1121c8589b7a9"
+            or record.get("sourceCopiedFromLegacy") is not False or record.get("qualificationClaim") is not False):
+        errors.append("native32 successor record differs")
+    contracts = {
+        "Sources/VoxeliaImaging/VolumeLayout.swift": ({"VoxeliaCore"}, (
+            "case unsignedInteger32", "case signedInteger32", "allocatedBits == 32")),
+        "Sources/VoxeliaImaging/NativeScalarVolume.swift": ({"VoxeliaCore", "VoxeliaSpatial", "VoxeliaStorage"}, (
+            "layout.encoding.bytesPerComponent == 4", "UInt64(1) << UInt64(significantBits.bitsStored)")),
+        "Sources/VoxeliaMetal/MetalWideScalarConversion.swift": (set(), (
+            "Double(converted) == original", "throw MetalContractError.deviceScalarConversionInexact")),
+    }
+    for name, (imports, tokens) in contracts.items():
+        text = (root / name).read_text()
+        if set(re.findall(r"(?m)^\s*import\s+(\w+)", text)) != imports:
+            errors.append("native32 owner boundary differs: " + name)
+        for token in (*tokens, "// SPDX-License-Identifier: MIT", "#if !arch(arm64)"):
+            if token not in text:
+                errors.append("native32 contract missing: " + token)
+    for name in ("MetalVolumeResidency.swift", "MetalVolumeExecutor.swift"):
+        text = (root / "Sources/VoxeliaMetal" / name).read_text()
+        if "MetalWideScalarConversion.requireExact(calibrated, converted: sample)" not in text:
+            errors.append("native32 device precision guard missing: " + name)
+    area = (root / "Sources/VoxeliaImaging/ScalarVolumeAreaReduction.swift").read_text()
+    if "multipliedReportingOverflow(by: maximumMagnitude)" not in area:
+        errors.append("native32 area arithmetic magnitude is not bounded")
+    box = (root / "Sources/VoxeliaImaging/ScalarVolumeBoxReduction.swift").read_text()
+    if "public static let maximumFactor = 8" not in box:
+        errors.append("native32 box accumulation bound needs a successor proof")
+    return errors
+
+
 def evaluate(root: Path, replay: bool = False) -> list[str]:
-    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root)
+    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root)
     # These continue to check current preserved owner, shader and source facts.
     # The predecessor's historical diff inventory/script entrypoints are
     # replayed at its exact baseline, never weakened to accept this successor.
@@ -249,6 +301,18 @@ def evaluate(root: Path, replay: bool = False) -> list[str]:
                     "-s", "Tools/Tests", "-p", "test_post_ph12_wlvoi_padding_check.py")
                 if tests.returncode:
                     errors.append("exact predecessor checker tests did not pass")
+        with tempfile.TemporaryDirectory(prefix="voxelia-consolidation-contracts-predecessor-") as scratch:
+            clone = Path(scratch) / "source"
+            result = run(root, "git", "clone", "--quiet", "--no-local", "--no-checkout", str(root), str(clone))
+            if result.returncode or run(clone, "git", "checkout", "--quiet", "--detach",
+                                       "376d703bc2eae3c8ddd1a6d92cc1121c8589b7a9").returncode:
+                errors.append("shared-contract predecessor revision unavailable")
+            else:
+                if run(clone, sys.executable, "Tools/consolidation_check.py", "conformance").returncode:
+                    errors.append("exact shared-contract predecessor conformance did not pass")
+                if run(clone, sys.executable, "-m", "unittest", "discover", "-s", "Tools/Tests",
+                       "-p", "test_consolidation_check.py").returncode:
+                    errors.append("exact shared-contract predecessor checker tests did not pass")
     return errors
 
 

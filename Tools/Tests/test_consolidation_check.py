@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from consolidation_check import grid_contract_errors, operator_errors, sampling_contract_errors
+from consolidation_check import grid_contract_errors, native32_contract_errors, operator_errors, sampling_contract_errors
 
 
 class ConsolidationBoundaryTests(unittest.TestCase):
@@ -62,6 +62,35 @@ class ConsolidationBoundaryTests(unittest.TestCase):
                     self.assertTrue(grid_contract_errors(copy))
             target.write_text(source + "\nimport VoxeliaMedical\n")
             self.assertTrue(grid_contract_errors(copy))
+
+
+    def test_wide_sources_cannot_bypass_either_device_precision_guard(self):
+        root = Path(__file__).resolve().parents[2]
+        files = ("Governance/CONSOLIDATION_NATIVE32_CONTRACTS.json", "Sources/VoxeliaImaging/VolumeLayout.swift",
+                 "Sources/VoxeliaImaging/NativeScalarVolume.swift", "Sources/VoxeliaMetal/MetalWideScalarConversion.swift",
+                 "Sources/VoxeliaMetal/MetalVolumeResidency.swift", "Sources/VoxeliaMetal/MetalVolumeExecutor.swift",
+                 "Sources/VoxeliaImaging/ScalarVolumeAreaReduction.swift", "Sources/VoxeliaImaging/ScalarVolumeBoxReduction.swift")
+        with tempfile.TemporaryDirectory() as scratch:
+            candidate = Path(scratch)
+            for name in files:
+                target = candidate / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((root / name).read_bytes())
+            self.assertEqual(native32_contract_errors(candidate), [])
+            for name, token in [
+                ("Sources/VoxeliaMetal/MetalWideScalarConversion.swift", "Double(converted) == original"),
+                ("Sources/VoxeliaMetal/MetalVolumeResidency.swift", "MetalWideScalarConversion.requireExact(calibrated, converted: sample)"),
+                ("Sources/VoxeliaMetal/MetalVolumeExecutor.swift", "MetalWideScalarConversion.requireExact(calibrated, converted: sample)"),
+                ("Sources/VoxeliaImaging/ScalarVolumeAreaReduction.swift", "multipliedReportingOverflow(by: maximumMagnitude)"),
+            ]:
+                path = candidate / name
+                original = path.read_text()
+                path.write_text(original.replace(token, "removed"))
+                self.assertTrue(native32_contract_errors(candidate), name)
+                path.write_text(original)
+            path = candidate / "Sources/VoxeliaImaging/VolumeLayout.swift"
+            path.write_text(path.read_text() + "\nimport DICOMAdapter\n")
+            self.assertTrue(native32_contract_errors(candidate))
 
 
 if __name__ == "__main__":

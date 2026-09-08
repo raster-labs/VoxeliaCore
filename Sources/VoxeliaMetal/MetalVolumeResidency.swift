@@ -712,6 +712,31 @@ public actor MetalVolumeResidency {
     return volume.layout.dimensions.voxelCount
   }
 
+  /// Wide native samples stay exact in CPU storage. The existing Float GPU
+  /// path admits them only when every included calibrated value is exactly
+  /// representable; padding remains an excluded sample before conversion.
+  private func forEachWideCalibratedSample(
+    _ volume: NativeScalarVolume, _ body: (Int, Float) throws -> Void
+  ) throws {
+    let dimensions = volume.layout.dimensions
+    for z in 0..<dimensions.z {
+      try Task.checkCancellation()
+      for y in 0..<dimensions.y {
+        for x in 0..<dimensions.x {
+          let index = (z * dimensions.y + y) * dimensions.x + x
+          if let calibrated = try volume.calibratedIncludedValue(x: x, y: y, z: z) {
+            let sample = Float(calibrated)
+            guard sample.isFinite else { throw MetalContractError.deviceScalarConversionNotFinite }
+            try MetalWideScalarConversion.requireExact(calibrated, converted: sample)
+            try body(index, sample)
+          } else {
+            try body(index, MetalScalarSampleEncoding.excluded)
+          }
+        }
+      }
+    }
+  }
+
   @unsafe
   private func forEachCalibratedSample(
     _ volume: NativeScalarVolume,
@@ -719,6 +744,8 @@ public actor MetalVolumeResidency {
   ) throws {
     try unsafe volume.storage.withUnsafeBytes { source in
       switch volume.layout.encoding {
+      case .unsignedInteger32, .signedInteger32:
+        try forEachWideCalibratedSample(volume, body)
       case .unsignedInteger8:
         try unsafe forEachEightBitCalibratedSample(
           source,

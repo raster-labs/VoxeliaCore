@@ -1109,6 +1109,9 @@ public actor MetalVolumeExecutor {
             guard sample.isFinite else {
               throw MetalContractError.deviceScalarConversionNotFinite
             }
+            if volume.layout.encoding.bytesPerComponent == 4 {
+              try MetalWideScalarConversion.requireExact(calibrated, converted: sample)
+            }
             samples.append(sample)
           } else {
             samples.append(MetalScalarSampleEncoding.excluded)
