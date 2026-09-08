@@ -45,6 +45,7 @@ PRODUCTION_FILES = {
     # Resident block-range skipping successor (AGENTS.md, 2026-09-07): the
     # session-owned range buffer is linted with the resident production set.
     "Sources/VoxeliaMetal/MetalResidentBlockRanges.swift",
+    "Sources/VoxeliaMetal/MetalGradientField.swift",
 }
 TEST_FILES = {
     "Tests/VoxeliaCoreFoundationTests/D83MetalVolumeResidencyOptimizationTests.swift",
@@ -76,7 +77,7 @@ EXPECTED_INVENTORY = {
     *(
         ('M', path)
         for path in PRODUCTION_FILES
-        if not path.endswith(("MetalScalarSampleEncoding.swift", "MetalResidentBlockRanges.swift"))
+        if not path.endswith(("MetalScalarSampleEncoding.swift", "MetalResidentBlockRanges.swift", "MetalGradientField.swift"))
     ),
     ("A", "Sources/VoxeliaMetal/MetalScalarSampleEncoding.swift"),
     *(('M', path) for path in TEST_FILES),
@@ -128,6 +129,15 @@ EXPECTED_INVENTORY = {
     # Explicit current-frame cubic B-spline successor, same presentation taps.
     ("A", "Governance/POST_PH12_CURRENT_FRAME_RECONSTRUCTION.json"),
     ("A", "Governance/POST_PH12_CURRENT_FRAME_COST.json"),
+    # Display-only quantization and exact unit-opacity completion successor.
+    ("A", "Sources/VoxeliaMetal/MetalPresentationQuantization.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/DisplayQuantizationAndOpaqueRayTests.swift"),
+    ("A", "Governance/POST_PH12_DISPLAY_QUANTIZATION.json"),
+    ("A", "Governance/POST_PH12_INTERIOR_GRADIENT_EXECUTION.json"),
+    ("A", "Governance/POST_PH12_GRADIENT_FIELD_FILTERING.json"),
+    ("A", "Governance/POST_PH12_EDGE_PRESERVING_RECONSTRUCTION.json"),
+    ("A", "Sources/VoxeliaMetal/MetalGradientField.swift"),
+    ("A", "Tests/VoxeliaCoreFoundationTests/GradientFieldFilteringTests.swift"),
     # Presentation reconstruction successor (AGENTS.md, 2026-09-06): a quality
     # commitment may carry an edge-clamped box-average radius that the
     # presentation fragment applies while mapping the ray raster onto the

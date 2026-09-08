@@ -184,13 +184,11 @@ public actor MetalVolumeExecutor {
     guard
       let presentationVertex = library.makeFunction(
         name: MetalShaderAuthority.presentationVertexEntryPoint
-      ),
-      let presentationFragment = library.makeFunction(
-        name: MetalShaderAuthority.presentationFragmentEntryPoint
       )
     else {
       throw MetalContractError.shaderEntryPointMissing
     }
+    let presentationFragment = try MetalPresentationQuantization.fragment(in: library)
     do {
       pipeline = try device.makeComputePipelineState(function: function)
     } catch {
@@ -1009,6 +1007,11 @@ public actor MetalVolumeExecutor {
     }
   }
 
+  nonisolated private static func packedLighting(_ scene: RenderScene) -> Float {
+    guard scene.lighting == .physicalGradientHeadlight else { return 0 }
+    return scene.headlightPolicy?.gradientFieldFilter == .binomialSevenTap ? 2 : 1
+  }
+
   nonisolated private static func headlightPolicyRow(
     _ policy: RenderHeadlightPolicy?,
     quality: RenderQualityCommitment
@@ -1113,6 +1116,14 @@ public actor MetalVolumeExecutor {
         }
       }
     }
+    let filter = request.scene.headlightPolicy?.gradientFieldFilter ?? .none
+    if filter != .none {
+      let storedCount = try MetalGradientField.storedSampleCount(samples.count, filter: filter)
+      samples.append(contentsOf: repeatElement(0, count: storedCount - samples.count))
+      try unsafe samples.withUnsafeMutableBufferPointer { pointer in
+        try unsafe MetalGradientField.prepare(samples: pointer, dimensions: dimensions, filter: filter)
+      }
+    }
     var controlRows = [SIMD4<Float>]()
     controlRows.reserveCapacity(request.scene.transferFunction.controlPoints.count * 2)
     for point in request.scene.transferFunction.controlPoints {
@@ -1139,7 +1150,7 @@ public actor MetalVolumeExecutor {
       SIMD4(
         Float(request.quality.sampleStepLength),
         Float(request.quality.referenceSampleLength),
-        Float(request.scene.lighting.rawValue),
+        Self.packedLighting(request.scene),
         volume.storedValueExclusion.lowerBound == nil ? 0 : 1
       ),
       Self.presentationPolicyRow(
@@ -1243,7 +1254,7 @@ public actor MetalVolumeExecutor {
       SIMD4(
         Float(request.quality.sampleStepLength),
         Float(request.quality.referenceSampleLength),
-        Float(request.scene.lighting.rawValue),
+        Self.packedLighting(request.scene),
         volume.storedValueExclusion.lowerBound == nil ? 0 : 1
       ),
       try Self.presentationPolicyRow(
@@ -1275,8 +1286,10 @@ public actor MetalVolumeExecutor {
           allocationShape.viewportRows,
           allocationShape.samplesPerRay,
           // Box radii occupy 0...4 and cannot accompany a mapped raster.
-          // Code 8 selects cubic B-spline mapping without changing this row.
-          request.quality.usesCubicBSplineReconstruction ? 8 : reconstructionRadius
+          // Codes 8 and 9 select cubic B-spline and current-frame edge-
+          // preserving colour reconstruction without changing this row.
+          request.quality.usesEdgePreservingReconstruction ? 9
+            : request.quality.usesCubicBSplineReconstruction ? 8 : reconstructionRadius
         ),
         SIMD4(
           allocationShape.presentationColumns,
@@ -1579,7 +1592,7 @@ public actor MetalVolumeExecutor {
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
     let threadHeight = max(
       1,
-      min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, request.viewport.rows)
+      min(4, min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, request.viewport.rows))
     )
     encoder.dispatchThreads(
       MTLSize(width: request.viewport.columns, height: request.viewport.rows, depth: 1),
@@ -1676,7 +1689,7 @@ public actor MetalVolumeExecutor {
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
     let threadHeight = max(
       1,
-      min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, request.viewport.rows)
+      min(4, min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, request.viewport.rows))
     )
     encoder.dispatchThreads(
       MTLSize(width: request.viewport.columns, height: request.viewport.rows, depth: 1),
@@ -1710,6 +1723,16 @@ public actor MetalVolumeExecutor {
     physicalLifetime: MetalPhysicalAllocationLifetimeProbe,
     blockRanges: (any MTLBuffer)? = nil
   ) throws -> PreparedPresentationFrame {
+    let filter = request.scene.headlightPolicy?.gradientFieldFilter ?? .none
+    guard filter == .none || resident.useToken.handle.gradientFieldFilter == filter else {
+      throw MetalContractError.residentGradientFieldMismatch
+    }
+    let requiredSamples = try MetalGradientField.storedSampleCount(
+      request.scene.volume.layout.dimensions.voxelCount, filter: filter)
+    let requiredBytes = try checkedByteCount(count: requiredSamples, stride: MemoryLayout<Float>.stride)
+    guard resident.buffer.buffer.length >= requiredBytes else {
+      throw MetalContractError.residentVolumeAccountingMismatch
+    }
     let started = DispatchTime.now().uptimeNanoseconds
     guard
       let controlBuffer = unsafe makeBuffer(prepared.controlRows),
@@ -1746,7 +1769,7 @@ public actor MetalVolumeExecutor {
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, rayColumns))
     let threadHeight = max(
       1,
-      min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, rayRows)
+      min(4, min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, rayRows))
     )
     encoder.dispatchThreads(
       MTLSize(width: rayColumns, height: rayRows, depth: 1),

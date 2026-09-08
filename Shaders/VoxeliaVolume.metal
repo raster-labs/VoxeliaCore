@@ -118,6 +118,100 @@ static float3 physicalGradient(
     // Central differences over `stencilRadius` voxels per side. Radius one is
     // the historical stencil; a wider radius averages acquisition noise out of
     // the surface normal at the cost of sub-stencil shading detail.
+    const float3 fastFraction = index - floor(index);
+    if (stencilRadius == 1.0f && all(index >= 1.0f)
+        && all(index < float3(dimensions - 2u))
+        && all(fastFraction > 0.0f) && all(fastFraction < 1.0f)) {
+        // The central eight corners contribute to all three differences.
+        // Load them once, then load eight outer neighbours per axis.
+        const uint3 base = uint3(index);
+        const uint plane = dimensions.x * dimensions.y;
+        const uint linear = (base.z * dimensions.y + base.y) * dimensions.x + base.x;
+        const uint strides[3] = {1u, dimensions.x, plane};
+        float central[8];
+        bool valid = true;
+        for (uint corner = 0; corner < 8; ++corner) {
+            central[corner] = samples[linear + (corner & 1u)
+                + ((corner >> 1u) & 1u) * dimensions.x + (corner >> 2u) * plane];
+            valid = valid && as_type<uint>(central[corner]) != voxeliaExcludedSampleBitPattern;
+        }
+        float3 gradient = float3(0.0f);
+        for (uint axis = 0; axis < 3; ++axis) {
+            const uint otherAxis = (axis + 1u) % 3u;
+            const uint lastAxis = (axis + 2u) % 3u;
+            for (uint corner = 0; corner < 4; ++corner) {
+                const uint otherOffset = corner & 1u;
+                const uint lastOffset = corner >> 1u;
+                const uint point = linear + otherOffset * strides[otherAxis]
+                    + lastOffset * strides[lastAxis];
+                const float low = samples[point - strides[axis]];
+                const float high = samples[point + 2u * strides[axis]];
+                valid = valid && as_type<uint>(low) != voxeliaExcludedSampleBitPattern
+                    && as_type<uint>(high) != voxeliaExcludedSampleBitPattern;
+                const uint centralCorner = (otherOffset << otherAxis) | (lastOffset << lastAxis);
+                const float lowDifference = central[centralCorner | (1u << axis)] - low;
+                const float highDifference = high - central[centralCorner];
+                const float weight =
+                    (otherOffset == 0 ? 1.0f - fastFraction[otherAxis] : fastFraction[otherAxis])
+                    * (lastOffset == 0 ? 1.0f - fastFraction[lastAxis] : fastFraction[lastAxis]);
+                gradient[axis] += ((1.0f - fastFraction[axis]) * lowDifference
+                    + fastFraction[axis] * highDifference) * weight;
+            }
+        }
+        if (!valid) {
+            available = false;
+            return float3(0.0f);
+        }
+        if (all(isfinite(gradient))) {
+            available = true;
+            gradient /= 2.0f * spacing;
+            return xAxis * gradient.x + yAxis * gradient.y + zAxis * gradient.z;
+        }
+    }
+    // In the interior, interpolation and a central difference commute.
+    // Reuse one set of eight weights for all three gradient components
+    // instead of reconstructing six complete scalar neighbourhoods.
+    const float3 upper = float3(dimensions - 1u);
+    if (all(index >= float3(stencilRadius)) && all(index < upper - float3(stencilRadius))) {
+        const uint3 base = uint3(index);
+        const float3 fraction = index - float3(base);
+        const uint plane = dimensions.x * dimensions.y;
+        const uint radius = uint(stencilRadius);
+        float3 latticeGradient = float3(0.0f);
+        bool finiteDifferences = true;
+        for (uint corner = 0; corner < 8; ++corner) {
+            const uint3 offset = uint3(corner & 1u, (corner >> 1u) & 1u, corner >> 2u);
+            const float weight =
+                (offset.x == 1u ? fraction.x : 1.0f - fraction.x) *
+                (offset.y == 1u ? fraction.y : 1.0f - fraction.y) *
+                (offset.z == 1u ? fraction.z : 1.0f - fraction.z);
+            if (weight <= 0.0f) { continue; }
+            const uint3 voxel = base + offset;
+            const uint linear = voxel.x + voxel.y * dimensions.x + voxel.z * plane;
+            const float3 low = float3(samples[linear - radius],
+                samples[linear - radius * dimensions.x], samples[linear - radius * plane]);
+            const float3 high = float3(samples[linear + radius],
+                samples[linear + radius * dimensions.x], samples[linear + radius * plane]);
+            if (any(as_type<uint3>(low) == uint3(voxeliaExcludedSampleBitPattern))
+                || any(as_type<uint3>(high) == uint3(voxeliaExcludedSampleBitPattern))) {
+                available = false;
+                return float3(0.0f);
+            }
+            const float3 difference = high - low;
+            if (!all(isfinite(difference))) {
+                finiteDifferences = false;
+                break;
+            }
+            latticeGradient += difference * weight;
+        }
+        if (finiteDifferences && all(isfinite(latticeGradient))) {
+            available = true;
+            const float3 gradient = latticeGradient / (2.0f * stencilRadius * spacing);
+            return xAxis * gradient.x + yAxis * gradient.y + zAxis * gradient.z;
+        }
+    }
+    // Edge clamping, half-voxel support and extreme-value arithmetic retain
+    // the established reconstruction path.
     const VoxeliaTrilinearSample xLow = trilinear(
         samples, dimensions, index - float3(stencilRadius, 0, 0)
     );
@@ -280,7 +374,8 @@ kernel void voxeliaVolumeRaycast(
             if (physicalGradientHeadlight && classified.w > 0.001f) {
                 bool gradientAvailable = false;
                 const float3 gradient = physicalGradient(
-                    samples,
+                    vectors[8].z >= 1.5f
+                        ? samples + dimensions.x * dimensions.y * dimensions.z : samples,
                     dimensions,
                     index,
                     volumeSpacing,
@@ -329,6 +424,11 @@ kernel void voxeliaVolumeRaycast(
             const float weight = (1.0f - accumulated.w) * correctedOpacity;
             accumulated.xyz += weight * classified.xyz;
             accumulated.w += weight;
+        }
+        // Once opacity is exactly one, every later finite contribution has
+        // zero weight. Stop without introducing an opacity tolerance.
+        if (accumulated.w == 1.0f) {
+            break;
         }
         travelled += sampleLength;
     }
@@ -387,17 +487,41 @@ static inline float voxeliaBSplineWeight(float t) {
     return 0.0f;
 }
 
-fragment half4 voxeliaPresentationFragment(
-    VoxeliaPresentationVertex input [[stage_in]],
-    const device float4 *pixels [[buffer(0)]],
-    const device uint4 *counts [[buffer(1)]],
-    const device float4 *vectors [[buffer(2)]],
-    device float4 *history [[buffer(3)]]
+static float3 voxeliaQuantizeDisplay(float3 linear, uint2 position) {
+    // Zero-mean ordered rounding over each 8x8 tile. One rank is shared by
+    // all colour channels to avoid chromatic noise. No camera/time/history
+    // enters the phase, so identical frames cannot shimmer while stopped.
+    uint rank = 0u;
+    for (uint bit = 0u; bit < 3u; ++bit) {
+        const uint x = (position.x >> bit) & 1u;
+        const uint y = (position.y >> bit) & 1u;
+        rank |= (x ^ y) << (5u - 2u * bit);
+        rank |= y << (4u - 2u * bit);
+    }
+    const float phase = (float(rank) + 0.5f) / 64.0f - 0.5f;
+    const float3 encoded = select(
+        1.055f * pow(linear, float3(1.0f / 2.4f)) - 0.055f,
+        12.92f * linear, linear <= float3(0.0031308f));
+    // Pick an adjacent sRGB8 code, then return its linear centre so the
+    // render target applies its sRGB transfer exactly once. Retain Float
+    // precision through this boundary instead of rounding to half first.
+    const float3 code = clamp(floor(encoded * 255.0f + 0.5f + phase), 0.0f, 255.0f) / 255.0f;
+    return select(pow((code + 0.055f) / 1.055f, float3(2.4f)),
+        code / 12.92f, code <= float3(0.04045f));
+}
+
+static float4 voxeliaReconstructPresentation(
+    VoxeliaPresentationVertex input,
+    const device float4 *pixels,
+    const device uint4 *counts,
+    const device float4 *vectors,
+    device float4 *history
 ) {
     const uint columns = counts[1].x;
     const uint rows = counts[1].y;
     const uint reconstructionRadius = counts[1].w;
-    const bool cubicBSpline = reconstructionRadius == 8u;
+    const bool edgePreserving = reconstructionRadius == 9u;
+    const bool cubicBSpline = reconstructionRadius == 8u || edgePreserving;
     // Third count row: the presented raster the rays are mapped onto and
     // whether this frame writes the history raster. A zero raster maps the
     // rays one to one.
@@ -410,7 +534,7 @@ fragment half4 voxeliaPresentationFragment(
     const bool historyPresented = vectors[9].w >= 0.5f;
     const uint2 position = uint2(input.position.xy);
     if (position.x >= presentationColumns || position.y >= presentationRows) {
-        return half4(0.0h);
+        return float4(0.0f);
     }
     const uint index = position.x + position.y * presentationColumns;
     float4 reconstructed;
@@ -490,6 +614,44 @@ fragment half4 voxeliaPresentationFragment(
         const float neighbourCount = float((2 * radius + 1) * (2 * radius + 1));
         reconstructed = accumulated / neighbourCount;
     }
+    // Refine only current-frame colour. The range weights exclude contrast
+    // and coverage edges; the original cubic alpha remains authoritative.
+    // The support is fixed at 36 ray taps, with no allocation or extra pass.
+    if (edgePreserving) {
+        const float2 scale = float2(
+            columns > 1u ? float(columns - 1u) / float(max(presentationColumns, 2u) - 1u) : 0.0f,
+            rows > 1u ? float(rows - 1u) / float(max(presentationRows, 2u) - 1u) : 0.0f);
+        const float2 sample = float2(position) * scale;
+        const int2 base = int2(floor(sample));
+        const float2 fraction = sample - float2(base);
+        float3 filtered = float3(0.0f);
+        float weightSum = 0.0f;
+        float rowWeights[6];
+        float columnWeights[6];
+        for (int offset = 0; offset < 6; ++offset) {
+            rowWeights[offset] = voxeliaBSplineWeight((float(offset - 2) - fraction.y) / 1.5f);
+            columnWeights[offset] = voxeliaBSplineWeight((float(offset - 2) - fraction.x) / 1.5f);
+        }
+        for (int rowOffset = -2; rowOffset <= 3; ++rowOffset) {
+            const float rowWeight = rowWeights[rowOffset + 2];
+            for (int columnOffset = -2; columnOffset <= 3; ++columnOffset) {
+                const float columnWeight = columnWeights[columnOffset + 2];
+                const uint2 neighbourPosition = uint2(clamp(base + int2(columnOffset, rowOffset),
+                    int2(0), int2(columns - 1u, rows - 1u)));
+                const float4 neighbour = pixels[neighbourPosition.x + neighbourPosition.y * columns];
+                const float4 delta = neighbour - reconstructed;
+                const float distance = dot(delta.xyz, delta.xyz) / (3.0f * 0.12f * 0.12f)
+                    + delta.w * delta.w / (0.05f * 0.05f);
+                const float range = max(0.0f, 1.0f - distance);
+                const float weight = columnWeight * rowWeight * range * range;
+                filtered += neighbour.xyz * weight;
+                weightSum += weight;
+            }
+        }
+        if (weightSum > 0.0f) {
+            reconstructed.xyz = min(filtered / weightSum, reconstructed.w);
+        }
+    }
     // Temporal reconstruction: blend this frame's share of the history
     // raster into the current one, and keep the result as the history for
     // the next frame when this frame writes it.
@@ -499,5 +661,29 @@ fragment half4 voxeliaPresentationFragment(
     if (historyWrite) {
         history[index] = reconstructed;
     }
-    return half4(clamp(reconstructed, 0.0f, 1.0f));
+    return clamp(reconstructed, 0.0f, 1.0f);
+}
+
+// Preserve the established floating-point reconstruction entry point.
+fragment half4 voxeliaPresentationFragment(
+    VoxeliaPresentationVertex input [[stage_in]],
+    const device float4 *pixels [[buffer(0)]],
+    const device uint4 *counts [[buffer(1)]],
+    const device float4 *vectors [[buffer(2)]],
+    device float4 *history [[buffer(3)]]
+) {
+    return half4(voxeliaReconstructPresentation(input, pixels, counts, vectors, history));
+}
+
+// The production executor binds this to its sRGB8 display target. Quantizing
+// only here leaves the raw rays and retained linear history untouched.
+fragment float4 voxeliaDisplayFragment(
+    VoxeliaPresentationVertex input [[stage_in]],
+    const device float4 *pixels [[buffer(0)]],
+    const device uint4 *counts [[buffer(1)]],
+    const device float4 *vectors [[buffer(2)]],
+    device float4 *history [[buffer(3)]]
+) {
+    const float4 linear = voxeliaReconstructPresentation(input, pixels, counts, vectors, history);
+    return float4(min(voxeliaQuantizeDisplay(linear.xyz, uint2(input.position.xy)), linear.w), linear.w);
 }

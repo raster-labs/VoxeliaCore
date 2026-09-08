@@ -754,3 +754,93 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   record. Check independent numerical witnesses and exact synthetic parity
   with both predecessor kernels; direct GPU timing is synthetic component
   evidence, not an integrated or universal performance verdict.
+
+## Display banding and opaque-ray optimization successor
+
+- The owner's 2026-09-08 direction to optimize further and remove rings at
+  rest and during Spin authorizes `codex/voxelia-rings-optimization` from
+  merged Core main `ab3c7a281f7b2c4adb6ccef3a03e9444653ba05d`.
+- Core owns display quantization: an additive fragment for the fixed sRGB8 presentation
+  pipeline for bounded, deterministic ordered rounding after reconstruction
+  and history writes. Keep full Float precision to that boundary; preserve
+  alpha, black/white endpoints and premultiplied bounds. The established
+  fragment retains historical half-rounded float witness output. Source
+  authority admits both fragments; production binds the display fragment.
+- Stop marching only at exactly unit accumulated opacity. No approximate
+  termination, new ray, pass, residency resource, material value, DICOM
+  semantics, UI contract, fallback or public API. Preserve raw scalar and
+  float readback results; rebuild all five source-pinned artifacts.
+- Verify independent quantization/endpoint/history/temporal witnesses,
+  opaque and translucent integration equivalence, and optimized component
+  and app cadence. Keep study-derived evidence private and historical records
+  unchanged. Local verification creates no clinical or release claim.
+
+## Interior-gradient execution successor
+
+- The same optimization instruction authorizes a successor from
+  `1b77ce85862dd666cf90f487ef71d36b1cf4f9fb`: fuse the interior central
+  differences by interpolating the three lattice gradients with one set of
+  eight weights. Retain the existing reconstruction at boundaries and when
+  finite neighbour differences cannot be represented. Positive-weight
+  excluded contributors still make the gradient unavailable.
+- This is algebraic reuse with Float reassociation, not a claim of bitwise
+  unchanged shaded pixels. Preserve the physical stencil, spacing,
+  orientation, confidence and material values. Verify independently derived
+  polynomial/affine gradients and retained boundary/exclusion witnesses.
+- Bound dispatch groups to at most four SIMD rows, retaining full raster
+  coverage and device bounds. All three execution paths use the same cap;
+  resource and admission counts stay unchanged. Rebuild five artifacts and
+  repeat full verification. Raster owns any reinvestment in finer sampling;
+  no sampling policy or Medical value is added here.
+
+
+## Explicit gradient-field filtering successor
+
+- The same owner's 2026-09-08 instruction to remove rings both stopped and
+  spinning authorizes this successor from `e257a6bb3f52b4c58a212a5bd21d38119fc99423`.
+  The bounded authority supersedes earlier no-new-resource/API limits only
+  for an explicit renderer-neutral lighting-field option.
+- Add an identity-bearing optional seven-tap binomial scalar filter for
+  gradients. The default preserves historical identities and execution.
+  Medical owns adoption for named presets; Core defines no default selection.
+- Keep original calibrated samples as the first plane of the existing buffer.
+  Publish a filtered second plane only when explicitly requested. Both planes
+  belong to one physical allocation and one reservation. Exact preflight,
+  publication, replacement, eviction and close include the complete footprint.
+  Preserve the four transient frame buffers and all shader binding slots.
+- Prepare the second plane once at publication, with separable x/y/z passes,
+  edge clamping, renormalized included support, excluded centres preserved,
+  relative Double arithmetic and only one bounded line of CPU scratch. Source
+  classification, coverage, opacity, geometry, block ranges and data identity
+  remain untouched. No frame-history filtering or additional rays.
+- Nonresident execution supports the same explicit policy and accounts both
+  sample planes. A resident scene requiring an unprepared lighting field
+  refuses with `VOX-MTL-041`; never silently replace its committed shading.
+- Verify independent tensor convolution, exact constants, exclusions,
+  identity/default compatibility, alpha preservation, admission refusal and
+  balanced lifetime, plus integrated motion/cadence. Rebuild all five governed
+  artifacts, extend the active inventory and keep predecessor records intact.
+  Private study checks remain outside Git. No clinical or release claim.
+- Initial preflight may explicitly admit a lighting field needed by a later
+  scene while preserving the current scene's request identity and pixels.
+  Require that storage to satisfy the current scene too; never permit an
+  underprepared override. Product composition derives catalogue requirements
+  from owner mappings and publishes the admitted field once.
+
+## Current-frame contour reconstruction and shared-gradient successor
+
+- The owner's continued instruction to fix the remaining contours and verification
+  failures, with no slower interaction, authorizes this successor from `e2607f4e19202975cc7cc877e061ea4999455339`.
+- Add an explicit quality-identity-bound current-frame edge-preserving colour
+  reconstruction. Require the existing cubic mapping; retain its exact alpha.
+  Use fixed nonnegative support and colour/coverage range weights. Preserve
+  absent-option identities, source samples, classification, ray raster/step,
+  resource counts and history behavior. Raster owns product selection.
+- Share the eight central lattice values across the three radius-one interior
+  gradient differences, reducing distinct scalar loads from 48 to 32. Retain
+  historical fallback for boundaries, zero interpolation weights, other radii
+  and unrepresentable differences. Verify Float reassociation against independent
+  gradients and exclusion witnesses; do not claim bit-exact shaded pixels.
+- Verify independent reconstruction/edge/alpha/history/identity/packing witnesses,
+  all five artifacts, and paired complete compute-plus-presentation GPU timings.
+  Study-derived evidence remains private. No clinical/release claim is created.

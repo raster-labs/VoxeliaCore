@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordId": "POST-PH12-EDGE-PRESERVING-RECONSTRUCTION-001",
+  "authority": {
+    "kind": "product_owner_instruction",
+    "date": "2026-09-08",
+    "statement": "Fix remaining contours and verification failures without slower interaction."
+  },
+  "entryBase": {
+    "commit": "e2607f4e19202975cc7cc877e061ea4999455339"
+  },
+  "scope": [
+    "Optional quality identity v7 selects current-frame colour reconstruction with fixed 36-tap support and nonnegative colour/coverage range weights",
+    "Require existing cubic reconstruction; preserve its exact alpha and all absent-option identities",
+    "Share eight central radius-one lattice values across three gradient differences, with existing fallback outside strict interior support",
+    "Rebuild all five source-pinned Metal artifacts"
+  ],
+  "invariants": [
+    "Original source samples, classification, opacity, ray step and ray raster unchanged",
+    "No new allocation, render pass, history dependency or public resource exposure",
+    "Readback rejects presentation-only reconstruction",
+    "Higher quality rungs cannot introduce additional smoothing",
+    "Medical owns domain policies and Raster owns explicit product selection",
+    "Float gradient reassociation is independently checked, not claimed bitwise identical"
+  ],
+  "verification": {
+    "status": "Candidate; exact execution evidence recorded in pull request and ignored .build gate records",
+    "witnesses": [
+      "Independent cardinal B-spline and range-weight oracle",
+      "Exact existing cubic alpha, constant field, unit axes, contrast edges and premultiplied bounds",
+      "Poisoned history, consecutive black frames and deterministic repetition",
+      "Historical quality identity compatibility, invalid option combinations, rung ordering and unchanged allocation/packing",
+      "Historical independent gradient, exclusion, extreme-value, boundary, resource and platform tests"
+    ],
+    "requiredCommand": "./Scripts/verify.sh",
+    "performance": "Paired complete compute-plus-presentation comparison on private study, separately from synthetic correctness; no universal performance claim"
+  },
+  "claims": {
+    "clinical": false,
+    "release": false,
+    "universalPerformance": false
+  }
+}

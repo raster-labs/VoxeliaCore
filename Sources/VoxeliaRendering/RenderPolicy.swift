@@ -146,6 +146,8 @@ public struct RenderPolicyConfiguration: Hashable, Sendable {
                       <= lower.presentationHistoryWeight,
                   !higher.usesCubicBSplineReconstruction
                       || lower.usesCubicBSplineReconstruction,
+                  !higher.usesEdgePreservingReconstruction
+                      || lower.usesEdgePreservingReconstruction,
                   Self.rayRasterOrdered(lower: lower, higher: higher) else {
                 throw RenderingContractError.invalidPolicyRungOrder(index: index)
             }

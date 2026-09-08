@@ -56,6 +56,12 @@ public struct RenderQualityCommitment: Hashable, Sendable {
     /// It reconstructs only this frame with sixteen taps; no history is needed.
     /// False preserves the historical Mitchell mapping. Requires a ray raster.
     public let usesCubicBSplineReconstruction: Bool
+    /// Applies a bounded edge-preserving colour reconstruction to the current
+    /// ray raster. Its nonnegative 6-by-6 support retains the cubic B-spline
+    /// alpha exactly, rejects large colour/coverage differences, and reads no
+    /// previous frame. Requires cubic B-spline reconstruction. False preserves
+    /// every historical commitment identity and presentation result.
+    public let usesEdgePreservingReconstruction: Bool
     public let contentIdentity: VoxeliaDigest
 
     public init(
@@ -129,7 +135,8 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         presentationHistoryMotionScale: Double?,
         retainsPresentationHistory: Bool,
         usesPreviewHeadlight: Bool = false,
-        usesCubicBSplineReconstruction: Bool = false
+        usesCubicBSplineReconstruction: Bool = false,
+        usesEdgePreservingReconstruction: Bool = false
     ) throws {
         guard sampleStepLength.isFinite, referenceSampleLength.isFinite,
               sampleStepLength > 0, referenceSampleLength > 0,
@@ -158,6 +165,9 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         if usesCubicBSplineReconstruction, presentationRayRaster == nil {
             throw RenderingContractError.invalidPresentationRayRaster
         }
+        if usesEdgePreservingReconstruction, !usesCubicBSplineReconstruction {
+            throw RenderingContractError.invalidPresentationReconstruction
+        }
         if let presentationHistoryMotionScale {
             guard presentationHistoryMotionScale.isFinite,
                   presentationHistoryMotionScale > 0,
@@ -172,6 +182,7 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         self.retainsPresentationHistory = retainsPresentationHistory
         self.usesPreviewHeadlight = usesPreviewHeadlight
         self.usesCubicBSplineReconstruction = usesCubicBSplineReconstruction
+        self.usesEdgePreservingReconstruction = usesEdgePreservingReconstruction
         // Every historical commitment identity is preserved byte-for-byte:
         // the v2 domain binds the radius only when one is committed, the v3
         // domain binds radius and history weight only when a weight is, and
@@ -181,7 +192,9 @@ public struct RenderQualityCommitment: Hashable, Sendable {
             || presentationHistoryMotionScale != nil
             || retainsPresentationHistory
         let domain: String
-        if usesCubicBSplineReconstruction {
+        if usesEdgePreservingReconstruction {
+            domain = "voxelia.rendering.quality-commitment.v7"
+        } else if usesCubicBSplineReconstruction {
             domain = "voxelia.rendering.quality-commitment.v6"
         } else if usesPreviewHeadlight {
             domain = "voxelia.rendering.quality-commitment.v5"
@@ -217,6 +230,7 @@ public struct RenderQualityCommitment: Hashable, Sendable {
         }
         if extendedQuality { encoder.append(usesPreviewHeadlight ? UInt64(1) : UInt64(0)) }
         if usesCubicBSplineReconstruction { encoder.append(UInt64(1)) }
+        if usesEdgePreservingReconstruction { encoder.append(UInt64(1)) }
         contentIdentity = encoder.finalize()
     }
 

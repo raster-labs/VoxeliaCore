@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordId": "POST-PH12-DISPLAY-QUANTIZATION-001",
+  "authority": {
+    "kind": "product_owner_instruction",
+    "date": "2026-09-08",
+    "statement": "Optimize further and remove rings that remain at rest and during Spin, preserving material values and interaction speed."
+  },
+  "entryBase": {
+    "commit": "ab3c7a281f7b2c4adb6ccef3a03e9444653ba05d"
+  },
+  "scope": [
+    "An additive sRGB8 display fragment uses full Float precision and bounded ordered final rounding",
+    "The historical fragment remains a half-rounded floating-point reconstruction entry point",
+    "The production executor binds the display fragment without a new pass or allocation",
+    "The ray marcher stops at exactly unit accumulated opacity, never at an approximate threshold",
+    "Five governed artifacts and their source authority admit the additional display entry point"
+  ],
+  "invariants": [
+    "Core owns numerical rendering; Medical values and DICOM semantics do not change",
+    "No source-field change, additional rays, temporal blend, residency resource or public API",
+    "History stores the unquantized linear reconstruction before display rounding",
+    "Output alpha and black/white endpoints are unchanged; linear premultiplied bounds are retained",
+    "Equal presentation inputs produce identical output regardless of frame number",
+    "Raw float ray results retain their integration and shading values"
+  ],
+  "verification": {
+    "status": "Scripts/verify.sh passed: lint, conformance, build, full Swift suite, isolated physical witnesses and optimized lifetime replays, platform probes and five deterministic artifact replays. Integrated app verification remains pending.",
+    "witness": "DisplayQuantizationAndOpaqueRayTests plus retained constant-field and reconstruction tests",
+    "privateDiagnostics": "Synthetic sphere reproduces banding; finer depth sampling alone retains quantization rings. Baseline and exact-exit float rasters are identical at four sample spacings. These are component observations, not a product performance gate."
+  },
+  "claims": {
+    "clinical": false,
+    "patientUse": false,
+    "release": false,
+    "universalPerformance": false
+  }
+}

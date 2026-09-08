@@ -537,6 +537,136 @@ struct PresentationReconstructionTests {
     #expect(Self.maximumError(restored, pixels) == 0)
   }
 
+  @Test("edge-preserving reconstruction is explicit, identity-bound and storage-neutral")
+  func edgePreservingContractAndPacking() async throws {
+    let fixture = try Fixture.make()
+    let raster = try RenderViewport(columns: 4, rows: 2)
+    let historical = try Self.mapped(rayRaster: raster, cubicBSpline: true)
+    let explicitFalse = try Self.mapped(rayRaster: raster, cubicBSpline: true, edgePreserving: false)
+    let filtered = try Self.mapped(rayRaster: raster, cubicBSpline: true, edgePreserving: true)
+    #expect(historical == explicitFalse)
+    #expect(filtered.contentIdentity != historical.contentIdentity)
+    #expect(filtered.usesEdgePreservingReconstruction)
+    #expect(filtered.presentationHistoryWeight == 0 && !filtered.retainsPresentationHistory)
+    #expect(throws: RenderingContractError.invalidPresentationReconstruction) {
+      try Self.mapped(rayRaster: raster, edgePreserving: true)
+    }
+    #expect(throws: RenderingContractError.presentationReconstructionRequiresPresentationOnly) {
+      try RenderRequest(scene: fixture.scene, viewport: fixture.viewport, quality: filtered,
+        outputProfile: .linearPremultipliedRGBA64, outputIntent: .offscreenReadback)
+    }
+    func request(_ quality: RenderQualityCommitment) throws -> RenderRequest {
+      try RenderRequest(scene: fixture.scene, viewport: fixture.viewport, quality: quality,
+        outputProfile: .displayPremultipliedRGBA8, outputIntent: .presentationOnly)
+    }
+    let executor = try MetalVolumeExecutor()
+    let plain = try await executor.prepareResident(request(historical))
+    let smooth = try await executor.prepareResident(request(filtered))
+    #expect(plain.vectors == smooth.vectors && plain.controlRows == smooth.controlRows)
+    #expect(plain.counts[0] == smooth.counts[0] && plain.counts[2] == smooth.counts[2])
+    #expect(plain.counts[1].x == smooth.counts[1].x && plain.counts[1].y == smooth.counts[1].y)
+    #expect(plain.counts[1].z == smooth.counts[1].z)
+    #expect(plain.counts[1].w == 8 && smooth.counts[1].w == 9)
+    let originalBytes = try await executor.modeledResidentPresentationRequestedBytes(
+      request: request(historical), perAllocationGranularityBytes: 4096)
+    let filteredBytes = try await executor.modeledResidentPresentationRequestedBytes(
+      request: request(filtered), perAllocationGranularityBytes: 4096)
+    #expect(originalBytes == filteredBytes)
+  }
+
+  @Test("edge-preserving reconstruction matches an independent oracle and retains cubic alpha exactly")
+  func edgePreservingOracle() throws {
+    let harness = try FragmentHarness(device: #require(MTLCreateSystemDefaultDevice()))
+    for (width, height, presentedWidth, presentedHeight) in
+      [(7, 6, 13, 11), (1, 1, 7, 3), (1, 6, 4, 9), (7, 1, 9, 4), (7, 6, 7, 6)] {
+      let pixels = (0..<(width * height)).map { index in
+        let alpha: Float = index % 7 == 0 ? 0.4 : 1
+        let shade = Float(index % 3) * 0.025 + 0.6
+        return SIMD4(alpha * shade, alpha * shade * 0.8, alpha * shade * 0.6, alpha)
+      }
+      let baseline = try harness.present(pixels: pixels, columns: width, rows: height, radius: 8,
+        presentationColumns: presentedWidth, presentationRows: presentedHeight)
+      let observed = try harness.present(pixels: pixels, columns: width, rows: height, radius: 9,
+        presentationColumns: presentedWidth, presentationRows: presentedHeight)
+      let expected = Self.edgeOracle(pixels, width: width, height: height,
+        presentedWidth: presentedWidth, presentedHeight: presentedHeight)
+      #expect(Self.maximumError(observed, expected) <= 1e-3)
+      for (value, previous) in zip(observed, baseline) {
+        #expect(value.w == previous.w)
+        #expect(value.x >= 0 && value.x <= value.w)
+        #expect(value.y >= 0 && value.y <= value.w)
+        #expect(value.z >= 0 && value.z <= value.w)
+      }
+    }
+  }
+
+  @Test("small alternating shades are attenuated while contrast edges and constant fields remain bounded")
+  func edgePreservingContrast() throws {
+    let harness = try FragmentHarness(device: #require(MTLCreateSystemDefaultDevice()))
+    let pixels = (0..<225).map { index in
+      let base: Float = index % 15 < 8 ? 0.3 : 0.8
+      let shade = base + (index / 15 % 2 == 0 ? 0.03 : -0.03)
+      return SIMD4(shade, shade, shade, 1)
+    }
+    let baseline = try harness.present(pixels: pixels, columns: 15, rows: 15, radius: 8)
+    let filtered = try harness.present(pixels: pixels, columns: 15, rows: 15, radius: 9)
+    #expect(abs(filtered[7 * 15 + 4].x - filtered[8 * 15 + 4].x)
+      < abs(baseline[7 * 15 + 4].x - baseline[8 * 15 + 4].x))
+    #expect(filtered[7 * 15 + 9].x - filtered[7 * 15 + 6].x > 0.45)
+    #expect(filtered.allSatisfy { $0.x >= 0.269 && $0.x <= 0.831 && $0.w == 1 })
+    let constant = [SIMD4<Float>](repeating: SIMD4(0.25, 0.125, 0.5, 0.75), count: 225)
+    let unchanged = try harness.present(pixels: constant, columns: 15, rows: 15, radius: 9)
+    #expect(Self.maximumError(unchanged, constant) == 0)
+  }
+
+  @Test("edge-preserving reconstruction never reads or retains an earlier camera frame")
+  func edgePreservingHasNoHistory() throws {
+    let harness = try FragmentHarness(device: #require(MTLCreateSystemDefaultDevice()))
+    let history = try harness.makeSharedBuffer([SIMD4<Float>](repeating: SIMD4(repeating: 9), count: 49))
+    let pattern = (0..<49).map { SIMD4<Float>(Float($0 % 3) / 10 + 0.4, 0.3, 0.2, 1) }
+    let first = try harness.present(pixels: pattern, columns: 7, rows: 7, radius: 9, history: history)
+    let clear = [SIMD4<Float>](repeating: .zero, count: 49)
+    let next = try harness.present(pixels: clear, columns: 7, rows: 7, radius: 9, history: history)
+    let repeated = try harness.present(pixels: pattern, columns: 7, rows: 7, radius: 9, history: history)
+    #expect(Self.maximumError(clear, next) == 0 && first == repeated)
+    #expect(harness.contents(of: history, count: 49).allSatisfy { $0 == SIMD4(repeating: 9) })
+  }
+
+  private static func edgeOracle(
+    _ pixels: [SIMD4<Float>], width: Int, height: Int,
+    presentedWidth: Int, presentedHeight: Int
+  ) -> [SIMD4<Float>] {
+    let centres = bsplineOracle(pixels, width: width, height: height,
+      presentedWidth: presentedWidth, presentedHeight: presentedHeight)
+    func basis(_ distance: Double) -> Double {
+      zip([1.0, -4, 6, -4, 1], 0...4).reduce(0) { sum, term in
+        sum + term.0 * pow(max(0, distance + 2 - Double(term.1)), 3) / 6
+      }
+    }
+    return centres.enumerated().map { index, centre in
+      let x = Double(index % presentedWidth) * Double(width - 1) / Double(max(1, presentedWidth - 1))
+      let y = Double(index / presentedWidth) * Double(height - 1) / Double(max(1, presentedHeight - 1))
+      var sum = SIMD3<Double>.zero
+      var total = 0.0
+      for row in (Int(floor(y)) - 2)...(Int(floor(y)) + 3) {
+        for column in (Int(floor(x)) - 2)...(Int(floor(x)) + 3) {
+          let sample = pixels[min(max(column, 0), width - 1) + min(max(row, 0), height - 1) * width]
+          let delta = SIMD4<Double>(sample) - SIMD4<Double>(centre)
+          let colourDistance = (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z) / (3 * 0.12 * 0.12)
+          let coverageDistance = delta.w * delta.w / (0.05 * 0.05)
+          let range = max(0, 1 - colourDistance - coverageDistance)
+          let weight = basis((x - Double(column)) / 1.5) * basis((y - Double(row)) / 1.5) * range * range
+          sum += SIMD3(Double(sample.x), Double(sample.y), Double(sample.z)) * weight
+          total += weight
+        }
+      }
+      guard total > 0 else { return centre }
+      let colour = sum / total
+      return SIMD4(min(Float(colour.x), centre.w), min(Float(colour.y), centre.w),
+        min(Float(colour.z), centre.w), centre.w)
+    }
+  }
+
   /// Independent cardinal B-spline oracle: convolution of four unit boxes,
   /// evaluated as alternating positive-part cubes, not the shader's pieces.
   private static func bsplineOracle(
@@ -654,7 +784,8 @@ struct PresentationReconstructionTests {
   func rasterMappingRungOrder() throws {
     let budget = try RenderPolicyDuration(nanoseconds: 1_000_000)
     func rung(
-      _ raster: RenderViewport?, samples: UInt64, cubicBSpline: Bool = false
+      _ raster: RenderViewport?, samples: UInt64, cubicBSpline: Bool = false,
+      edgePreserving: Bool = false
     ) throws -> RenderQualityCommitment {
       try RenderQualityCommitment(
         sampleStepLength: 0.5,
@@ -667,7 +798,8 @@ struct PresentationReconstructionTests {
         presentationRayRaster: raster,
         presentationHistoryMotionScale: nil,
         retainsPresentationHistory: false,
-        usesCubicBSplineReconstruction: cubicBSpline
+        usesCubicBSplineReconstruction: cubicBSpline,
+        usesEdgePreservingReconstruction: edgePreserving
       )
     }
     let small = try RenderViewport(columns: 8, rows: 4)
@@ -686,6 +818,20 @@ struct PresentationReconstructionTests {
     _ = try configuration([
       rung(small, samples: 10, cubicBSpline: true), rung(large, samples: 20),
     ])
+    _ = try configuration([
+      rung(small, samples: 10, cubicBSpline: true, edgePreserving: true),
+      rung(large, samples: 20, cubicBSpline: true),
+    ])
+    _ = try configuration([
+      rung(small, samples: 10, cubicBSpline: true, edgePreserving: true),
+      rung(large, samples: 20, cubicBSpline: true, edgePreserving: true),
+    ])
+    #expect(throws: RenderingContractError.invalidPolicyRungOrder(index: 1)) {
+      try configuration([
+        rung(small, samples: 10, cubicBSpline: true),
+        rung(large, samples: 20, cubicBSpline: true, edgePreserving: true),
+      ])
+    }
     #expect(throws: RenderingContractError.invalidPolicyRungOrder(index: 1)) {
       try configuration([
         rung(small, samples: 10), rung(large, samples: 20, cubicBSpline: true),
@@ -814,7 +960,8 @@ struct PresentationReconstructionTests {
     motionScale: Double? = nil,
     retains: Bool = false,
     maximumPixelCount: UInt64 = 64,
-    cubicBSpline: Bool = false
+    cubicBSpline: Bool = false,
+    edgePreserving: Bool = false
   ) throws -> RenderQualityCommitment {
     try RenderQualityCommitment(
       sampleStepLength: 0.5,
@@ -827,7 +974,8 @@ struct PresentationReconstructionTests {
       presentationRayRaster: rayRaster,
       presentationHistoryMotionScale: motionScale,
       retainsPresentationHistory: retains,
-      usesCubicBSplineReconstruction: cubicBSpline
+      usesCubicBSplineReconstruction: cubicBSpline,
+      usesEdgePreservingReconstruction: edgePreserving
     )
   }
 
