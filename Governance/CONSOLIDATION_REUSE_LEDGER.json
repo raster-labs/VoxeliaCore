@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "VOX-CONSOLIDATION-CORE-001",
+  "authority": "Owner-adopted unified Voxelia imaging milestone, 2026-09-08",
+  "baseCommit": "6ffe80d4441744770f9b2b00bf285f953fef278d",
+  "status": "implementation_in_progress",
+  "sourceCopied": false,
+  "items": [
+    {
+      "id": "C28",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "2fb678726ec30633e0a8c840fc48f34ec4067e01",
+      "sourcePath": "Packages/OneVoxeliaWorkflow/Sources/OneVoxeliaArchitectureComposition/OneVoxeliaDepthBoxFilter.swift",
+      "concept": "Area-overlap reduction along a volume axis with unchanged world support and exclusion-aware coverage.",
+      "destination": "VoxeliaImaging.ScalarVolumeAreaReduction",
+      "implementation": "Independently authored integer-overlap equation with exact rounding, explicit axis, checked overflow and bounds. No legacy implementation copied.",
+      "tests": "Analytic rational overlap, all axes, exact signed/unsigned representation, geometry, exclusion, budget, cancellation, source immutability and provenance."
+    }
+  ]
+}

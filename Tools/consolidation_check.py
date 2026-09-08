@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Successor scope gate for the first generic imaging consolidation increment."""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import post_ph12_wlvoi_padding_check as predecessor
+
+BASE = "6ffe80d4441744770f9b2b00bf285f953fef278d"
+ROOT = Path(__file__).resolve().parents[1]
+CHANGES = {
+    "AGENTS.md",
+    "Scripts/lint.sh",
+    "Scripts/conformance.sh",
+    "Sources/VoxeliaImaging/ImagingContractError.swift",
+    "Sources/VoxeliaImaging/ImagingRefusalRegistry.swift",
+    "Sources/VoxeliaImaging/ScalarVolumeAreaReduction.swift",
+    "Tests/VoxeliaCoreFoundationTests/PH02RefusalRegistryTests.swift",
+    "Tests/VoxeliaCoreFoundationTests/PH09ConsolidatedAcceptanceTests.swift",
+    "Tests/VoxeliaCoreFoundationTests/PA04InteractionTransactionTests.swift",
+    "Tests/VoxeliaCoreFoundationTests/ScalarVolumeExclusionSentinelTests.swift",
+    "Tests/VoxeliaCoreFoundationTests/ScalarVolumeSupportExclusionTests.swift",
+    "Tests/VoxeliaCoreFoundationTests/ScalarVolumeAreaReductionTests.swift",
+    "Governance/CONSOLIDATION_REUSE_LEDGER.json",
+    "Tools/consolidation_check.py",
+    "Tools/Tests/test_consolidation_check.py",
+}
+NEW_FILES = {
+    "Sources/VoxeliaImaging/ScalarVolumeAreaReduction.swift",
+    "Tests/VoxeliaCoreFoundationTests/ScalarVolumeAreaReductionTests.swift",
+    "Governance/CONSOLIDATION_REUSE_LEDGER.json",
+    "Tools/consolidation_check.py",
+    "Tools/Tests/test_consolidation_check.py",
+}
+
+
+def run(root: Path, *command: str) -> subprocess.CompletedProcess:
+    return subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=300)
+
+
+def inventory_errors(root: Path) -> list[str]:
+    delta = run(root, "git", "diff", "--name-status", BASE)
+    untracked = run(root, "git", "ls-files", "--others", "--exclude-standard")
+    if delta.returncode or untracked.returncode:
+        return ["successor inventory unavailable"]
+    errors = []
+    found = set(untracked.stdout.splitlines())
+    for line in delta.stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) != 2 or parts[0] not in {"A", "M"}:
+            errors.append("unsupported successor deletion or rename")
+        else:
+            found.add(parts[1])
+    if found - CHANGES:
+        errors.append("change outside admitted successor inventory")
+    if NEW_FILES - found:
+        errors.append("missing required successor file")
+    return errors
+
+
+def operator_errors(text: str) -> list[str]:
+    errors = []
+    imports = re.findall(r"(?m)^\s*import\s+(\w+)", text)
+    if set(imports) != {"VoxeliaCore", "VoxeliaSpatial", "VoxeliaStorage"}:
+        errors.append("area operator imports violate generic owner boundary")
+    for token in ("#if !arch(arm64)", "// SPDX-License-Identifier: MIT",
+                  "public enum ScalarVolumeAreaReduction", "Task.checkCancellation()",
+                  "multipliedReportingOverflow", "areaReductionIncludedMeanExcluded"):
+        if token not in text:
+            errors.append("missing area operator contract: " + token)
+    return errors
+
+
+def evaluate(root: Path, replay: bool = False) -> list[str]:
+    errors = inventory_errors(root)
+    # These continue to check current preserved owner, shader and source facts.
+    # The predecessor's historical diff inventory/script entrypoints are
+    # replayed at its exact baseline, never weakened to accept this successor.
+    for gate in (predecessor.governance_errors, predecessor.base_and_predecessor_errors,
+                 predecessor.source_errors, predecessor.artifact_errors,
+                 predecessor.witness_errors):
+        errors.extend(gate(root))
+    path = root / "Sources/VoxeliaImaging/ScalarVolumeAreaReduction.swift"
+    if path.exists():
+        errors.extend(operator_errors(path.read_text()))
+    else:
+        errors.append("area operator missing")
+    record = json.loads((root / "Governance/CONSOLIDATION_REUSE_LEDGER.json").read_text())
+    if record.get("sourceCopied") is not False or record.get("baseCommit") != BASE:
+        errors.append("invalid conceptual reuse record")
+    if replay:
+        with tempfile.TemporaryDirectory(prefix="voxelia-consolidation-predecessor-") as scratch:
+            clone = Path(scratch) / "source"
+            result = run(root, "git", "clone", "--quiet", "--no-local", "--no-checkout", str(root), str(clone))
+            if result.returncode:
+                errors.append("predecessor clone unavailable")
+            elif run(clone, "git", "checkout", "--quiet", "--detach", BASE).returncode:
+                errors.append("predecessor revision unavailable")
+            else:
+                result = run(clone, sys.executable, "Tools/post_ph12_wlvoi_padding_check.py", "conformance")
+                if result.returncode:
+                    errors.append("exact predecessor conformance did not pass")
+                tests = run(
+                    clone, sys.executable, "-m", "unittest", "discover",
+                    "-s", "Tools/Tests", "-p", "test_post_ph12_wlvoi_padding_check.py")
+                if tests.returncode:
+                    errors.append("exact predecessor checker tests did not pass")
+    return errors
+
+
+def main() -> int:
+    if sys.argv[1:] not in (["lint"], ["conformance"]):
+        return 2
+    try:
+        errors = evaluate(ROOT, replay=sys.argv[1] == "conformance")
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        print(json.dumps({"status": "blocked", "reason": type(error).__name__}))
+        return 2
+    print(json.dumps({"gate": "consolidation-core-001", "status": "fail" if errors else "pass", "errors": errors}))
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

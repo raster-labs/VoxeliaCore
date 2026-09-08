@@ -32,6 +32,11 @@ public enum ImagingRefusalRegistry {
         row("018", .safety, "unsupportedExclusionLayout"),
         row("019", .safety, "exclusionBudgetExceeded"),
         row("020", .safety, "noUnusedStoredValue"),
+        row("021", .operational, "invalidAreaReductionAxis"),
+        row("022", .operational, "invalidAreaReductionExtent"),
+        row("023", .safety, "areaReductionArithmeticOverflow"),
+        row("024", .safety, "areaReductionExclusionNotRepresentable"),
+        row("025", .safety, "areaReductionIncludedMeanExcluded"),
     ]
 
     public static func identity(for error: ImagingContractError) -> VoxeliaRefusalIdentity {
@@ -56,6 +61,11 @@ public enum ImagingRefusalRegistry {
         case .unsupportedExclusionLayout: all[17]
         case .exclusionBudgetExceeded: all[18]
         case .noUnusedStoredValue: all[19]
+        case .invalidAreaReductionAxis: all[20]
+        case .invalidAreaReductionExtent: all[21]
+        case .areaReductionArithmeticOverflow: all[22]
+        case .areaReductionExclusionNotRepresentable: all[23]
+        case .areaReductionIncludedMeanExcluded: all[24]
         }
     }
 

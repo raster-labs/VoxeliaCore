@@ -43,4 +43,9 @@ public enum ImagingContractError: Error, Equatable, Sendable {
     case unsupportedExclusionLayout
     case exclusionBudgetExceeded(required: Int, maximum: Int)
     case noUnusedStoredValue
+    case invalidAreaReductionAxis
+    case invalidAreaReductionExtent(source: Int, requested: Int)
+    case areaReductionArithmeticOverflow
+    case areaReductionExclusionNotRepresentable
+    case areaReductionIncludedMeanExcluded
 }

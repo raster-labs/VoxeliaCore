@@ -844,3 +844,18 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
 - Verify independent reconstruction/edge/alpha/history/identity/packing witnesses,
   all five artifacts, and paired complete compute-plus-presentation GPU timings.
   Study-derived evidence remains private. No clinical/release claim is created.
+
+## Unified imaging consolidation milestone (2026-09-08)
+
+The owner adopted RasterOneImage's unified Voxelia rendering/imaging plan as
+a target milestone and requested completion of the entire work. Branch
+codex/voxelia-consolidation-core starts at
+6ffe80d4441744770f9b2b00bf285f953fef278d. This scope supersedes preceding
+phase-specific API/source freezes only for the generic Core responsibilities
+specified by that milestone. Preserve the twelve-product graph unless an
+explicit successor contract needs an acyclic edge; keep zero external
+dependencies, strict memory safety, source privacy and domain boundaries.
+Do not copy legacy implementations. Record item-level conceptual reuse and
+independent analytical tests. Historical governance/checkers stay unchanged;
+successor checks must report current scope truthfully. No release or clinical
+claim follows from this implementation instruction.
