@@ -26,9 +26,9 @@ static VoxeliaTrilinearSample trilinear(
     }
     const float3 centered = clamp(index, float3(0.0f), upper);
     const uint3 base = uint3(
-        min(uint(centered.x), dimensions.x - 2),
-        min(uint(centered.y), dimensions.y - 2),
-        min(uint(centered.z), dimensions.z - 2)
+        min(uint(centered.x), dimensions.x - min(dimensions.x, 2u)),
+        min(uint(centered.y), dimensions.y - min(dimensions.y, 2u)),
+        min(uint(centered.z), dimensions.z - min(dimensions.z, 2u))
     );
     const float3 fraction = centered - float3(base);
     float accumulated = 0.0f;
@@ -686,4 +686,133 @@ fragment float4 voxeliaDisplayFragment(
 ) {
     const float4 linear = voxeliaReconstructPresentation(input, pixels, counts, vectors, history);
     return float4(min(voxeliaQuantizeDisplay(linear.xyz, uint2(input.position.xy)), linear.w), linear.w);
+}
+
+// Generic plane pass. Source samples already carry their explicit corner-value
+// transform and exclusion sentinel. No format or medical policy is inferred.
+static float planeDisplayStage(
+    float input, uint4 header, float4 parameters, const device float4 *tables
+) {
+    if (header.x == 0) return input;
+    if (!isfinite(input)) return NAN;
+    float value;
+    if (header.x <= 3) {
+        float normalized;
+        const float centre = parameters.x;
+        const float width = parameters.y;
+        if (header.x == 1 && width == 1.0f) {
+            normalized = input <= centre - 0.5f ? 0.0f : 1.0f;
+        } else if (header.x <= 2) {
+            const float offset = header.x == 1 ? 0.5f : 0.0f;
+            const float span = header.x == 1 ? width - 1.0f : width;
+            normalized = clamp((input - (centre - offset)) / span + 0.5f, 0.0f, 1.0f);
+        } else {
+            const float exponent = 4.0f * (input - centre) / width;
+            const float exponential = exp(-abs(exponent));
+            normalized = exponent >= 0.0f ? 1.0f / (1.0f + exponential)
+                                         : exponential / (1.0f + exponential);
+        }
+        // Direct range interpolation avoids an additional invert subtraction.
+        if (header.y != 0) normalized = 1.0f - normalized;
+        return parameters.z + normalized * (parameters.w - parameters.z);
+    }
+    const device float4 *entries = tables + header.z;
+    const uint last = header.w - 1;
+    if (header.x <= 5) {
+        if (last == 0) value = entries[0].y;
+        else {
+            const float coordinate = (input - parameters.x) / parameters.y;
+            if (!isfinite(coordinate)) return NAN;
+            const float bounded = clamp(coordinate, 0.0f, float(last));
+            if (header.x == 4) value = entries[uint(floor(bounded + 0.5f))].y;
+            else {
+                const uint lower = uint(floor(bounded));
+                const uint upper = min(lower + 1, last);
+                value = entries[lower].y + (entries[upper].y - entries[lower].y) * (bounded - float(lower));
+            }
+        }
+    } else {
+        if (input <= entries[0].x) value = entries[0].y;
+        else if (input >= entries[last].x) value = entries[last].y;
+        else {
+            uint lower = 0;
+            uint upper = last;
+            while (upper - lower > 1) {
+                const uint middle = lower + (upper - lower) / 2;
+                if (input < entries[middle].x) upper = middle;
+                else lower = middle;
+            }
+            const float fraction = (input - entries[lower].x) / (entries[upper].x - entries[lower].x);
+            value = entries[lower].y + (entries[upper].y - entries[lower].y) * fraction;
+        }
+    }
+    return header.y == 0 ? value : parameters.z + parameters.w - value;
+}
+
+static float planeDisplayPipeline(
+    float value, uint channel, const device uint4 *counts,
+    const device float4 *vectors, const device float4 *tables
+) {
+    const uint stage = channel * 2;
+    const float mapped = planeDisplayStage(value, counts[3 + stage], vectors[6 + stage], tables);
+    return planeDisplayStage(mapped, counts[4 + stage], vectors[7 + stage], tables);
+}
+
+static float3 planeLinearRGB(float3 encoded) {
+    return select(pow((encoded + 0.055f) / 1.055f, float3(2.4f)),
+                  encoded / 12.92f, encoded <= float3(0.04045f));
+}
+
+kernel void voxeliaScalarPlane(
+    const device float *samples [[buffer(0)]],
+    const device float4 *vectors [[buffer(1)]],
+    const device uint4 *counts [[buffer(2)]],
+    const device float4 *tables [[buffer(3)]],
+    device float4 *output [[buffer(4)]],
+    uint2 pixel [[thread_position_in_grid]]
+) {
+    if (any(pixel >= counts[1].xy)) return;
+    const uint3 dimensions = counts[0].xyz;
+    const float3 base = vectors[0].xyz + float(pixel.x) * vectors[1].xyz + float(pixel.y) * vectors[2].xyz;
+    float reduced = 0.0f;
+    float coverageSum = 0.0f;
+    for (uint index = 0; index < counts[1].z; ++index) {
+        const float fraction = counts[1].z == 1 ? 0.0f : float(index) / float(counts[1].z - 1);
+        const float offset = index == 0 ? vectors[4].x :
+            (index == counts[1].z - 1 ? vectors[4].y : vectors[4].x + (vectors[4].y - vectors[4].x) * fraction);
+        const float3 position = base + vectors[3].xyz * offset;
+        if (!all(isfinite(position))) { output[pixel.x + pixel.y * counts[1].x] = float4(NAN); return; }
+        VoxeliaTrilinearSample sample;
+        if (counts[0].w == 0) {
+            const float3 upper = float3(dimensions - 1);
+            if (any(position < float3(-0.5f)) || any(position > upper + float3(0.5f))) continue;
+            const uint3 voxel = uint3(floor(clamp(position, float3(0.0f), upper) + 0.5f));
+            const float value = samples[voxel.x + voxel.y * dimensions.x + voxel.z * dimensions.x * dimensions.y];
+            if (isExcludedSample(value)) continue;
+            sample = {value, 1.0f, true};
+        } else sample = trilinear(samples, dimensions, position);
+        if (!sample.inside || sample.coverage <= 0.0f) continue;
+        const float value = sample.value * vectors[4].z + vectors[4].w;
+        if (!isfinite(value)) { output[pixel.x + pixel.y * counts[1].x] = float4(NAN); return; }
+        const float weight = coverageSum + sample.coverage;
+        if (coverageSum == 0.0f) reduced = value;
+        else if (counts[1].w == 0) reduced = max(reduced, value);
+        else if (counts[1].w == 1) reduced = min(reduced, value);
+        else reduced = reduced * (coverageSum / weight) + value * (sample.coverage / weight);
+        coverageSum = weight;
+    }
+    float3 color = float3(0.0f);
+    float alpha = 0.0f;
+    if (coverageSum > 0.0f) {
+        color.x = planeDisplayPipeline(reduced, 0, counts, vectors, tables);
+        color.y = counts[2].x == 1 ? color.x : planeDisplayPipeline(reduced, 1, counts, vectors, tables);
+        color.z = counts[2].x == 1 ? color.x : planeDisplayPipeline(reduced, 2, counts, vectors, tables);
+        if (!all(isfinite(color)) || any(color < float3(0.0f)) || any(color > float3(1.0f))) {
+            output[pixel.x + pixel.y * counts[1].x] = float4(NAN); return;
+        }
+        if (counts[2].z != 0) color = planeLinearRGB(color);
+        alpha = counts[2].y == 0 ? 1.0f : clamp(coverageSum / float(counts[1].z), 0.0f, 1.0f);
+    }
+    const float backgroundWeight = vectors[5].w * (1.0f - alpha);
+    output[pixel.x + pixel.y * counts[1].x] = float4(color * alpha + vectors[5].xyz * backgroundWeight, alpha + backgroundWeight);
 }

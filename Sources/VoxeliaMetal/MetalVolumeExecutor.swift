@@ -158,11 +158,12 @@ private final class MetalCallbackBox<Value: Sendable>: @unchecked Sendable {
 public actor MetalVolumeExecutor {
   public nonisolated let deviceRegistryID: UInt64
 
-  private let device: any MTLDevice
-  private let commandQueue: any MTLCommandQueue
+  let device: any MTLDevice
+  let commandQueue: any MTLCommandQueue
+  let scalarPlanePipeline: any MTLComputePipelineState
   private let pipeline: any MTLComputePipelineState
   private let presentationPipeline: any MTLRenderPipelineState
-  private let shaderManifest: MetalShaderArtifactManifest
+  let shaderManifest: MetalShaderArtifactManifest
 
   public init() throws {
     guard let device = MTLCreateSystemDefaultDevice() else {
@@ -191,6 +192,14 @@ public actor MetalVolumeExecutor {
     let presentationFragment = try MetalPresentationQuantization.fragment(in: library)
     do {
       pipeline = try device.makeComputePipelineState(function: function)
+    } catch {
+      throw MetalContractError.shaderEntryPointMissing
+    }
+    guard let planeFunction = library.makeFunction(name: MetalShaderAuthority.scalarPlaneEntryPoint) else {
+      throw MetalContractError.shaderEntryPointMissing
+    }
+    do {
+      scalarPlanePipeline = try device.makeComputePipelineState(function: planeFunction)
     } catch {
       throw MetalContractError.shaderEntryPointMissing
     }
@@ -1954,7 +1963,7 @@ public actor MetalVolumeExecutor {
     }
   }
 
-  private func gpuDuration(_ commandBuffer: any MTLCommandBuffer) throws
+  func gpuDuration(_ commandBuffer: any MTLCommandBuffer) throws
     -> RenderPolicyDuration
   {
     let nanoseconds = (commandBuffer.gpuEndTime - commandBuffer.gpuStartTime)
@@ -2095,7 +2104,7 @@ public actor MetalVolumeExecutor {
   }
 
   @unsafe
-  private func makeBuffer<Element>(_ values: [Element]) -> (any MTLBuffer)? {
+  func makeBuffer<Element>(_ values: [Element]) -> (any MTLBuffer)? {
     unsafe values.withUnsafeBytes { bytes in
       guard let address = bytes.baseAddress else { return nil }
       return unsafe device.makeBuffer(
@@ -2107,7 +2116,7 @@ public actor MetalVolumeExecutor {
   }
 
   @unsafe
-  private func outputPixels(
+  func outputPixels(
     buffer: any MTLBuffer,
     count: Int
   ) throws -> [SIMD4<Float>] {
@@ -2115,7 +2124,7 @@ public actor MetalVolumeExecutor {
     return unsafe Array(UnsafeBufferPointer(start: pointer, count: count))
   }
 
-  private func binary64Bytes(_ pixels: [SIMD4<Float>]) throws -> [UInt8] {
+  func binary64Bytes(_ pixels: [SIMD4<Float>]) throws -> [UInt8] {
     var bytes = [UInt8]()
     bytes.reserveCapacity(pixels.count * MemoryLayout<Double>.stride * 4)
     for pixel in pixels {
@@ -2138,7 +2147,7 @@ public actor MetalVolumeExecutor {
     return value
   }
 
-  private func allocatedBytes(_ buffers: [any MTLBuffer]) throws -> UInt64 {
+  func allocatedBytes(_ buffers: [any MTLBuffer]) throws -> UInt64 {
     var total: UInt64 = 0
     for buffer in buffers {
       guard let bytes = UInt64(exactly: buffer.allocatedSize) else {

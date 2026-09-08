@@ -12,10 +12,29 @@ from pathlib import Path
 
 import post_ph12_wlvoi_padding_check as predecessor
 import consolidation_plane_check as plane
+import consolidation_metal_plane_check as metal_plane
 
 BASE = "6ffe80d4441744770f9b2b00bf285f953fef278d"
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = {
+    'Sources/VoxeliaMetal/MetalScalarPlaneExecutor.swift',
+    'Tests/VoxeliaCoreFoundationTests/MetalScalarPlaneTests.swift',
+    'Tools/consolidation_metal_plane_check.py',
+    'Tools/Tests/test_consolidation_metal_plane_check.py',
+    'Governance/CONSOLIDATION_METAL_PLANE.json',
+    'Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-macos.manifest.json',
+    'Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-macos.metallib',
+    'Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios.manifest.json',
+    'Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios.metallib',
+    'Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios-simulator.manifest.json',
+    'Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios-simulator.metallib',
+    'Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-tvos.manifest.json',
+    'Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-tvos.metallib',
+    'Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-visionos.manifest.json',
+    'Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-visionos.metallib',
+    'Shaders/VoxeliaVolume.metal',
+    'Sources/VoxeliaMetal/MetalShaderArtifact.swift',
+
     'Sources/VoxeliaRendering/RenderExecutionTransaction.swift',
     'Sources/VoxeliaRendering/RenderExecutionResult.swift',
     'Sources/VoxeliaRendering/ScalarPlaneExecutionResult.swift',
@@ -82,6 +101,12 @@ CHANGES = {
     "Tools/Tests/test_consolidation_check.py",
 }
 NEW_FILES = {
+    'Sources/VoxeliaMetal/MetalScalarPlaneExecutor.swift',
+    'Tests/VoxeliaCoreFoundationTests/MetalScalarPlaneTests.swift',
+    'Tools/consolidation_metal_plane_check.py',
+    'Tools/Tests/test_consolidation_metal_plane_check.py',
+    'Governance/CONSOLIDATION_METAL_PLANE.json',
+
     'Sources/VoxeliaRendering/RenderExecutionResult.swift',
     'Sources/VoxeliaRendering/ScalarPlaneExecutionResult.swift',
     'Tests/VoxeliaCoreFoundationTests/RenderWorkloadExecutionTests.swift',
@@ -320,7 +345,7 @@ def current_base_and_predecessor_errors(root: Path) -> list[str]:
 
 
 def evaluate(root: Path, replay: bool = False) -> list[str]:
-    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root) + plane.contract_errors(root) + plane.quantization_errors(root) + plane.pipeline_errors(root) + plane.color_errors(root) + plane.execution_errors(root)
+    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root) + plane.contract_errors(root) + plane.quantization_errors(root) + plane.pipeline_errors(root) + plane.color_errors(root) + plane.execution_errors(root) + metal_plane.evaluate(root)
     # These continue to check current preserved owner, shader and source facts.
     # The predecessor's historical diff inventory/script entrypoints are
     # replayed at its exact baseline, never weakened to accept this successor.
@@ -357,7 +382,7 @@ def evaluate(root: Path, replay: bool = False) -> list[str]:
             clone = Path(scratch) / "source"
             result = run(root, "git", "clone", "--quiet", "--no-local", "--no-checkout", str(root), str(clone))
             if result.returncode or run(clone, "git", "checkout", "--quiet", "--detach",
-                                       "9fdf19d2e481992b831933681fd69d72508678da").returncode:
+                                       "349a8b2a9256327040404daf0ea15c97203c4658").returncode:
                 errors.append("shared-contract predecessor revision unavailable")
             else:
                 if run(clone, sys.executable, "Tools/consolidation_check.py", "conformance").returncode:
