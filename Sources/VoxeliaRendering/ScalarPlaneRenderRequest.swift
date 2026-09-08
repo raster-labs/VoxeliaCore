@@ -204,6 +204,9 @@ public struct ScalarPlaneReferenceAdmission: Hashable, Sendable {
 /// Metadata binds an explicit reference readback to its full sampling and
 /// presentation request. This receipt never proves presentation on a surface.
 public struct ScalarPlaneReferenceResult: Sendable {
+  /// Readback completion can enter the common execution boundary. Its output
+  /// remains offscreen-only and cannot become evidence of surface presentation.
+  public let executionResult: ScalarPlaneExecutionResult
   public let requestIdentity: VoxeliaDigest
   public let readback: RenderReadback
   public let admittedSamples: Int
@@ -211,7 +214,10 @@ public struct ScalarPlaneReferenceResult: Sendable {
   package init(
     request: ScalarPlaneRenderRequest, readback: RenderReadback,
     admission: ScalarPlaneReferenceAdmission
-  ) {
+  ) throws {
+    executionResult = try ScalarPlaneExecutionResult(
+      request: request,
+      output: .offscreenReadback(readback), accountedSamples: UInt64(admission.sampleCount))
     requestIdentity = request.contentIdentity
     self.readback = readback
     admittedSamples = admission.sampleCount

@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MIT
+
+import VoxeliaCore
+import VoxeliaImaging
+
+#if !(os(macOS) || os(iOS) || os(tvOS) || os(visionOS))
+  #error("VoxeliaRendering supports Apple operating systems only.")
+#endif
+#if !arch(arm64)
+  #error("VoxeliaRendering requires Apple Silicon ARM64.")
+#endif
+
+/// Output proof for one scalar-plane workload. A presentationCompleted marker
+/// records executor completion only; the existing presentation authority and
+/// actual backend observation still own admission and evidence of presentation.
+public struct ScalarPlaneExecutionResult: Hashable, Sendable {
+  public let requestIdentity: VoxeliaDigest
+  public let sourceFieldIdentity: VoxeliaDigest
+  public let samplingIdentity: VoxeliaDigest
+  public let mappingIdentity: VoxeliaDigest
+  public let viewport: RenderViewport
+  public let outputProfile: RenderOutputProfile
+  public let output: RenderOutput
+  public let accountedSamples: UInt64
+  public let contentIdentity: VoxeliaDigest
+
+  public init(
+    request: ScalarPlaneRenderRequest, output: RenderOutput,
+    accountedSamples: UInt64
+  ) throws {
+    let (maximum, overflow) = UInt64(request.viewport.pixelCount).multipliedReportingOverflow(
+      by: UInt64(request.sampling.depth.sampleCount))
+    guard !overflow else { throw ScalarPlaneContractError.workOverflow }
+    try RenderResult.validateOutput(
+      output, viewport: request.viewport, profile: request.outputProfile,
+      intent: request.outputIntent, maximumSamples: maximum, accountedSamples: accountedSamples)
+    requestIdentity = request.contentIdentity
+    sourceFieldIdentity = request.sampling.field.fieldIdentity
+    samplingIdentity = request.sampling.contentIdentity
+    mappingIdentity = request.mapping.contentIdentity
+    viewport = request.viewport
+    outputProfile = request.outputProfile
+    self.output = output
+    self.accountedSamples = accountedSamples
+    var encoder = CanonicalDigestEncoder(
+      domain: try VoxeliaDigestDomain("voxelia.rendering.scalar-plane-execution-result.v1"))
+    encoder.append(request.contentIdentity)
+    encoder.append(accountedSamples)
+    RenderResult.encodeOutput(output, into: &encoder)
+    contentIdentity = encoder.finalize()
+  }
+}

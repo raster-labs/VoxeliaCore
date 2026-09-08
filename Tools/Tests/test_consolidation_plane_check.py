@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "Tools"))
 from consolidation_plane_check import ENTRY, EXECUTOR, REQUEST, manifest_errors, quantization_errors, source_errors, pipeline_errors, color_errors
 
+from consolidation_plane_check import execution_source_errors
+
 
 class PlaneBoundaryTests(unittest.TestCase):
     def setUp(self):
@@ -98,6 +100,27 @@ class PlaneBoundaryTests(unittest.TestCase):
                 (root / path).write_text(source.replace(token, "removed"))
                 self.assertTrue(color_errors(root))
                 (root / path).write_text(source)
+
+
+    def test_workload_binding_cannot_drop_proofs_or_create_another_authority(self):
+        paths = ["Sources/VoxeliaRendering/RenderExecutionTransaction.swift",
+                 "Sources/VoxeliaRendering/RenderExecutionResult.swift",
+                 "Sources/VoxeliaRendering/ScalarPlaneExecutionResult.swift",
+                 "Sources/VoxeliaRendering/RenderTransaction.swift", REQUEST]
+        sources = [(ROOT / path).read_text() for path in paths]
+        self.assertEqual(execution_source_errors(*sources), [])
+        for index, token in [(0, "ticket.validate(workloadIdentity: request.contentIdentity)"),
+                             (0, "permit.ticket.workloadIdentity == result.requestIdentity"),
+                             (2, "RenderResult.validateOutput("),
+                             (3, "readback.profile == profile"),
+                             (4, "output: .offscreenReadback(readback)")]:
+            altered = sources.copy()
+            altered[index] = altered[index].replace(token, "removed")
+            self.assertTrue(execution_source_errors(*altered))
+        for token in ("LatestWinsExecutionGate(", "RenderPresentationAuthority(", "RenderScene("):
+            altered = sources.copy()
+            altered[0] += "\n" + token
+            self.assertTrue(execution_source_errors(*altered))
 
 
 if __name__ == "__main__":

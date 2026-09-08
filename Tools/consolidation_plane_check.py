@@ -139,3 +139,57 @@ def color_errors(root: Path) -> list[str]:
         if token not in executor:
             errors.append("scalar color execution control missing: " + token)
     return errors
+
+
+def execution_source_errors(transaction: str, results: str, plane: str, volume: str, reference: str) -> list[str]:
+    errors = []
+    contracts = [
+        (transaction, {"VoxeliaCore", "VoxeliaExecution"}, (
+            "public protocol RenderWorkloadRequest: Sendable", "public typealias ScheduledRenderRequest = ScheduledRenderWorkload<RenderRequest>",
+            "public struct ScheduledRenderWorkload<Request: RenderWorkloadRequest>",
+            "ticket.validate(workloadIdentity: request.contentIdentity)",
+            "public let result: RenderExecutionResult", "permit.ticket.workloadIdentity == result.requestIdentity",
+            "encoder.append(permit.contentIdentity)", "encoder.append(result.contentIdentity)")),
+        (results, {"VoxeliaCore"}, ("public enum RenderExecutionResult", "case volume(RenderResult)",
+            "case scalarPlane(ScalarPlaneExecutionResult)", "public var output: RenderOutput")),
+        (plane, {"VoxeliaCore", "VoxeliaImaging"}, ("public struct ScalarPlaneExecutionResult",
+            "guard !overflow", "multipliedReportingOverflow", "RenderResult.validateOutput(",
+            "request.sampling.field.fieldIdentity", "request.sampling.contentIdentity", "request.mapping.contentIdentity",
+            "RenderResult.encodeOutput(output, into: &encoder)")),
+    ]
+    for source, imports, tokens in contracts:
+        if set(re.findall(r"(?m)^\s*import\s+(\w+)", source)) != imports:
+            errors.append("render workload owner imports differ")
+        for token in (*tokens, "#if !arch(arm64)", "// SPDX-License-Identifier: MIT"):
+            if token not in source:
+                errors.append("render workload control missing: " + token)
+    for token in ("try Self.validateOutput(", "guard accountedSamples <= maximumSamples",
+                  "switch (intent, output)", "readback.viewport == viewport", "readback.profile == profile",
+                  "Self.encodeOutput(output, into: &encoder)", "voxelia.rendering.result.v1"):
+        if token not in volume:
+            errors.append("shared result control missing: " + token)
+    for token in ("public let executionResult: ScalarPlaneExecutionResult",
+                  "output: .offscreenReadback(readback)", "UInt64(admission.sampleCount)"):
+        if token not in reference:
+            errors.append("reference completion binding missing: " + token)
+    for source in (transaction, results, plane):
+        code = re.sub(r"(?m)//[^\n]*", "", source)
+        for token in ("LatestWinsExecutionGate(", "RenderPresentationAuthority(", "MetalRenderSession(",
+                      "BoundedResourceLedger(", "Task.detached", "RenderScene("):
+            if token in code:
+                errors.append("workload binding creates another authority or a fabricated scene: " + token)
+    return errors
+
+
+def execution_errors(root: Path) -> list[str]:
+    paths = ["Sources/VoxeliaRendering/RenderExecutionTransaction.swift",
+             "Sources/VoxeliaRendering/RenderExecutionResult.swift",
+             "Sources/VoxeliaRendering/ScalarPlaneExecutionResult.swift",
+             "Sources/VoxeliaRendering/RenderTransaction.swift", REQUEST]
+    errors = execution_source_errors(*[(root / path).read_text() for path in paths])
+    record = json.loads((root / "Governance/CONSOLIDATION_RENDER_WORKLOAD.json").read_text())
+    if (record.get("entryCoreRevision") != "9fdf19d2e481992b831933681fd69d72508678da"
+            or record.get("sourceCopiedFromLegacy") is not False or record.get("qualificationClaim") is not False
+            or record.get("legacyDecommissioningClaim") is not False):
+        errors.append("render workload successor record differs")
+    return errors

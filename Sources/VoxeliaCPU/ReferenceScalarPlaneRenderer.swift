@@ -102,7 +102,8 @@ public enum ReferenceScalarPlaneRenderer {
       viewport: request.viewport, profile: request.outputProfile,
       storage: ImmutableByteStorage(
         adopting: output, budget: ByteStorageBudget(maximumBytes: admission.outputBytes)))
-    return ScalarPlaneReferenceResult(request: request, readback: readback, admission: admission)
+    return try ScalarPlaneReferenceResult(
+      request: request, readback: readback, admission: admission)
   }
 
   // IEC sRGB inverse transfer, W3C CSS Color 4 color-conversion-code.
