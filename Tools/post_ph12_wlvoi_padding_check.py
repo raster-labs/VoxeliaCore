@@ -132,6 +132,7 @@ EXPECTED_INVENTORY = {
     ("A", "Sources/VoxeliaMetal/MetalPresentationQuantization.swift"),
     ("A", "Tests/VoxeliaCoreFoundationTests/DisplayQuantizationAndOpaqueRayTests.swift"),
     ("A", "Governance/POST_PH12_DISPLAY_QUANTIZATION.json"),
+    ("A", "Governance/POST_PH12_INTERIOR_GRADIENT_EXECUTION.json"),
     # Presentation reconstruction successor (AGENTS.md, 2026-09-06): a quality
     # commitment may carry an edge-clamped box-average radius that the
     # presentation fragment applies while mapping the ray raster onto the

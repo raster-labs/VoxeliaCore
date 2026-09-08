@@ -118,6 +118,50 @@ static float3 physicalGradient(
     // Central differences over `stencilRadius` voxels per side. Radius one is
     // the historical stencil; a wider radius averages acquisition noise out of
     // the surface normal at the cost of sub-stencil shading detail.
+    // In the interior, interpolation and a central difference commute.
+    // Reuse one set of eight weights for all three gradient components
+    // instead of reconstructing six complete scalar neighbourhoods.
+    const float3 upper = float3(dimensions - 1u);
+    if (all(index >= float3(stencilRadius)) && all(index < upper - float3(stencilRadius))) {
+        const uint3 base = uint3(index);
+        const float3 fraction = index - float3(base);
+        const uint plane = dimensions.x * dimensions.y;
+        const uint radius = uint(stencilRadius);
+        float3 latticeGradient = float3(0.0f);
+        bool finiteDifferences = true;
+        for (uint corner = 0; corner < 8; ++corner) {
+            const uint3 offset = uint3(corner & 1u, (corner >> 1u) & 1u, corner >> 2u);
+            const float weight =
+                (offset.x == 1u ? fraction.x : 1.0f - fraction.x) *
+                (offset.y == 1u ? fraction.y : 1.0f - fraction.y) *
+                (offset.z == 1u ? fraction.z : 1.0f - fraction.z);
+            if (weight <= 0.0f) { continue; }
+            const uint3 voxel = base + offset;
+            const uint linear = voxel.x + voxel.y * dimensions.x + voxel.z * plane;
+            const float3 low = float3(samples[linear - radius],
+                samples[linear - radius * dimensions.x], samples[linear - radius * plane]);
+            const float3 high = float3(samples[linear + radius],
+                samples[linear + radius * dimensions.x], samples[linear + radius * plane]);
+            if (any(as_type<uint3>(low) == uint3(voxeliaExcludedSampleBitPattern))
+                || any(as_type<uint3>(high) == uint3(voxeliaExcludedSampleBitPattern))) {
+                available = false;
+                return float3(0.0f);
+            }
+            const float3 difference = high - low;
+            if (!all(isfinite(difference))) {
+                finiteDifferences = false;
+                break;
+            }
+            latticeGradient += difference * weight;
+        }
+        if (finiteDifferences && all(isfinite(latticeGradient))) {
+            available = true;
+            const float3 gradient = latticeGradient / (2.0f * stencilRadius * spacing);
+            return xAxis * gradient.x + yAxis * gradient.y + zAxis * gradient.z;
+        }
+    }
+    // Edge clamping, half-voxel support and extreme-value arithmetic retain
+    // the established reconstruction path.
     const VoxeliaTrilinearSample xLow = trilinear(
         samples, dimensions, index - float3(stencilRadius, 0, 0)
     );

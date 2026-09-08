@@ -1577,7 +1577,7 @@ public actor MetalVolumeExecutor {
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
     let threadHeight = max(
       1,
-      min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, request.viewport.rows)
+      min(4, min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, request.viewport.rows))
     )
     encoder.dispatchThreads(
       MTLSize(width: request.viewport.columns, height: request.viewport.rows, depth: 1),
@@ -1674,7 +1674,7 @@ public actor MetalVolumeExecutor {
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
     let threadHeight = max(
       1,
-      min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, request.viewport.rows)
+      min(4, min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, request.viewport.rows))
     )
     encoder.dispatchThreads(
       MTLSize(width: request.viewport.columns, height: request.viewport.rows, depth: 1),
@@ -1744,7 +1744,7 @@ public actor MetalVolumeExecutor {
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, rayColumns))
     let threadHeight = max(
       1,
-      min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, rayRows)
+      min(4, min(pipeline.maxTotalThreadsPerThreadgroup / threadWidth, rayRows))
     )
     encoder.dispatchThreads(
       MTLSize(width: rayColumns, height: rayRows, depth: 1),

@@ -24,7 +24,7 @@ public struct MetalShaderArtifactManifest: Codable, Equatable, Sendable {
 public enum MetalShaderAuthority {
   static let swiftPMResourceBundleName = "VoxeliaCore_VoxeliaMetal.bundle"
   public static let sourceSha256 =
-    "b8c7a52b9f27ba1d7041805b81db5a6772d0c30e11cb5e7f1325bdc757b8f320"
+    "8d1ad0db8b0aca9fde2369ac99efb08306f36fc862c174039aef0789fea5c4f1"
   public static let requiredEntryPoint = "voxeliaVolumeRaycast"
   public static let presentationVertexEntryPoint = "voxeliaPresentationVertex"
   public static let presentationFragmentEntryPoint = "voxeliaPresentationFragment"

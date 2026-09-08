@@ -71,6 +71,34 @@ struct DisplayQuantizationAndOpaqueRayTests {
     Float(encoded <= 0.04045 ? encoded / 12.92 : pow((encoded + 0.055) / 1.055, 2.4))
   }
 
+  @Test("interior gradient reuse matches polynomial derivatives at every supported stencil")
+  func interiorGradientOracle() throws {
+    let harness = try Harness()
+    let spacing = SIMD3<Float>(0.5, 1.25, 2)
+    for radius: Float in [1, 2, 3, 4] {
+      for point in [SIMD3<Float>(8, 8, 8), SIMD3(8.125, 9.375, 10.625)] {
+        // f = 5x² + 2y² + z² + 3xy. Its central differences are linear
+        // for every radius; trilinear interpolation reproduces them exactly.
+        let gradient = SIMD3<Float>(10 * point.x + 3 * point.y,
+                                    4 * point.y + 3 * point.x, 2 * point.z) / spacing
+        let magnitude = (gradient.x * gradient.x + gradient.y * gradient.y + gradient.z * gradient.z).squareRoot()
+        let diffuse = gradient.z / magnitude
+        let highlight = 0.14 * pow(diffuse, 24)
+        let expected = SIMD4<Float>(0.8 * (0.22 + 0.72 * diffuse) + highlight,
+                                    0.6 * (0.22 + 0.72 * diffuse) + highlight,
+                                    0.4 * (0.22 + 0.72 * diffuse) + highlight, 1)
+        let observed = try harness.gradient(point: point, radius: radius, spacing: spacing)
+        for component in 0..<4 { #expect(abs(observed[component] - expected[component]) < 0.000003) }
+        let excluded = try harness.gradient(point: point, radius: radius, spacing: spacing, exclusion: 1)
+        #expect(excluded == SIMD4(0.8, 0.6, 0.4, 1))
+        if point == SIMD3(8, 8, 8) {
+          let zeroWeight = try harness.gradient(point: point, radius: radius, spacing: spacing, exclusion: 2)
+          #expect(zeroWeight == observed)
+        }
+      }
+    }
+  }
+
   private struct Harness {
     let device: any MTLDevice
     let queue: any MTLCommandQueue
@@ -178,6 +206,45 @@ struct DisplayQuantizationAndOpaqueRayTests {
       }
       guard let result else { throw MetalContractError.resourceAllocationFailed }
       return result
+    }
+
+    func gradient(point: SIMD3<Float>, radius: Float, spacing: SIMD3<Float>, exclusion: Int = 0) throws -> SIMD4<Float> {
+      var values = [Float]()
+      for z in 0..<32 {
+        for y in 0..<32 {
+          for x in 0..<32 { values.append(Float(5 * x * x + 2 * y * y + z * z + 3 * x * y)) }
+        }
+      }
+      if exclusion != 0 {
+        let x = Int(point.x) - Int(radius)
+        let y = Int(point.y) + (exclusion == 2 ? 1 : 0)
+        values[x + y * 32 + Int(point.z) * 1024] = Float(bitPattern: 0x7FC0_05ED)
+      }
+      let samples = try buffer(values)
+      let controls = try buffer([SIMD4<Float>(0, 0, 0, 0), SIMD4(0.8, 0.6, 0.4, 1),
+                                 SIMD4(20_000, 0, 0, 0), SIMD4(0.8, 0.6, 0.4, 1)])
+      let origin = point * spacing - SIMD3<Float>(0, 0, 0.5)
+      let vectors = try buffer([
+        SIMD4<Float>.zero, SIMD4(1, 0, 0, spacing.x), SIMD4(0, 1, 0, spacing.y), SIMD4(0, 0, 1, spacing.z),
+        SIMD4(origin.x, origin.y, origin.z, 0), SIMD4(1, 0, 0, 1), SIMD4(0, 1, 0, 1),
+        SIMD4(0, 0, 1, 1), SIMD4(1, 1, 1, exclusion == 0 ? 0 : 1), SIMD4(0, radius, 0, 0)
+      ])
+      let counts = try buffer([SIMD4<UInt32>(32, 32, 32, 2), SIMD4(1, 1, 1, 0), .zero])
+      let output = try buffer([SIMD4<Float>.zero])
+      guard let command = queue.makeCommandBuffer(), let encoder = command.makeComputeCommandEncoder() else {
+        throw MetalContractError.commandEncodingFailed
+      }
+      encoder.setComputePipelineState(raycast)
+      for (index, value) in [samples, controls, vectors, counts, output, counts].enumerated() {
+        encoder.setBuffer(value, offset: 0, index: index)
+      }
+      encoder.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1),
+                              threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
+      encoder.endEncoding()
+      command.commit()
+      command.waitUntilCompleted()
+      guard command.status == .completed else { throw MetalContractError.commandExecutionFailed }
+      return unsafe output.contents().load(as: SIMD4<Float>.self)
     }
   }
 }

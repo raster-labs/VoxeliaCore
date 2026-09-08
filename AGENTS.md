@@ -774,3 +774,21 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   opaque and translucent integration equivalence, and optimized component
   and app cadence. Keep study-derived evidence private and historical records
   unchanged. Local verification creates no clinical or release claim.
+
+## Interior-gradient execution successor
+
+- The same optimization instruction authorizes a successor from
+  `1b77ce85862dd666cf90f487ef71d36b1cf4f9fb`: fuse the interior central
+  differences by interpolating the three lattice gradients with one set of
+  eight weights. Retain the existing reconstruction at boundaries and when
+  finite neighbour differences cannot be represented. Positive-weight
+  excluded contributors still make the gradient unavailable.
+- This is algebraic reuse with Float reassociation, not a claim of bitwise
+  unchanged shaded pixels. Preserve the physical stencil, spacing,
+  orientation, confidence and material values. Verify independently derived
+  polynomial/affine gradients and retained boundary/exclusion witnesses.
+- Bound dispatch groups to at most four SIMD rows, retaining full raster
+  coverage and device bounds. All three execution paths use the same cap;
+  resource and admission counts stay unchanged. Rebuild five artifacts and
+  repeat full verification. Raster owns any reinvestment in finer sampling;
+  no sampling policy or Medical value is added here.

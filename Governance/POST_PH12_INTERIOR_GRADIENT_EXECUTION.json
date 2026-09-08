@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordId": "POST-PH12-INTERIOR-GRADIENT-EXECUTION-001",
+  "authority": {
+    "kind": "product_owner_instruction",
+    "date": "2026-09-08",
+    "statement": "Reduce persistent and spinning rings without slowing interaction."
+  },
+  "entryBase": {"commit": "1b77ce85862dd666cf90f487ef71d36b1cf4f9fb"},
+  "scope": [
+    "Interior physical gradients interpolate lattice central differences with shared weights",
+    "Nonfinite arithmetic and field edges retain the established reconstruction path",
+    "Ray dispatch uses at most four SIMD rows per threadgroup",
+    "Five destination artifacts are rebuilt and source-pinned"
+  ],
+  "invariants": [
+    "Same scalar interpolation, physical stencil radius, spacing, orientation and material parameters",
+    "Exclusion at a positive-weight contributor disables lighting; zero-weight corners do not contribute",
+    "No added public API, ray count, allocation or history in Core",
+    "Floating-point reassociation permits small numerical differences; raw pixels are not claimed bit-identical",
+    "Product sampling density remains consumer-owned"
+  ],
+  "verification": {
+    "witness": "DisplayQuantizationAndOpaqueRayTests interior-gradient polynomial oracle for radii one through four, anisotropic spacing, fractional/integer coordinates and excluded contributors; retained edge, confidence, constant-field and block-skipping suites",
+    "status": "Focused 29-test suite and complete Scripts/verify.sh passed: lint, conformance, build, full suite, isolated physical witnesses, optimized lifetime replays, platform probes and all five artifact replays.",
+    "performance": "Private alternating current-field GPU measurements support a product trial of finer sampling. They are observations on this host, not a universal device or product performance claim."
+  },
+  "claims": {"clinical": false, "release": false, "universalPerformance": false}
+}
