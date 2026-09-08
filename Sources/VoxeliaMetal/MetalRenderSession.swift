@@ -311,15 +311,23 @@ public final class MetalRenderSession {
   /// request identity selected by session policy, target viewport, scene, and
   /// mode. It predicts a sequential publish and submit only while those inputs
   /// remain unchanged; concurrent mutation creates a different request. No
-  /// capacity ownership is created.
+  /// capacity ownership is created. An explicit resident filter may prepare
+  /// lighting needed by a later scene without changing this scene's pixels.
+  /// It must also satisfy the current scene's lighting requirement.
   public func preflightInitialResidentPresentation(
     scene: RenderScene,
-    mode: RenderPolicyMode
+    mode: RenderPolicyMode,
+    residentGradientFieldFilter: RenderGradientFieldFilter? = nil
   ) async throws -> MetalResidentWorkloadPreflight {
     try beginOperation()
     defer { finishOperation() }
     guard currentResidentVolume == nil else {
       throw MetalContractError.residentVolumeDuplicate
+    }
+    let sceneFilter = scene.headlightPolicy?.gradientFieldFilter ?? .none
+    let residentFilter = residentGradientFieldFilter ?? sceneFilter
+    guard sceneFilter == .none || sceneFilter == residentFilter else {
+      throw MetalContractError.residentGradientFieldMismatch
     }
     let request = try presentationRequest(scene: scene, mode: mode)
     let transientRequestedBytes = try await executor.modeledResidentPresentationRequestedBytes(
@@ -330,7 +338,7 @@ public final class MetalRenderSession {
     let footprints = try await residency.preflight(
       scene.volume,
       additionalRequestedBytes: transientRequestedBytes,
-      gradientFieldFilter: scene.headlightPolicy?.gradientFieldFilter ?? .none
+      gradientFieldFilter: residentFilter
     )
     guard footprints.count == 2 else {
       throw MetalContractError.residentVolumeAccountingMismatch

@@ -165,6 +165,17 @@ struct GradientFieldFilteringTests {
     let volume = try source(size: 24)
     let scene = try scene(volume, filter: .binomialSevenTap)
     let preflight = try await session.preflightInitialResidentPresentation(scene: scene, mode: .settled)
+    let plainScene = try self.scene(volume, filter: .none)
+    let plainPreflight = try await session.preflightInitialResidentPresentation(scene: plainScene, mode: .settled)
+    let preparedForLaterScene = try await session.preflightInitialResidentPresentation(
+      scene: plainScene, mode: .settled, residentGradientFieldFilter: .binomialSevenTap)
+    #expect(preparedForLaterScene.requestIdentity == plainPreflight.requestIdentity)
+    #expect(preparedForLaterScene.residentVolume == preflight.residentVolume)
+    #expect(preparedForLaterScene.transientFrame == plainPreflight.transientFrame)
+    await #expect(throws: MetalContractError.residentGradientFieldMismatch) {
+      try await session.preflightInitialResidentPresentation(scene: scene, mode: .settled,
+        residentGradientFieldFilter: RenderGradientFieldFilter.none)
+    }
     let plain = try await session.preflightResidentVolume(volume)
     #expect(preflight.residentVolume.accountedBytes > plain.accountedBytes)
     #expect((await session.snapshot()).resources.activeReservationCount == 0)
@@ -181,6 +192,9 @@ struct GradientFieldFilteringTests {
     // inactive surface. The missing-field refusal cannot be bypassed.
     await #expect(throws: MetalContractError.presentationTargetInactive) {
       try await session.submit(scene: scene, mode: .settled)
+    }
+    await #expect(throws: MetalContractError.presentationTargetInactive) {
+      try await session.submit(scene: plainScene, mode: .settled)
     }
     let closed = try await session.closeAndDrain()
     #expect(closed.resources.residentBytes == 0)

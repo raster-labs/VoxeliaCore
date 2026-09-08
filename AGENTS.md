@@ -821,3 +821,8 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   balanced lifetime, plus integrated motion/cadence. Rebuild all five governed
   artifacts, extend the active inventory and keep predecessor records intact.
   Private study checks remain outside Git. No clinical or release claim.
+- Initial preflight may explicitly admit a lighting field needed by a later
+  scene while preserving the current scene's request identity and pixels.
+  Require that storage to satisfy the current scene too; never permit an
+  underprepared override. Product composition derives catalogue requirements
+  from owner mappings and publishes the admitted field once.

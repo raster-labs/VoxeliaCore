@@ -12,6 +12,7 @@
   "scope": [
     "Explicit RenderGradientFieldFilter.binomialSevenTap bound in policy, scene and resident-handle identities",
     "Original scalar plane plus lighting-only filtered plane in one admitted resident allocation",
+    "Explicit initial preflight storage for later scenes without changing current-scene lighting or permitting an underprepared override",
     "Separable x/y/z edge-clamped binomial filtering at publication with bounded line scratch",
     "Same policy on nonresident path; missing resident field refuses VOX-MTL-041",
     "Five source-pinned Metal artifacts rebuilt"
