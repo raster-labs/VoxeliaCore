@@ -26,17 +26,17 @@ def source_errors(request: str, executor: str) -> list[str]:
     contracts = [
         (request, {"VoxeliaCore", "VoxeliaImaging"}, (
             "guard range == .normalized", "encoder.append(sampling.contentIdentity)",
-            "encoder.append(displayPipeline.contentIdentity)", "encoder.append(mappingColorEncoding.rawValue)",
+            "encoder.append(mapping.contentIdentity)", "encoder.append(mappingColorEncoding.rawValue)",
             "encoder.append(coverage.rawValue)", "guard request.outputIntent == .offscreenReadback",
             "guard pixels <= budget.maximumPixelCount", "guard samples <= budget.maximumSampleCount",
             "guard working <= budget.maximumWorkingBytes", "sampleBytes.addingReportingOverflow(bytes)",
             "guard !workOverflow, !sampleOverflow, !byteOverflow, !workingOverflow")),
         (executor, {"Foundation", "VoxeliaImaging", "VoxeliaRendering", "VoxeliaStorage"}, (
             "ScalarPlaneReferenceAdmission(request: request, budget: budget)",
-            "ScalarGridSampling.execute(", "request.displayPipeline.apply(to: sample.value)",
+            "ScalarGridSampling.execute(", "request.mapping.apply(to: sample.value)",
             "maximumOutputBytes: admission.samplePayloadBytes", "maximumSampleCount: admission.sampleCount",
             "[UInt8](repeating: 0, count: admission.outputBytes)", "Task.checkCancellation()",
-            "guard mapped.isFinite, (0...1).contains(mapped)", "ReferenceDisplayEncoding.sRGB(fromLinear:",
+            "guard mapped.red.isFinite, mapped.green.isFinite, mapped.blue.isFinite,", "ReferenceDisplayEncoding.sRGB(fromLinear:",
             "RenderReadback(", "ImmutableByteStorage(", "maximumBytes: admission.outputBytes")),
     ]
     for source, imports, tokens in contracts:
@@ -77,7 +77,7 @@ def quantization_errors(root: Path) -> list[str]:
         REQUEST: ("public enum ScalarPlaneOutputRounding", "encoder.append(rounding.rawValue)",
                   "voxelia.rendering.scalar-plane-request.v2", "request.outputProfile == .displayPremultipliedRGBA16"),
         EXECUTOR: ("componentBytes == 1 ? 255.0 : 65535.0", ".rounded(rule)",
-                   "request.rounding == .nearestEven", "opaqueDisplayGrey ?? ReferenceDisplayEncoding.sRGB(",
+                   "request.rounding == .nearestEven", "opaqueDisplayRGB?.red ?? ReferenceDisplayEncoding.sRGB(",
                    "if componentBytes == 2", "quantized >> 8"),
         "Sources/VoxeliaCPU/ReferenceCompositing.swift": (
             "let encoded = sRGB(fromLinear: component)", ".rounded(.toNearestOrEven)",
@@ -107,8 +107,35 @@ def pipeline_errors(root: Path) -> list[str]:
         if token not in source:
             errors.append("display pipeline control missing: " + token)
     request = (root / REQUEST).read_text()
-    for token in ("public let displayPipeline: ScalarDisplayPipeline",
-                  "let range = displayPipeline.outputRange", "encoder.append(displayPipeline.contentIdentity)"):
+    for token in ("public let mapping: ScalarPlaneMapping",
+                  "let range = mapping.outputRange", "encoder.append(mapping.contentIdentity)"):
         if token not in request:
             errors.append("display pipeline request control missing: " + token)
+    return errors
+
+
+def color_errors(root: Path) -> list[str]:
+    errors = []
+    record = json.loads((root / "Governance/CONSOLIDATION_PLANE_COLOR.json").read_text())
+    if (record.get("entryCoreRevision") != "1e3b5a0bc0be20946c218e2f4578c449c45f66d3"
+            or record.get("sourceCopiedFromLegacy") is not False or record.get("qualificationClaim") is not False):
+        errors.append("scalar color successor record differs")
+    source = (root / "Sources/VoxeliaRendering/ScalarPlaneColorMapping.swift").read_text()
+    if set(re.findall(r"(?m)^\s*import\s+(\w+)", source)) != {"VoxeliaCore"}:
+        errors.append("scalar color owner imports differ")
+    for token in ("#if !arch(arm64)", "// SPDX-License-Identifier: MIT",
+                  "guard red.outputRange == .normalized, green.outputRange == .normalized,",
+                  "blue.outputRange == .normalized", "encoder.append(red.contentIdentity)",
+                  "encoder.append(green.contentIdentity)", "encoder.append(blue.contentIdentity)",
+                  "case .intensity(let pipeline): pipeline.contentIdentity",
+                  "mapping.red.apply(to: input)", "mapping.green.apply(to: input)", "mapping.blue.apply(to: input)"):
+        if token not in source:
+            errors.append("scalar color control missing: " + token)
+    executor = (root / EXECUTOR).read_text()
+    if executor.count("ScalarGridSampling.execute(") != 1:
+        errors.append("scalar color must share one sampling evaluation")
+    for token in ("(0...1).contains(mapped.red)", "(0...1).contains(mapped.green)", "(0...1).contains(mapped.blue)",
+                  "opaqueDisplayRGB?.green", "opaqueDisplayRGB?.blue", "color.red * alpha", "color.green * alpha", "color.blue * alpha"):
+        if token not in executor:
+            errors.append("scalar color execution control missing: " + token)
     return errors

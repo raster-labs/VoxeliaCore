@@ -371,6 +371,95 @@ struct ScalarPlaneReferenceTests {
     #expect(mismatches == 0)
   }
 
+  @Test("independent RGB tables retain origins, mixed entry precision and exact integer output")
+  func indexedColorTables() throws {
+    let inputs: [UInt32] = [0, 5, 6, 7, 8, 20]
+    let sampling = try sample(
+      volume(inputs), columns: inputs.count, origin: .init(x: 0, y: 0, z: 0))
+    let redEntries = [255, 0, 128]
+    let greenEntries = [1000, 32768]
+    let blueEntries = [0, 65535, 16384, 32768]
+    let red = try colorTable(origin: 5, entries: redEntries, maximum: 255)
+    let green = try colorTable(origin: 6, entries: greenEntries, maximum: 65535)
+    let blue = try colorTable(origin: 5, entries: blueEntries, maximum: 65535)
+    let mapping = try ScalarPlaneRGBMapping(red: red, green: green, blue: blue)
+    let swapped = try ScalarPlaneRGBMapping(red: green, green: red, blue: blue)
+    #expect(mapping.contentIdentity != swapped.contentIdentity)
+    for profile in [RenderOutputProfile.displayPremultipliedRGBA8, .displayPremultipliedRGBA16] {
+      let request = try ScalarPlaneRenderRequest(
+        sampling: sampling, mapping: .rgb(mapping), mappingColorEncoding: .iecSRGB,
+        coverage: .includedOpaque, background: .init(red: 0, green: 0, blue: 0, opacity: 0),
+        outputProfile: profile, outputIntent: .offscreenReadback, rounding: .nearestAwayFromZero)
+      let result = try render(request)
+      let output = try bytes(result.readback)
+      let stride = profile.componentEncoding.bytesPerComponent
+      let maximum = stride == 1 ? 255 : 65535
+      for (pixel, input) in inputs.enumerated() {
+        for (channel, origin, entries, divisor) in [
+          (0, 5, redEntries, 255), (1, 6, greenEntries, 65535), (2, 5, blueEntries, 65535),
+        ] {
+          let entry = entries[min(entries.count - 1, max(0, Int(input) - origin))]
+          let expected = (2 * entry * maximum + divisor) / (2 * divisor)
+          let offset = pixel * 4 * stride + channel * stride
+          let actual = Int(output[offset]) + (stride == 2 ? 256 * Int(output[offset + 1]) : 0)
+          #expect(actual == expected)
+        }
+        let alphaOffset = pixel * 4 * stride + 3 * stride
+        #expect(output[alphaOffset] == 255)
+        if stride == 2 { #expect(output[alphaOffset + 1] == 255) }
+      }
+      // RGB classification adds no duplicate sampling array or full-image pass.
+      #expect(result.admittedSamples == inputs.count)
+      #expect(
+        result.workingPayloadBytes == inputs.count
+          * (MemoryLayout<ScalarSample?>.stride + 4 * stride))
+    }
+  }
+
+  @Test("color coverage uses linear composition and normalized channel contracts")
+  func indexedColorCoverageAndAdmission() throws {
+    let sampling = try sample(
+      volume([0, 2], exclusion: .init(inclusiveLowerBound: 0, upperBound: 0)),
+      columns: 1, origin: .init(x: 0.5, y: 0, z: 0))
+    let red = try colorTable(origin: 0, entries: [1], maximum: 1)
+    let green = try colorTable(origin: 0, entries: [0], maximum: 1)
+    let blue = try colorTable(origin: 0, entries: [1], maximum: 2)
+    let mapping = try ScalarPlaneRGBMapping(red: red, green: green, blue: blue)
+    for encoding in [RenderColorEncoding.linearSRGB, .iecSRGB] {
+      let request = try ScalarPlaneRenderRequest(
+        sampling: sampling, mapping: .rgb(mapping), mappingColorEncoding: encoding,
+        coverage: .weightedCoverage, background: .init(red: 0, green: 0, blue: 1, opacity: 0.5),
+        outputProfile: .linearPremultipliedRGBA64, outputIntent: .offscreenReadback)
+      let output = try channels(render(request).readback)
+      #expect(output[0] == 0.5 && output[1] == 0 && output[3] == 0.75)
+      let expectedBlue = encoding == .linearSRGB ? 0.5 : 0.3570205702411163
+      #expect(abs(output[2] - expectedBlue) < 1e-14)
+    }
+    let unnormalized = try ScalarDisplayPipeline(
+      mapping: .window(
+        .init(
+          centre: 1, width: 1, function: .linear,
+          outputRange: .init(lowerBound: 0, upperBound: 255))))
+    for channels in [
+      (unnormalized, green, blue), (red, unnormalized, blue), (red, green, unnormalized),
+    ] {
+      #expect(throws: ScalarPlaneContractError.mappingRangeMustBeNormalized) {
+        try ScalarPlaneRGBMapping(red: channels.0, green: channels.1, blue: channels.2)
+      }
+    }
+  }
+
+  private func colorTable(origin: Int, entries: [Int], maximum: Int) throws -> ScalarDisplayPipeline
+  {
+    try .init(
+      mapping: .lookupTable(
+        .init(
+          table: .init(
+            inputOrigin: Double(origin), inputStep: 1,
+            values: entries.map { Double($0) / Double(maximum) }, interpolation: .nearest),
+          outputRange: .normalized)))
+  }
+
   private func request(
     _ sampling: ScalarGridSamplingRequest, mapping: ScalarDisplayMapping,
     encoding: RenderColorEncoding = .linearSRGB,

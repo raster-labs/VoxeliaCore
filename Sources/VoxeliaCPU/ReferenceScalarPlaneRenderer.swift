@@ -29,36 +29,45 @@ public enum ReferenceScalarPlaneRenderer {
         maximumSampleCount: admission.sampleCount))
     var output = [UInt8](repeating: 0, count: admission.outputBytes)
     let background = request.background
+    let intensityOnly: Bool
+    switch request.mapping {
+    case .intensity: intensityOnly = true
+    case .rgb: intensityOnly = false
+    }
     for (index, sample) in samples.samples.enumerated() {
       try Task.checkCancellation()
       let alpha: Double
-      let grey: Double
-      let opaqueDisplayGrey: Double?
+      let color: (red: Double, green: Double, blue: Double)
+      let opaqueDisplayRGB: (red: Double, green: Double, blue: Double)?
       if let sample {
-        let mapped = try request.displayPipeline.apply(to: sample.value)
-        guard mapped.isFinite, (0...1).contains(mapped) else {
+        let mapped = try request.mapping.apply(to: sample.value)
+        guard mapped.red.isFinite, mapped.green.isFinite, mapped.blue.isFinite,
+          (0...1).contains(mapped.red), (0...1).contains(mapped.green),
+          (0...1).contains(mapped.blue)
+        else {
           throw ScalarPlaneContractError.invalidMappedIntensity
         }
-        // IEC sRGB's inverse transfer curve. The color-encoding choice
-        // is explicit; a VOI/display value is not implicitly linear light.
-        // Formula reference: W3C CSS Color 4, color-conversion-code.
-        grey =
-          request.mappingColorEncoding == .linearSRGB
-          ? mapped
-          : (mapped <= 0.04045 ? mapped / 12.92 : pow((mapped + 0.055) / 1.055, 2.4))
+        if request.mappingColorEncoding == .linearSRGB {
+          color = mapped
+        } else {
+          let red = decodeSRGB(mapped.red)
+          color =
+            intensityOnly
+            ? (red, red, red) : (red, decodeSRGB(mapped.green), decodeSRGB(mapped.blue))
+        }
         alpha = request.coverage == .includedOpaque ? 1 : sample.coverage
         // An already encoded opaque sample needs no compositing or encoding
         // round trip. Preserve its exact classification value at integer ties.
-        opaqueDisplayGrey = request.mappingColorEncoding == .iecSRGB && alpha == 1 ? mapped : nil
+        opaqueDisplayRGB = request.mappingColorEncoding == .iecSRGB && alpha == 1 ? mapped : nil
       } else {
-        grey = 0
+        color = (0, 0, 0)
         alpha = 0
-        opaqueDisplayGrey = nil
+        opaqueDisplayRGB = nil
       }
       let backgroundWeight = background.opacity * (1 - alpha)
-      let red = grey * alpha + background.red * backgroundWeight
-      let green = grey * alpha + background.green * backgroundWeight
-      let blue = grey * alpha + background.blue * backgroundWeight
+      let red = color.red * alpha + background.red * backgroundWeight
+      let green = color.green * alpha + background.green * backgroundWeight
+      let blue = color.blue * alpha + background.blue * backgroundWeight
       let opacity = alpha + backgroundWeight
       let offset = index * request.outputProfile.bytesPerPixel
       if request.outputProfile == .linearPremultipliedRGBA64 {
@@ -73,14 +82,14 @@ public enum ReferenceScalarPlaneRenderer {
           request.rounding == .nearestEven
           ? .toNearestOrEven : .toNearestOrAwayFromZero
         writeNormalized(
-          opaqueDisplayGrey ?? ReferenceDisplayEncoding.sRGB(fromLinear: red),
+          opaqueDisplayRGB?.red ?? ReferenceDisplayEncoding.sRGB(fromLinear: red),
           into: &output, at: offset, componentBytes: componentBytes, maximum: maximum, rule: rule)
         writeNormalized(
-          opaqueDisplayGrey ?? ReferenceDisplayEncoding.sRGB(fromLinear: green),
+          opaqueDisplayRGB?.green ?? ReferenceDisplayEncoding.sRGB(fromLinear: green),
           into: &output, at: offset + componentBytes, componentBytes: componentBytes,
           maximum: maximum, rule: rule)
         writeNormalized(
-          opaqueDisplayGrey ?? ReferenceDisplayEncoding.sRGB(fromLinear: blue),
+          opaqueDisplayRGB?.blue ?? ReferenceDisplayEncoding.sRGB(fromLinear: blue),
           into: &output, at: offset + 2 * componentBytes, componentBytes: componentBytes,
           maximum: maximum, rule: rule)
         writeNormalized(
@@ -94,6 +103,12 @@ public enum ReferenceScalarPlaneRenderer {
       storage: ImmutableByteStorage(
         adopting: output, budget: ByteStorageBudget(maximumBytes: admission.outputBytes)))
     return ScalarPlaneReferenceResult(request: request, readback: readback, admission: admission)
+  }
+
+  // IEC sRGB inverse transfer, W3C CSS Color 4 color-conversion-code.
+  // Shared by all three channels; classification encoding is explicit.
+  private static func decodeSRGB(_ value: Double) -> Double {
+    value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
   }
 
   private static func write(_ value: Double, into bytes: inout [UInt8], at offset: Int) {

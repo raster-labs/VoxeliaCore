@@ -60,15 +60,14 @@ public enum ScalarPlaneRefusalRegistry {
   }
 }
 
-/// Scalar slice/reformat/projection request. Sampling transforms each included
+/// Scalar slice/reformat/projection request with intensity or RGB classification. Sampling transforms each included
 /// source corner before interpolation and depth reduction. The display pipeline is
 /// evaluated once on the resulting value; no modality or source-format default
 /// is inferred. Color encoding describes the mapping's output, independently of
 /// the requested readback encoding. Background components are straight linear RGB.
 public struct ScalarPlaneRenderRequest: Sendable {
   public let sampling: ScalarGridSamplingRequest
-  public let displayPipeline: ScalarDisplayPipeline
-  public var displayMapping: ScalarDisplayMapping { displayPipeline.mapping }
+  public let mapping: ScalarPlaneMapping
   public let mappingColorEncoding: RenderColorEncoding
   public let coverage: ScalarPlaneOutputCoverage
   public let background: RenderLinearRGBA
@@ -98,10 +97,23 @@ public struct ScalarPlaneRenderRequest: Sendable {
     outputIntent: RenderOutputIntent,
     rounding: ScalarPlaneOutputRounding = .nearestEven
   ) throws {
-    let range = displayPipeline.outputRange
+    try self.init(
+      sampling: sampling, mapping: .intensity(displayPipeline),
+      mappingColorEncoding: mappingColorEncoding, coverage: coverage, background: background,
+      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding)
+  }
+
+  public init(
+    sampling: ScalarGridSamplingRequest, mapping: ScalarPlaneMapping,
+    mappingColorEncoding: RenderColorEncoding, coverage: ScalarPlaneOutputCoverage,
+    background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
+    outputIntent: RenderOutputIntent,
+    rounding: ScalarPlaneOutputRounding = .nearestEven
+  ) throws {
+    let range = mapping.outputRange
     guard range == .normalized else { throw ScalarPlaneContractError.mappingRangeMustBeNormalized }
     self.sampling = sampling
-    self.displayPipeline = displayPipeline
+    self.mapping = mapping
     self.mappingColorEncoding = mappingColorEncoding
     self.coverage = coverage
     self.background = background
@@ -112,7 +124,7 @@ public struct ScalarPlaneRenderRequest: Sendable {
     var encoder = CanonicalDigestEncoder(
       domain: try VoxeliaDigestDomain("voxelia.rendering.scalar-plane-request.v2"))
     encoder.append(sampling.contentIdentity)
-    encoder.append(displayPipeline.contentIdentity)
+    encoder.append(mapping.contentIdentity)
     encoder.append(mappingColorEncoding.rawValue)
     encoder.append(coverage.rawValue)
     for component in [background.red, background.green, background.blue, background.opacity] {

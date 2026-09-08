@@ -16,6 +16,8 @@ import consolidation_plane_check as plane
 BASE = "6ffe80d4441744770f9b2b00bf285f953fef278d"
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = {
+    "Sources/VoxeliaRendering/ScalarPlaneColorMapping.swift",
+    "Governance/CONSOLIDATION_PLANE_COLOR.json",
     "Sources/VoxeliaRendering/ScalarDisplayPipeline.swift",
     "Governance/CONSOLIDATION_DISPLAY_PIPELINE.json",
     "Sources/VoxeliaRendering/RenderTransaction.swift",
@@ -74,6 +76,8 @@ CHANGES = {
     "Tools/Tests/test_consolidation_check.py",
 }
 NEW_FILES = {
+    "Sources/VoxeliaRendering/ScalarPlaneColorMapping.swift",
+    "Governance/CONSOLIDATION_PLANE_COLOR.json",
     "Sources/VoxeliaRendering/ScalarDisplayPipeline.swift",
     "Governance/CONSOLIDATION_DISPLAY_PIPELINE.json",
     "Governance/CONSOLIDATION_PLANE_QUANTIZATION.json",
@@ -305,7 +309,7 @@ def current_base_and_predecessor_errors(root: Path) -> list[str]:
 
 
 def evaluate(root: Path, replay: bool = False) -> list[str]:
-    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root) + plane.contract_errors(root) + plane.quantization_errors(root) + plane.pipeline_errors(root)
+    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root) + plane.contract_errors(root) + plane.quantization_errors(root) + plane.pipeline_errors(root) + plane.color_errors(root)
     # These continue to check current preserved owner, shader and source facts.
     # The predecessor's historical diff inventory/script entrypoints are
     # replayed at its exact baseline, never weakened to accept this successor.
@@ -342,7 +346,7 @@ def evaluate(root: Path, replay: bool = False) -> list[str]:
             clone = Path(scratch) / "source"
             result = run(root, "git", "clone", "--quiet", "--no-local", "--no-checkout", str(root), str(clone))
             if result.returncode or run(clone, "git", "checkout", "--quiet", "--detach",
-                                       "de52efa6a443acc0dcb194eca08126bea93d8aaf").returncode:
+                                       "1e3b5a0bc0be20946c218e2f4578c449c45f66d3").returncode:
                 errors.append("shared-contract predecessor revision unavailable")
             else:
                 if run(clone, sys.executable, "Tools/consolidation_check.py", "conformance").returncode:

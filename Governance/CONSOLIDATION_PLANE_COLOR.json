@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "milestone": "VOX-CONSOLIDATION-2026-09-08",
+  "capabilities": [
+    "C10",
+    "C12",
+    "C37"
+  ],
+  "entryCoreRevision": "1e3b5a0bc0be20946c218e2f4578c449c45f66d3",
+  "sourceCopiedFromLegacy": false,
+  "status": "owner-verified-legacy-comparison-and-product-integration-pending",
+  "scope": "Scalar-to-RGB classification in the existing bounded scalar-plane reference renderer; no multicomponent sampling, device executor or source-format interpretation.",
+  "decisions": [
+    "Use one existing grid evaluation and encoded output allocation for grayscale and RGB.",
+    "Three ordered channel pipelines have independent table domains, entry precision and interpolation. Color encoding remains an explicit request choice.",
+    "Preserve single-stage and composed grayscale identities. Bind RGB channel order and all three pipeline identities.",
+    "Replace the unreleased scalar-only stored displayPipeline property with the exhaustive ScalarPlaneMapping enum; retain both grayscale convenience initializers. The product has not adopted this API yet.",
+    "Compose straight decoded RGB with explicit coverage/background in linear light. Preserve each encoded opaque channel directly at quantization ties.",
+    "No new refusal, dependency, shader artifact, session, GPU resource, fallback or product pin."
+  ],
+  "conceptualReference": {
+    "productBaseline": "2fb678726ec30633e0a8c840fc48f34ec4067e01",
+    "caseIDs": [
+      "palette-mixed-depth-8u-gradient",
+      "palette-clamp-first-mapped-1024-12u-gradient"
+    ],
+    "lesson": "Preserve independently normalized RGB tables and input origins; no legacy source copied."
+  },
+  "initialTests": {
+    "tests": 12,
+    "suites": 1,
+    "exitCode": 0,
+    "logSHA256": "a88d32b06505a7956a1244c20a18fde518a3f94db855a947be3b62c1ee8a0613"
+  },
+  "remaining": [
+    "All palette legacy-buffer comparisons",
+    "Multicomponent images, YBR/ICC interpretation and broader input cohorts",
+    "Metal shared-session execution and application/Medical/Adapter adoption",
+    "Full qualification"
+  ],
+  "qualificationClaim": false,
+  "legacyDecommissioningClaim": false,
+  "verification": {
+    "command": "make verify",
+    "exitCode": 0,
+    "tests": 315,
+    "suites": 56,
+    "isolatedPresentationTests": 3,
+    "isolatedReleaseToolchainTests": 2,
+    "checkerMutationTests": 11,
+    "gates": [
+      "lint",
+      "conformance",
+      "build",
+      "test",
+      "platform-probes",
+      "metal-artifact-replay"
+    ],
+    "logSHA256": "fcebf48cb22aabd95df6eac755641dd1c739aeee407558ef19f2c2804acc21b4"
+  }
+}
