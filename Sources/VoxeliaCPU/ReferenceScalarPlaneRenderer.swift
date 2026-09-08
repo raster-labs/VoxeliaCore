@@ -33,6 +33,7 @@ public enum ReferenceScalarPlaneRenderer {
       try Task.checkCancellation()
       let alpha: Double
       let grey: Double
+      let opaqueDisplayGrey: Double?
       if let sample {
         let mapped = try request.displayMapping.apply(to: sample.value)
         guard mapped.isFinite, (0...1).contains(mapped) else {
@@ -46,9 +47,13 @@ public enum ReferenceScalarPlaneRenderer {
           ? mapped
           : (mapped <= 0.04045 ? mapped / 12.92 : pow((mapped + 0.055) / 1.055, 2.4))
         alpha = request.coverage == .includedOpaque ? 1 : sample.coverage
+        // An already encoded opaque sample needs no compositing or encoding
+        // round trip. Preserve its exact classification value at integer ties.
+        opaqueDisplayGrey = request.mappingColorEncoding == .iecSRGB && alpha == 1 ? mapped : nil
       } else {
         grey = 0
         alpha = 0
+        opaqueDisplayGrey = nil
       }
       let backgroundWeight = background.opacity * (1 - alpha)
       let red = grey * alpha + background.red * backgroundWeight
@@ -62,10 +67,25 @@ public enum ReferenceScalarPlaneRenderer {
         write(blue, into: &output, at: offset + 16)
         write(opacity, into: &output, at: offset + 24)
       } else {
-        output[offset] = ReferenceDisplayEncoding.sRGB8(fromLinear: red)
-        output[offset + 1] = ReferenceDisplayEncoding.sRGB8(fromLinear: green)
-        output[offset + 2] = ReferenceDisplayEncoding.sRGB8(fromLinear: blue)
-        output[offset + 3] = UInt8(min(max((opacity * 255).rounded(.toNearestOrEven), 0), 255))
+        let componentBytes = request.outputProfile.componentEncoding.bytesPerComponent
+        let maximum = componentBytes == 1 ? 255.0 : 65535.0
+        let rule: FloatingPointRoundingRule =
+          request.rounding == .nearestEven
+          ? .toNearestOrEven : .toNearestOrAwayFromZero
+        writeNormalized(
+          opaqueDisplayGrey ?? ReferenceDisplayEncoding.sRGB(fromLinear: red),
+          into: &output, at: offset, componentBytes: componentBytes, maximum: maximum, rule: rule)
+        writeNormalized(
+          opaqueDisplayGrey ?? ReferenceDisplayEncoding.sRGB(fromLinear: green),
+          into: &output, at: offset + componentBytes, componentBytes: componentBytes,
+          maximum: maximum, rule: rule)
+        writeNormalized(
+          opaqueDisplayGrey ?? ReferenceDisplayEncoding.sRGB(fromLinear: blue),
+          into: &output, at: offset + 2 * componentBytes, componentBytes: componentBytes,
+          maximum: maximum, rule: rule)
+        writeNormalized(
+          opacity, into: &output, at: offset + 3 * componentBytes,
+          componentBytes: componentBytes, maximum: maximum, rule: rule)
       }
     }
     try Task.checkCancellation()
@@ -79,5 +99,14 @@ public enum ReferenceScalarPlaneRenderer {
   private static func write(_ value: Double, into bytes: inout [UInt8], at offset: Int) {
     let word = value.bitPattern
     for byte in 0..<8 { bytes[offset + byte] = UInt8(truncatingIfNeeded: word >> (byte * 8)) }
+  }
+
+  private static func writeNormalized(
+    _ value: Double, into bytes: inout [UInt8], at offset: Int,
+    componentBytes: Int, maximum: Double, rule: FloatingPointRoundingRule
+  ) {
+    let quantized = UInt16((min(max(value, 0), 1) * maximum).rounded(rule))
+    bytes[offset] = UInt8(truncatingIfNeeded: quantized)
+    if componentBytes == 2 { bytes[offset + 1] = UInt8(truncatingIfNeeded: quantized >> 8) }
   }
 }

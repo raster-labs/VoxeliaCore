@@ -204,18 +204,91 @@ struct ScalarPlaneReferenceTests {
     #expect(Set(codes.map(\.code)).count == codes.count)
   }
 
+  @Test("integer output resolves exact half ties with explicit identity-bearing rounding")
+  func integerOutputRounding() throws {
+    for (profile, maximum) in [
+      (RenderOutputProfile.displayPremultipliedRGBA8, 255.0),
+      (.displayPremultipliedRGBA16, 65535.0),
+    ] {
+      let sampling = try sample(
+        volume([0, 1, 2, 3, 4, 5]), columns: 6, origin: .init(x: 0, y: 0, z: 0))
+      let mapping = try ScalarDisplayMapping.lookupTable(
+        .init(
+          table: .init(
+            inputOrigin: 0, inputStep: 1,
+            values: [0, 0.5 / maximum, 1.5 / maximum, 2.5 / maximum, 0.5, 1],
+            interpolation: .nearest), outputRange: .normalized))
+      var identities = Set<VoxeliaDigest>()
+      for (rounding, expected) in [
+        (ScalarPlaneOutputRounding.nearestEven, [0, 0, 2, 2, Int(maximum / 2) + 1, Int(maximum)]),
+        (.nearestAwayFromZero, [0, 1, 2, 3, Int(maximum / 2) + 1, Int(maximum)]),
+      ] {
+        let request = try request(
+          sampling, mapping: mapping, encoding: .iecSRGB, profile: profile, rounding: rounding)
+        let result = try render(request)
+        identities.insert(request.contentIdentity)
+        let data = try bytes(result.readback)
+        let width = profile.componentEncoding.bytesPerComponent
+        #expect(data.count == 24 * width)
+        for pixel in 0..<6 {
+          for channel in 0..<4 {
+            let at = (pixel * 4 + channel) * width
+            let value = Int(data[at]) + (width == 2 ? Int(data[at + 1]) * 256 : 0)
+            #expect(value == (channel == 3 ? Int(maximum) : expected[pixel]))
+          }
+        }
+        if width == 2 { #expect(Array(data[32..<34]) == [0, 128]) }
+      }
+      #expect(identities.count == 2)
+    }
+  }
+
+  @Test("all unsigned 16-bit output levels survive normalized lookup and little-endian storage")
+  func exhaustiveSixteenBitOutput() throws {
+    let values = (0...65535).map(UInt32.init)
+    let sampling = try sample(
+      volume(values), columns: values.count, origin: .init(x: 0, y: 0, z: 0))
+    let mapping = try ScalarDisplayMapping.lookupTable(
+      .init(
+        table: .init(
+          inputOrigin: 0, inputStep: 1,
+          values: values.map { Double($0) / 65535 }, interpolation: .nearest),
+        outputRange: .normalized))
+    let request = try request(
+      sampling, mapping: mapping, encoding: .iecSRGB,
+      profile: .displayPremultipliedRGBA16, rounding: .nearestAwayFromZero)
+    let count = values.count
+    let budget = try ScalarPlaneReferenceBudget(
+      maximumPixelCount: count, maximumSampleCount: count,
+      maximumWorkingBytes: count * (MemoryLayout<ScalarSample?>.stride + 8))
+    let result = try ReferenceScalarPlaneRenderer.render(request, budget: budget)
+    let output = try bytes(result.readback)
+    var mismatches = 0
+    for pixel in 0..<count {
+      for channel in 0..<4 {
+        let at = pixel * 8 + channel * 2
+        let value = Int(output[at]) + Int(output[at + 1]) * 256
+        if value != (channel == 3 ? 65535 : pixel) { mismatches += 1 }
+      }
+    }
+    #expect(mismatches == 0)
+    #expect(result.workingPayloadBytes == budget.maximumWorkingBytes)
+    #expect(result.readback.profile.bytesPerPixel == 8)
+  }
+
   private func request(
     _ sampling: ScalarGridSamplingRequest, mapping: ScalarDisplayMapping,
     encoding: RenderColorEncoding = .linearSRGB,
     coverage: ScalarPlaneOutputCoverage = .includedOpaque,
     background: RenderLinearRGBA? = nil, profile: RenderOutputProfile = .linearPremultipliedRGBA64,
-    intent: RenderOutputIntent = .offscreenReadback
+    intent: RenderOutputIntent = .offscreenReadback,
+    rounding: ScalarPlaneOutputRounding = .nearestEven
   ) throws -> ScalarPlaneRenderRequest {
     try .init(
       sampling: sampling, displayMapping: mapping, mappingColorEncoding: encoding,
       coverage: coverage,
       background: background ?? .init(red: 0, green: 0, blue: 0, opacity: 0),
-      outputProfile: profile, outputIntent: intent)
+      outputProfile: profile, outputIntent: intent, rounding: rounding)
   }
   private func render(_ request: ScalarPlaneRenderRequest) throws -> ScalarPlaneReferenceResult {
     try ReferenceScalarPlaneRenderer.render(

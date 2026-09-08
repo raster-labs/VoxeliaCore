@@ -264,11 +264,13 @@ public enum RenderColorEncoding: String, Hashable, Sendable {
 
 public enum RenderComponentEncoding: String, Hashable, Sendable {
     case normalizedUInt8
+    case normalizedUInt16LittleEndian
     case binary64LittleEndian
 
     public var bytesPerComponent: Int {
         switch self {
         case .normalizedUInt8: 1
+        case .normalizedUInt16LittleEndian: 2
         case .binary64LittleEndian: 8
         }
     }
@@ -285,6 +287,10 @@ public struct RenderOutputProfile: Hashable, Sendable {
     public static let displayPremultipliedRGBA8 = RenderOutputProfile(
         colorEncoding: .iecSRGB,
         componentEncoding: .normalizedUInt8
+    )
+    public static let displayPremultipliedRGBA16 = RenderOutputProfile(
+        colorEncoding: .iecSRGB,
+        componentEncoding: .normalizedUInt16LittleEndian
     )
 
     public init(

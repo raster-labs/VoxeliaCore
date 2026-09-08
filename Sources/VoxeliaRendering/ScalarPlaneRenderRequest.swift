@@ -17,6 +17,12 @@ public enum ScalarPlaneOutputCoverage: UInt8, Hashable, Sendable {
   case weightedCoverage = 1
 }
 
+/// Rounding of normalized integer output. Binary64 output is unquantized.
+public enum ScalarPlaneOutputRounding: UInt8, Hashable, Sendable {
+  case nearestEven = 0
+  case nearestAwayFromZero = 1
+}
+
 public enum ScalarPlaneContractError: Error, Equatable, Sendable {
   case mappingRangeMustBeNormalized
   case invalidBudget
@@ -67,6 +73,7 @@ public struct ScalarPlaneRenderRequest: Sendable {
   public let background: RenderLinearRGBA
   public let outputProfile: RenderOutputProfile
   public let outputIntent: RenderOutputIntent
+  public let rounding: ScalarPlaneOutputRounding
   public let viewport: RenderViewport
   public let contentIdentity: VoxeliaDigest
 
@@ -74,7 +81,8 @@ public struct ScalarPlaneRenderRequest: Sendable {
     sampling: ScalarGridSamplingRequest, displayMapping: ScalarDisplayMapping,
     mappingColorEncoding: RenderColorEncoding, coverage: ScalarPlaneOutputCoverage,
     background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
-    outputIntent: RenderOutputIntent
+    outputIntent: RenderOutputIntent,
+    rounding: ScalarPlaneOutputRounding = .nearestEven
   ) throws {
     let range: ScalarOutputRange
     switch displayMapping {
@@ -90,9 +98,10 @@ public struct ScalarPlaneRenderRequest: Sendable {
     self.background = background
     self.outputProfile = outputProfile
     self.outputIntent = outputIntent
+    self.rounding = rounding
     viewport = try RenderViewport(columns: sampling.grid.columns, rows: sampling.grid.rows)
     var encoder = CanonicalDigestEncoder(
-      domain: try VoxeliaDigestDomain("voxelia.rendering.scalar-plane-request.v1"))
+      domain: try VoxeliaDigestDomain("voxelia.rendering.scalar-plane-request.v2"))
     encoder.append(sampling.contentIdentity)
     encoder.append(displayMapping.contentIdentity)
     encoder.append(mappingColorEncoding.rawValue)
@@ -103,6 +112,7 @@ public struct ScalarPlaneRenderRequest: Sendable {
     encoder.append(outputProfile.colorEncoding.rawValue)
     encoder.append(outputProfile.componentEncoding.rawValue)
     encoder.append(outputIntent.rawValue)
+    encoder.append(rounding.rawValue)
     contentIdentity = encoder.finalize()
   }
 }
@@ -138,6 +148,7 @@ public struct ScalarPlaneReferenceAdmission: Hashable, Sendable {
     guard request.outputIntent == .offscreenReadback,
       request.outputProfile == .linearPremultipliedRGBA64
         || request.outputProfile == .displayPremultipliedRGBA8
+        || request.outputProfile == .displayPremultipliedRGBA16
     else {
       throw ScalarPlaneContractError.unsupportedReferenceOutput
     }

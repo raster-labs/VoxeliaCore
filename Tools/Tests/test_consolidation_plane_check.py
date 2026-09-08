@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: MIT
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "Tools"))
-from consolidation_plane_check import ENTRY, EXECUTOR, REQUEST, manifest_errors, source_errors
+from consolidation_plane_check import ENTRY, EXECUTOR, REQUEST, manifest_errors, quantization_errors, source_errors
 
 
 class PlaneBoundaryTests(unittest.TestCase):
@@ -38,6 +39,25 @@ class PlaneBoundaryTests(unittest.TestCase):
         for token in ("ScalarGridSampling.execute(", "Task.checkCancellation()",
                       "request.displayMapping.apply(to: sample.value)"):
             self.assertTrue(source_errors(self.request, self.executor.replace(token, "removed")))
+
+    def test_output_width_and_rounding_identity_cannot_be_dropped(self):
+        files = ["Governance/CONSOLIDATION_PLANE_QUANTIZATION.json", REQUEST, EXECUTOR,
+                 "Sources/VoxeliaRendering/RenderTransaction.swift", "Sources/VoxeliaCPU/ReferenceCompositing.swift"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in files:
+                destination = root / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes((ROOT / name).read_bytes())
+            self.assertEqual(quantization_errors(root), [])
+            for path, token in [(REQUEST, "encoder.append(rounding.rawValue)"),
+                                (EXECUTOR, "componentBytes == 1 ? 255.0 : 65535.0"),
+                                (EXECUTOR, ".rounded(rule)"),
+                                ("Sources/VoxeliaRendering/RenderTransaction.swift", "case .normalizedUInt16LittleEndian: 2")]:
+                source = (root / path).read_text()
+                (root / path).write_text(source.replace(token, "removed"))
+                self.assertTrue(quantization_errors(root))
+                (root / path).write_text(source)
 
 
 if __name__ == "__main__":

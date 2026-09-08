@@ -36,7 +36,7 @@ def source_errors(request: str, executor: str) -> list[str]:
             "ScalarGridSampling.execute(", "request.displayMapping.apply(to: sample.value)",
             "maximumOutputBytes: admission.samplePayloadBytes", "maximumSampleCount: admission.sampleCount",
             "[UInt8](repeating: 0, count: admission.outputBytes)", "Task.checkCancellation()",
-            "guard mapped.isFinite, (0...1).contains(mapped)", "ReferenceDisplayEncoding.sRGB8(fromLinear:",
+            "guard mapped.isFinite, (0...1).contains(mapped)", "ReferenceDisplayEncoding.sRGB(fromLinear:",
             "RenderReadback(", "ImmutableByteStorage(", "maximumBytes: admission.outputBytes")),
     ]
     for source, imports, tokens in contracts:
@@ -61,4 +61,31 @@ def contract_errors(root: Path) -> list[str]:
             or record.get("dependencyDecision", {}).get("addedAcyclicEdges") != [
                 "VoxeliaCPU -> VoxeliaRendering", "VoxeliaCPU -> VoxeliaStorage"]):
         errors.append("scalar-plane successor record differs")
+    return errors
+
+
+def quantization_errors(root: Path) -> list[str]:
+    errors = []
+    record = json.loads((root / "Governance/CONSOLIDATION_PLANE_QUANTIZATION.json").read_text())
+    if (record.get("entryCoreRevision") != "23890f3bd49377217010c8e6f8a95ca426b289f3"
+            or record.get("sourceCopiedFromLegacy") is not False or record.get("qualificationClaim") is not False):
+        errors.append("plane quantization successor record differs")
+    contracts = {
+        "Sources/VoxeliaRendering/RenderTransaction.swift": (
+            "case normalizedUInt16LittleEndian", "case .normalizedUInt16LittleEndian: 2",
+            "public static let displayPremultipliedRGBA16"),
+        REQUEST: ("public enum ScalarPlaneOutputRounding", "encoder.append(rounding.rawValue)",
+                  "voxelia.rendering.scalar-plane-request.v2", "request.outputProfile == .displayPremultipliedRGBA16"),
+        EXECUTOR: ("componentBytes == 1 ? 255.0 : 65535.0", ".rounded(rule)",
+                   "request.rounding == .nearestEven", "opaqueDisplayGrey ?? ReferenceDisplayEncoding.sRGB(",
+                   "if componentBytes == 2", "quantized >> 8"),
+        "Sources/VoxeliaCPU/ReferenceCompositing.swift": (
+            "let encoded = sRGB(fromLinear: component)", ".rounded(.toNearestOrEven)",
+            "static func sRGB(fromLinear component: Double) -> Double"),
+    }
+    for path, tokens in contracts.items():
+        source = (root / path).read_text()
+        for token in tokens:
+            if token not in source:
+                errors.append("plane quantization control missing: " + token)
     return errors
