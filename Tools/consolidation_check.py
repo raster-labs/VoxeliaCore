@@ -15,6 +15,11 @@ import post_ph12_wlvoi_padding_check as predecessor
 BASE = "6ffe80d4441744770f9b2b00bf285f953fef278d"
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = {
+    "Sources/VoxeliaImaging/ScalarImageField.swift",
+    "Sources/VoxeliaImaging/ScalarImageSequence.swift",
+    "Tests/VoxeliaCoreFoundationTests/ScalarImageContractTests.swift",
+    "Governance/CONSOLIDATION_IMAGE_CONTRACTS.json",
+
     "AGENTS.md",
     "Scripts/lint.sh",
     "Scripts/conformance.sh",
@@ -32,6 +37,11 @@ CHANGES = {
     "Tools/Tests/test_consolidation_check.py",
 }
 NEW_FILES = {
+    "Sources/VoxeliaImaging/ScalarImageField.swift",
+    "Sources/VoxeliaImaging/ScalarImageSequence.swift",
+    "Tests/VoxeliaCoreFoundationTests/ScalarImageContractTests.swift",
+    "Governance/CONSOLIDATION_IMAGE_CONTRACTS.json",
+
     "Sources/VoxeliaImaging/ScalarVolumeAreaReduction.swift",
     "Tests/VoxeliaCoreFoundationTests/ScalarVolumeAreaReductionTests.swift",
     "Governance/CONSOLIDATION_REUSE_LEDGER.json",
@@ -77,8 +87,40 @@ def operator_errors(text: str) -> list[str]:
     return errors
 
 
+def image_contract_errors(root: Path) -> list[str]:
+    errors = []
+    contracts = {
+        "ScalarImageField.swift": ({"VoxeliaCore"}, (
+            "public struct ScalarImageField", "public func requireSourceVolume()",
+            "guard case .source = provenance", "throw ImagingContractError.sourceFieldRequired",
+            "provenance: .derived(parentField: fieldIdentity, operation: operation)")),
+        "ScalarImageSequence.swift": ({"VoxeliaCore", "VoxeliaSpatial"}, (
+            "public struct NativeScalarPlane", "public struct ScalarImageFrame",
+            "public struct ScalarImageSequence", "frames.count <= maximumFrameCount",
+            "identities.insert(frame.identity).inserted", "!timeOffsetSeconds.isFinite")),
+    }
+    record = json.loads((root / "Governance/CONSOLIDATION_IMAGE_CONTRACTS.json").read_text())
+    if (record.get("sourceCopied") is not False
+            or record.get("qualificationClaim") is not False
+            or record.get("entryCoreRevision") != "cf79fea7ec4a244d069f7ef8fc274c5662c020e0"
+            or record.get("capability") != "C01"):
+        errors.append("image-contract successor record differs")
+    for name, (allowed, required) in contracts.items():
+        path = root / "Sources/VoxeliaImaging" / name
+        if not path.is_file():
+            errors.append("missing image contract: " + name)
+            continue
+        text = path.read_text()
+        if set(re.findall(r"(?m)^\s*import\s+(\w+)", text)) != allowed:
+            errors.append("image contract owner boundary differs: " + name)
+        for token in (*required, "#if !arch(arm64)", "// SPDX-License-Identifier: MIT"):
+            if token not in text:
+                errors.append("missing image contract control: " + token)
+    return errors
+
+
 def evaluate(root: Path, replay: bool = False) -> list[str]:
-    errors = inventory_errors(root)
+    errors = inventory_errors(root) + image_contract_errors(root)
     # These continue to check current preserved owner, shader and source facts.
     # The predecessor's historical diff inventory/script entrypoints are
     # replayed at its exact baseline, never weakened to accept this successor.

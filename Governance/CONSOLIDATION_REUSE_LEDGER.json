@@ -15,6 +15,16 @@
       "destination": "VoxeliaImaging.ScalarVolumeAreaReduction",
       "implementation": "Independently authored integer-overlap equation with exact rounding, explicit axis, checked overflow and bounds. No legacy implementation copied.",
       "tests": "Analytic rational overlap, all axes, exact signed/unsigned representation, geometry, exclusion, budget, cancellation, source immutability and provenance."
+    },
+    {
+      "id": "C01",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "2fb678726ec30633e0a8c840fc48f34ec4067e01",
+      "sourcePath": "Packages/OnePixel/Sources/OnePixel/DecodedInstance.swift",
+      "concept": "Preserve exact frame values and frame-specific geometry/calibration while separating source fields from derived presentation.",
+      "destination": "VoxeliaImaging scalar field, plane, frame and sequence contracts",
+      "implementation": "Independently authored contracts over existing NativeScalarVolume storage; no legacy types or implementation copied.",
+      "tests": "Source-only refusal, provenance distinction, plane indexing/world centers, frame-specific calibration, order/time/space identities and admission limits."
     }
   ]
 }

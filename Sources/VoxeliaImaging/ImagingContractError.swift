@@ -48,4 +48,10 @@ public enum ImagingContractError: Error, Equatable, Sendable {
     case areaReductionArithmeticOverflow
     case areaReductionExclusionNotRepresentable
     case areaReductionIncludedMeanExcluded
+    case sourceFieldRequired
+    case invalidImageSequenceLimit
+    case emptyImageSequence
+    case imageSequenceFrameLimitExceeded(requested: Int, maximum: Int)
+    case duplicateImageFrameIdentity
+    case invalidImageFrameTime
 }

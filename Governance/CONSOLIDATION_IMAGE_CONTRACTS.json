@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "milestone": "VOX-CONSOLIDATION-2026-09-08",
+  "capability": "C01",
+  "entryCoreRevision": "cf79fea7ec4a244d069f7ef8fc274c5662c020e0",
+  "sourceCopied": false,
+  "status": "implementation-in-progress",
+  "contracts": [
+    "ScalarImageField",
+    "ScalarFieldProvenance",
+    "NativeScalarPlane",
+    "ScalarImageFrame",
+    "ScalarImageSequence"
+  ],
+  "decisions": [
+    "Reuse NativeScalarVolume and its immutable native storage; no second pixel currency.",
+    "Bind original source authority/content and immediate derivation identity independently of current voxel content.",
+    "Source-only consumers must call the source-field guard; ingress owns truthful source admission.",
+    "Plane views retain their backing field; no hidden second resident allocation or resource ledger.",
+    "Keep each frame geometry, calibration, coordinate-space evidence and optional time; array order is not regular-volume or uniform-time proof.",
+    "Bound sequence metadata and refuse duplicate frame identities; do not infer source-format or medical semantics."
+  ],
+  "currentScope": "Existing NativeScalarVolume 8/16-bit containers. Wider/color interpretation, streaming, facade and Medical consumers are subsequent increments.",
+  "qualificationClaim": false
+}

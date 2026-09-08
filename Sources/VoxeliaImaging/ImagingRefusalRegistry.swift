@@ -37,6 +37,12 @@ public enum ImagingRefusalRegistry {
         row("023", .safety, "areaReductionArithmeticOverflow"),
         row("024", .safety, "areaReductionExclusionNotRepresentable"),
         row("025", .safety, "areaReductionIncludedMeanExcluded"),
+        row("026", .safety, "sourceFieldRequired"),
+        row("027", .operational, "invalidImageSequenceLimit"),
+        row("028", .operational, "emptyImageSequence"),
+        row("029", .safety, "imageSequenceFrameLimitExceeded"),
+        row("030", .safety, "duplicateImageFrameIdentity"),
+        row("031", .operational, "invalidImageFrameTime"),
     ]
 
     public static func identity(for error: ImagingContractError) -> VoxeliaRefusalIdentity {
@@ -66,6 +72,12 @@ public enum ImagingRefusalRegistry {
         case .areaReductionArithmeticOverflow: all[22]
         case .areaReductionExclusionNotRepresentable: all[23]
         case .areaReductionIncludedMeanExcluded: all[24]
+        case .sourceFieldRequired: all[25]
+        case .invalidImageSequenceLimit: all[26]
+        case .emptyImageSequence: all[27]
+        case .imageSequenceFrameLimitExceeded: all[28]
+        case .duplicateImageFrameIdentity: all[29]
+        case .invalidImageFrameTime: all[30]
         }
     }
 

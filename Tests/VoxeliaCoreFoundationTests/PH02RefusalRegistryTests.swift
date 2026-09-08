@@ -35,6 +35,7 @@ struct PH02RefusalRegistryTests {
         "VOX-IMG-013", "VOX-IMG-014", "VOX-IMG-015", "VOX-IMG-016",
         "VOX-IMG-017", "VOX-IMG-018", "VOX-IMG-019", "VOX-IMG-020",
         "VOX-IMG-021", "VOX-IMG-022", "VOX-IMG-023", "VOX-IMG-024", "VOX-IMG-025",
+        "VOX-IMG-026", "VOX-IMG-027", "VOX-IMG-028", "VOX-IMG-029", "VOX-IMG-030", "VOX-IMG-031",
       ])
     let errors: [ImagingContractError] = [
       .invalidDimension(axis: .x, value: 0),
@@ -62,12 +63,18 @@ struct PH02RefusalRegistryTests {
       .areaReductionArithmeticOverflow,
       .areaReductionExclusionNotRepresentable,
       .areaReductionIncludedMeanExcluded,
+      .sourceFieldRequired,
+      .invalidImageSequenceLimit,
+      .emptyImageSequence,
+      .imageSequenceFrameLimitExceeded(requested: 2, maximum: 1),
+      .duplicateImageFrameIdentity,
+      .invalidImageFrameTime,
     ]
     #expect(errors.count == ImagingRefusalRegistry.all.count)
     #expect(
       zip(errors, ImagingRefusalRegistry.all).allSatisfy { error, identity in
         ImagingRefusalRegistry.identity(for: error) == identity
       })
-    #expect(Set(ImagingRefusalRegistry.all.map(\.code)).count == 25)
+    #expect(Set(ImagingRefusalRegistry.all.map(\.code)).count == 31)
   }
 }
