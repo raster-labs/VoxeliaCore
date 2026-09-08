@@ -792,3 +792,32 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   resource and admission counts stay unchanged. Rebuild five artifacts and
   repeat full verification. Raster owns any reinvestment in finer sampling;
   no sampling policy or Medical value is added here.
+
+
+## Explicit gradient-field filtering successor
+
+- The same owner's 2026-09-08 instruction to remove rings both stopped and
+  spinning authorizes this successor from `e257a6bb3f52b4c58a212a5bd21d38119fc99423`.
+  The bounded authority supersedes earlier no-new-resource/API limits only
+  for an explicit renderer-neutral lighting-field option.
+- Add an identity-bearing optional seven-tap binomial scalar filter for
+  gradients. The default preserves historical identities and execution.
+  Medical owns adoption for named presets; Core defines no default selection.
+- Keep original calibrated samples as the first plane of the existing buffer.
+  Publish a filtered second plane only when explicitly requested. Both planes
+  belong to one physical allocation and one reservation. Exact preflight,
+  publication, replacement, eviction and close include the complete footprint.
+  Preserve the four transient frame buffers and all shader binding slots.
+- Prepare the second plane once at publication, with separable x/y/z passes,
+  edge clamping, renormalized included support, excluded centres preserved,
+  relative Double arithmetic and only one bounded line of CPU scratch. Source
+  classification, coverage, opacity, geometry, block ranges and data identity
+  remain untouched. No frame-history filtering or additional rays.
+- Nonresident execution supports the same explicit policy and accounts both
+  sample planes. A resident scene requiring an unprepared lighting field
+  refuses with `VOX-MTL-041`; never silently replace its committed shading.
+- Verify independent tensor convolution, exact constants, exclusions,
+  identity/default compatibility, alpha preservation, admission refusal and
+  balanced lifetime, plus integrated motion/cadence. Rebuild all five governed
+  artifacts, extend the active inventory and keep predecessor records intact.
+  Private study checks remain outside Git. No clinical or release claim.

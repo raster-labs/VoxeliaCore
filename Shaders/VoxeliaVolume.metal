@@ -324,7 +324,8 @@ kernel void voxeliaVolumeRaycast(
             if (physicalGradientHeadlight && classified.w > 0.001f) {
                 bool gradientAvailable = false;
                 const float3 gradient = physicalGradient(
-                    samples,
+                    vectors[8].z >= 1.5f
+                        ? samples + dimensions.x * dimensions.y * dimensions.z : samples,
                     dimensions,
                     index,
                     volumeSpacing,

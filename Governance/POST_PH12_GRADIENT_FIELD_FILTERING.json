@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordId": "POST-PH12-GRADIENT-FIELD-FILTERING-001",
+  "authority": {
+    "kind": "product_owner_instruction",
+    "date": "2026-09-08",
+    "statement": "Remove remaining rings at rest and during motion without slowing interaction."
+  },
+  "entryBase": {
+    "commit": "e257a6bb3f52b4c58a212a5bd21d38119fc99423"
+  },
+  "scope": [
+    "Explicit RenderGradientFieldFilter.binomialSevenTap bound in policy, scene and resident-handle identities",
+    "Original scalar plane plus lighting-only filtered plane in one admitted resident allocation",
+    "Separable x/y/z edge-clamped binomial filtering at publication with bounded line scratch",
+    "Same policy on nonresident path; missing resident field refuses VOX-MTL-041",
+    "Five source-pinned Metal artifacts rebuilt"
+  ],
+  "invariants": [
+    "Historical absent-filter identities and behavior preserved",
+    "Original calibrated source, classification, coverage, opacity, geometry and block-range data unchanged",
+    "Every excluded centre remains excluded; included support is renormalized independently per axis",
+    "Exact constants survive filtering; relative Double arithmetic keeps finite Float inputs bounded",
+    "Full packed allocation is accounted by preflight, publication and existing lifetime/close model",
+    "Four transient frame allocations and shader binding slots unchanged",
+    "Medical owns domain-specific adoption; Raster owns product admission and exact pinning"
+  ],
+  "verification": {
+    "status": "Candidate; execution evidence is reported in the pull request, with machine-readable gate records under ignored .build/post-ph12-direct-presentation.",
+    "witness": "GradientFieldFilteringTests plus historical lighting, admission, lifetime and artifact gates",
+    "performance": "Private alternating measurements compare the same field, camera, sample step and raster; no universal performance claim.",
+    "requiredCommand": "./Scripts/verify.sh"
+  },
+  "claims": {
+    "clinical": false,
+    "release": false,
+    "universalPerformance": false
+  }
+}

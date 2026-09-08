@@ -228,9 +228,13 @@ public final class MetalRenderSession {
     try await blockRanges.release(ledger: ledger)
   }
 
+  /// Publish the original scalar field and the explicitly selected lighting
+  /// field. Pass the same filter used by the admitted scene; a later scene
+  /// requiring an unprepared field refuses rather than changing its lighting.
   public func publish(
     _ volume: NativeScalarVolume,
-    replacementPolicy: MetalResidentVolumeReplacementPolicy = .refuseExisting
+    replacementPolicy: MetalResidentVolumeReplacementPolicy = .refuseExisting,
+    gradientFieldFilter: RenderGradientFieldFilter = .none
   ) async throws -> MetalResidentVolumeHandle {
     try beginOperation()
     defer { finishOperation() }
@@ -238,7 +242,8 @@ public final class MetalRenderSession {
     do {
       handle = try await publishReclaimingOptionalRanges(
         volume,
-        replacementPolicy: replacementPolicy
+        replacementPolicy: replacementPolicy,
+        gradientFieldFilter: gradientFieldFilter
       )
     } catch {
       if replacementPolicy == .replaceExisting,
@@ -264,10 +269,12 @@ public final class MetalRenderSession {
   /// recover allocation capacity; an in-flight volume use has already drained.
   private func publishReclaimingOptionalRanges(
     _ volume: NativeScalarVolume,
-    replacementPolicy: MetalResidentVolumeReplacementPolicy
+    replacementPolicy: MetalResidentVolumeReplacementPolicy,
+    gradientFieldFilter: RenderGradientFieldFilter
   ) async throws -> MetalResidentVolumeHandle {
     do {
-      return try await residency.publish(volume, replacementPolicy: replacementPolicy)
+      return try await residency.publish(volume, replacementPolicy: replacementPolicy,
+                                         gradientFieldFilter: gradientFieldFilter)
     } catch MetalContractError.residentVolumeBudgetExceeded {
       guard replacementPolicy == .replaceExisting,
             (await residency.snapshot()).state == .empty,
@@ -275,7 +282,8 @@ public final class MetalRenderSession {
         throw MetalContractError.residentVolumeBudgetExceeded
       }
       try await releaseBlockRanges()
-      return try await residency.publish(volume, replacementPolicy: replacementPolicy)
+      return try await residency.publish(volume, replacementPolicy: replacementPolicy,
+                                         gradientFieldFilter: gradientFieldFilter)
     }
   }
 
@@ -283,14 +291,15 @@ public final class MetalRenderSession {
   /// initial publication. This performs validation and budget admission only;
   /// it creates no Metal allocation, reservation, handle, or payload copy.
   public func preflightResidentVolume(
-    _ volume: NativeScalarVolume
+    _ volume: NativeScalarVolume,
+    gradientFieldFilter: RenderGradientFieldFilter = .none
   ) async throws -> ResourceFootprint {
     try beginOperation()
     defer { finishOperation() }
     guard currentResidentVolume == nil else {
       throw MetalContractError.residentVolumeDuplicate
     }
-    guard let footprint = try await residency.preflight(volume).first else {
+    guard let footprint = try await residency.preflight(volume, gradientFieldFilter: gradientFieldFilter).first else {
       throw MetalContractError.residentVolumeAccountingMismatch
     }
     try Task.checkCancellation()
@@ -320,7 +329,8 @@ public final class MetalRenderSession {
     try Task.checkCancellation()
     let footprints = try await residency.preflight(
       scene.volume,
-      additionalRequestedBytes: transientRequestedBytes
+      additionalRequestedBytes: transientRequestedBytes,
+      gradientFieldFilter: scene.headlightPolicy?.gradientFieldFilter ?? .none
     )
     guard footprints.count == 2 else {
       throw MetalContractError.residentVolumeAccountingMismatch

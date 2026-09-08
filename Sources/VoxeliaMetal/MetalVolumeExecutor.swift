@@ -1007,6 +1007,11 @@ public actor MetalVolumeExecutor {
     }
   }
 
+  nonisolated private static func packedLighting(_ scene: RenderScene) -> Float {
+    guard scene.lighting == .physicalGradientHeadlight else { return 0 }
+    return scene.headlightPolicy?.gradientFieldFilter == .binomialSevenTap ? 2 : 1
+  }
+
   nonisolated private static func headlightPolicyRow(
     _ policy: RenderHeadlightPolicy?,
     quality: RenderQualityCommitment
@@ -1111,6 +1116,14 @@ public actor MetalVolumeExecutor {
         }
       }
     }
+    let filter = request.scene.headlightPolicy?.gradientFieldFilter ?? .none
+    if filter != .none {
+      let storedCount = try MetalGradientField.storedSampleCount(samples.count, filter: filter)
+      samples.append(contentsOf: repeatElement(0, count: storedCount - samples.count))
+      try unsafe samples.withUnsafeMutableBufferPointer { pointer in
+        try unsafe MetalGradientField.prepare(samples: pointer, dimensions: dimensions, filter: filter)
+      }
+    }
     var controlRows = [SIMD4<Float>]()
     controlRows.reserveCapacity(request.scene.transferFunction.controlPoints.count * 2)
     for point in request.scene.transferFunction.controlPoints {
@@ -1137,7 +1150,7 @@ public actor MetalVolumeExecutor {
       SIMD4(
         Float(request.quality.sampleStepLength),
         Float(request.quality.referenceSampleLength),
-        Float(request.scene.lighting.rawValue),
+        Self.packedLighting(request.scene),
         volume.storedValueExclusion.lowerBound == nil ? 0 : 1
       ),
       Self.presentationPolicyRow(
@@ -1241,7 +1254,7 @@ public actor MetalVolumeExecutor {
       SIMD4(
         Float(request.quality.sampleStepLength),
         Float(request.quality.referenceSampleLength),
-        Float(request.scene.lighting.rawValue),
+        Self.packedLighting(request.scene),
         volume.storedValueExclusion.lowerBound == nil ? 0 : 1
       ),
       try Self.presentationPolicyRow(
@@ -1708,6 +1721,16 @@ public actor MetalVolumeExecutor {
     physicalLifetime: MetalPhysicalAllocationLifetimeProbe,
     blockRanges: (any MTLBuffer)? = nil
   ) throws -> PreparedPresentationFrame {
+    let filter = request.scene.headlightPolicy?.gradientFieldFilter ?? .none
+    guard filter == .none || resident.useToken.handle.gradientFieldFilter == filter else {
+      throw MetalContractError.residentGradientFieldMismatch
+    }
+    let requiredSamples = try MetalGradientField.storedSampleCount(
+      request.scene.volume.layout.dimensions.voxelCount, filter: filter)
+    let requiredBytes = try checkedByteCount(count: requiredSamples, stride: MemoryLayout<Float>.stride)
+    guard resident.buffer.buffer.length >= requiredBytes else {
+      throw MetalContractError.residentVolumeAccountingMismatch
+    }
     let started = DispatchTime.now().uptimeNanoseconds
     guard
       let controlBuffer = unsafe makeBuffer(prepared.controlRows),

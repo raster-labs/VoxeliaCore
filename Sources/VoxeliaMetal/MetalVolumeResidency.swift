@@ -4,6 +4,7 @@ import Foundation
 @unsafe @preconcurrency import Metal
 import VoxeliaCore
 import VoxeliaImaging
+import VoxeliaRendering
 import VoxeliaStorage
 
 #if !(os(macOS) || os(iOS) || os(tvOS) || os(visionOS))
@@ -31,6 +32,8 @@ public struct MetalVolumeResidencyIdentity: Hashable, Sendable {
 /// not expose a Metal resource, address, source payload, or device object.
 public struct MetalResidentVolumeHandle: Hashable, Sendable {
   public let contentIdentity: VoxeliaDigest
+  /// Admitted auxiliary field; the original samples remain first and unchanged.
+  public let gradientFieldFilter: RenderGradientFieldFilter
 
   let residencyIdentity: MetalVolumeResidencyIdentity
   let volumeIdentity: VoxeliaDigest
@@ -41,19 +44,24 @@ public struct MetalResidentVolumeHandle: Hashable, Sendable {
     residencyIdentity: MetalVolumeResidencyIdentity,
     volumeIdentity: VoxeliaDigest,
     generation: UInt64,
-    deviceRegistryID: UInt64
+    deviceRegistryID: UInt64,
+    gradientFieldFilter: RenderGradientFieldFilter = .none
   ) throws {
     self.residencyIdentity = residencyIdentity
     self.volumeIdentity = volumeIdentity
     self.generation = generation
     self.deviceRegistryID = deviceRegistryID
+    self.gradientFieldFilter = gradientFieldFilter
     var encoder = CanonicalDigestEncoder(
-      domain: try VoxeliaDigestDomain("voxelia.metal.resident-volume-handle.v1")
+      domain: try VoxeliaDigestDomain(gradientFieldFilter == .none
+        ? "voxelia.metal.resident-volume-handle.v1"
+        : "voxelia.metal.resident-volume-handle.v2")
     )
     encoder.append(residencyIdentity.digest)
     encoder.append(volumeIdentity)
     encoder.append(generation)
     encoder.append(deviceRegistryID)
+    if gradientFieldFilter != .none { encoder.append(gradientFieldFilter.rawValue) }
     contentIdentity = encoder.finalize()
   }
 }
@@ -275,7 +283,8 @@ public actor MetalVolumeResidency {
 
   public func publish(
     _ volume: NativeScalarVolume,
-    replacementPolicy: MetalResidentVolumeReplacementPolicy = .refuseExisting
+    replacementPolicy: MetalResidentVolumeReplacementPolicy = .refuseExisting,
+    gradientFieldFilter: RenderGradientFieldFilter = .none
   ) async throws -> MetalResidentVolumeHandle {
     guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
     guard !isPublishing else { throw MetalContractError.residentVolumeDuplicate }
@@ -283,7 +292,8 @@ public actor MetalVolumeResidency {
     var unownedPermit: ResourceReservationPermit?
     do {
       if let currentVolumeIdentity = entry?.handle.volumeIdentity {
-        guard currentVolumeIdentity != volume.contentIdentity,
+        guard (currentVolumeIdentity != volume.contentIdentity
+        || entry?.handle.gradientFieldFilter != gradientFieldFilter),
               replacementPolicy == .replaceExisting else {
           throw MetalContractError.residentVolumeDuplicate
         }
@@ -293,7 +303,8 @@ public actor MetalVolumeResidency {
       try validate(volume)
       let sampleCount = try validatedSampleCountForPublication(volume)
       try Task.checkCancellation()
-      let requestedBytes = try modeledResidentRequestedBytes(sampleCount: sampleCount)
+      let storedCount = try MetalGradientField.storedSampleCount(sampleCount, filter: gradientFieldFilter)
+      let requestedBytes = try modeledResidentRequestedBytes(sampleCount: storedCount)
       let (generation, generationOverflow) = issuedGeneration.addingReportingOverflow(1)
       guard !generationOverflow else { throw MetalContractError.resourceSizeOverflow }
       let reservationIdentity = try makeReservationIdentity(
@@ -317,11 +328,13 @@ public actor MetalVolumeResidency {
         residencyIdentity: residencyIdentity,
         volumeIdentity: volume.contentIdentity,
         generation: generation,
-        deviceRegistryID: device.registryID
+        deviceRegistryID: device.registryID,
+        gradientFieldFilter: gradientFieldFilter
       )
       let created = try unsafe makeResidentBuffer(
         volume,
         sampleCount: sampleCount,
+        gradientFieldFilter: gradientFieldFilter,
         maximumAccountedBytes: permit.footprint.accountedBytes
       )
       entry = Entry(
@@ -360,7 +373,8 @@ public actor MetalVolumeResidency {
   /// without allocating a Metal resource or creating a ledger reservation.
   func preflight(
     _ volume: NativeScalarVolume,
-    additionalRequestedBytes: UInt64? = nil
+    additionalRequestedBytes: UInt64? = nil,
+    gradientFieldFilter: RenderGradientFieldFilter = .none
   ) async throws -> [ResourceFootprint] {
     guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
     guard !isPublishing, entry == nil else {
@@ -369,7 +383,8 @@ public actor MetalVolumeResidency {
     try validate(volume)
     let sampleCount = try validatedCalibratedSampleCount(volume)
     exactlyValidatedVolumeIdentity = volume.contentIdentity
-    let volumeRequestedBytes = try modeledResidentRequestedBytes(sampleCount: sampleCount)
+    let storedCount = try MetalGradientField.storedSampleCount(sampleCount, filter: gradientFieldFilter)
+    let volumeRequestedBytes = try modeledResidentRequestedBytes(sampleCount: storedCount)
     let requests = if let additionalRequestedBytes {
       [volumeRequestedBytes, additionalRequestedBytes]
     } else {
@@ -798,10 +813,12 @@ public actor MetalVolumeResidency {
   private func makeResidentBuffer(
     _ volume: NativeScalarVolume,
     sampleCount: Int,
+    gradientFieldFilter: RenderGradientFieldFilter,
     maximumAccountedBytes: UInt64
   ) throws -> CreatedResidentBuffer {
+    let storedCount = try MetalGradientField.storedSampleCount(sampleCount, filter: gradientFieldFilter)
     let byteCount = try checkedByteCount(
-      count: sampleCount,
+      count: storedCount,
       stride: MemoryLayout<Float>.stride
     )
     guard
@@ -825,12 +842,19 @@ public actor MetalVolumeResidency {
     }
     let destination = unsafe trackedBuffer.buffer.contents().bindMemory(
       to: Float.self,
-      capacity: sampleCount
+      capacity: storedCount
     )
     try unsafe encodeResidentSamples(
       volume,
       into: UnsafeMutableBufferPointer(start: destination, count: sampleCount)
     )
+    if gradientFieldFilter != .none {
+      try unsafe MetalGradientField.prepare(
+        samples: UnsafeMutableBufferPointer(start: destination, count: storedCount),
+        dimensions: volume.layout.dimensions,
+        filter: gradientFieldFilter
+      )
+    }
     return CreatedResidentBuffer(
       buffer: trackedBuffer,
       actualAllocatedBytes: actualAllocatedBytes
