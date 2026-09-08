@@ -25,6 +25,16 @@
       "destination": "VoxeliaImaging scalar field, plane, frame and sequence contracts",
       "implementation": "Independently authored contracts over existing NativeScalarVolume storage; no legacy types or implementation copied.",
       "tests": "Source-only refusal, provenance distinction, plane indexing/world centers, frame-specific calibration, order/time/space identities and admission limits."
+    },
+    {
+      "id": "C14",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "aea0aff067899cf3fef190ea9e94c3c04d1f424e",
+      "sourcePath": "Sources/VoxeliaCPU/TrilinearVolumeSampler.swift",
+      "concept": "Shared scalar reconstruction over original immutable fields for image, plane, curve and reference consumers.",
+      "destination": "VoxeliaImaging.ScalarVolumeSampler",
+      "implementation": "Relocate existing Core trilinear arithmetic and retain a delegating CPU compatibility API. Independently add nearest selection and explicit per-corner value-pipeline evaluation; no OneRender or OneRenderV2 source copied.",
+      "tests": "Independent multilinear polynomial, physical support and singleton axes, representable neighbors at nearest ties, nonlinear LUT order, composed exclusions, negative affine calibration, rotated geometry and stable CPU refusals."
     }
   ]
 }

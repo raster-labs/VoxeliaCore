@@ -15,6 +15,11 @@ import post_ph12_wlvoi_padding_check as predecessor
 BASE = "6ffe80d4441744770f9b2b00bf285f953fef278d"
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = {
+    "Sources/VoxeliaCPU/TrilinearVolumeSampler.swift",
+    'Sources/VoxeliaImaging/ScalarVolumeSampler.swift',
+    'Tests/VoxeliaCoreFoundationTests/ScalarVolumeSamplerTests.swift',
+    'Governance/CONSOLIDATION_SAMPLING_CONTRACTS.json',
+
     "Sources/VoxeliaImaging/ScalarImageField.swift",
     "Sources/VoxeliaImaging/ScalarImageSequence.swift",
     "Tests/VoxeliaCoreFoundationTests/ScalarImageContractTests.swift",
@@ -37,6 +42,10 @@ CHANGES = {
     "Tools/Tests/test_consolidation_check.py",
 }
 NEW_FILES = {
+    'Sources/VoxeliaImaging/ScalarVolumeSampler.swift',
+    'Tests/VoxeliaCoreFoundationTests/ScalarVolumeSamplerTests.swift',
+    'Governance/CONSOLIDATION_SAMPLING_CONTRACTS.json',
+
     "Sources/VoxeliaImaging/ScalarImageField.swift",
     "Sources/VoxeliaImaging/ScalarImageSequence.swift",
     "Tests/VoxeliaCoreFoundationTests/ScalarImageContractTests.swift",
@@ -119,13 +128,62 @@ def image_contract_errors(root: Path) -> list[str]:
     return errors
 
 
+
+def sampling_contract_errors(sampler: str, adapter: str) -> list[str]:
+    errors = []
+    if set(re.findall(r"(?m)^\s*import\s+(\w+)", sampler)) != {"VoxeliaSpatial"}:
+        errors.append("sampling owner boundary differs")
+    for token in ("public struct ScalarVolumeSampler", "public enum ScalarSamplingValues",
+                  "case .pipeline(let pipeline): return try pipeline.apply(toStoredValue: stored)",
+                  "guard !volume.storedValueExclusion.excludes(stored) else { return nil }",
+                  "guard weight > 0 else { continue }", "guard includedWeight > 0 else { return nil }",
+                  "guard result.isFinite", "nearest: Int(centered.rounded(.toNearestOrAwayFromZero))"):
+        if token not in sampler:
+            errors.append("sampling contract missing: " + token)
+    if set(re.findall(r"(?m)^\s*import\s+(\w+)", adapter)) != {"VoxeliaImaging", "VoxeliaSpatial"}:
+        errors.append("CPU sampling adapter owner boundary differs")
+    for token in ("private let sampler: ScalarVolumeSampler", "sampler.sample(",
+                  "CPUContractError.nonFiniteVoxelCoordinate", "CPUContractError.componentOutOfBounds",
+                  "CPUContractError.componentInterpretationUnsupported", "CPUContractError.worldToIndexUnavailable"):
+        if token not in adapter:
+            errors.append("CPU sampling compatibility missing: " + token)
+    if re.search(r"\b(for|while)\b|storedInteger\(|includedWeight|AxisBracket", adapter):
+        # Strip comments for executable duplication checks.
+        code = re.sub(r"(?m)//[^\n]*", "", adapter)
+        if re.search(r"\b(for|while)\b|storedInteger\(|includedWeight|AxisBracket", code):
+            errors.append("CPU adapter duplicates sampling implementation")
+    return errors
+
+
+def current_padding_source_errors(root: Path) -> list[str]:
+    # The historical checker is unchanged. Its sampler numerical controls now
+    # apply to the Imaging implementation plus the remaining CPU public types.
+    # All other paths still use their current source; conformance separately
+    # replays the original whole checker at BASE.
+    sources = {p: (root / p).read_text() for p in predecessor.PRODUCTION_FILES if (root / p).is_file()}
+    errors = []
+    sampler = (root / "Sources/VoxeliaImaging/ScalarVolumeSampler.swift").read_text()
+    adapter = sources.get("Sources/VoxeliaCPU/TrilinearVolumeSampler.swift", "")
+    errors.extend(sampling_contract_errors(sampler, adapter))
+    sources["Sources/VoxeliaCPU/TrilinearVolumeSampler.swift"] = adapter + "\n" + sampler
+    errors.extend(predecessor.source_contract_errors(sources))
+    if len(sources) != len(predecessor.PRODUCTION_FILES):
+        errors.append("padding production inventory is incomplete")
+    record = json.loads((root / "Governance/CONSOLIDATION_SAMPLING_CONTRACTS.json").read_text())
+    if (record.get("capability") != "C14" or record.get("sourceCopiedFromLegacy") is not False
+            or record.get("entryCoreRevision") != "aea0aff067899cf3fef190ea9e94c3c04d1f424e"
+            or record.get("qualificationClaim") is not False):
+        errors.append("sampling successor record differs")
+    return errors
+
+
 def evaluate(root: Path, replay: bool = False) -> list[str]:
     errors = inventory_errors(root) + image_contract_errors(root)
     # These continue to check current preserved owner, shader and source facts.
     # The predecessor's historical diff inventory/script entrypoints are
     # replayed at its exact baseline, never weakened to accept this successor.
     for gate in (predecessor.governance_errors, predecessor.base_and_predecessor_errors,
-                 predecessor.source_errors, predecessor.artifact_errors,
+                 current_padding_source_errors, predecessor.artifact_errors,
                  predecessor.witness_errors):
         errors.extend(gate(root))
     path = root / "Sources/VoxeliaImaging/ScalarVolumeAreaReduction.swift"

@@ -43,6 +43,10 @@ public enum ImagingRefusalRegistry {
         row("029", .safety, "imageSequenceFrameLimitExceeded"),
         row("030", .safety, "duplicateImageFrameIdentity"),
         row("031", .operational, "invalidImageFrameTime"),
+        row("032", .safety, "nonFiniteSamplingCoordinate"),
+        row("033", .safety, "samplingComponentInterpretationUnsupported"),
+        row("034", .safety, "samplingTransformUnavailable"),
+        row("035", .safety, "nonFiniteSampleValue"),
     ]
 
     public static func identity(for error: ImagingContractError) -> VoxeliaRefusalIdentity {
@@ -78,6 +82,10 @@ public enum ImagingRefusalRegistry {
         case .imageSequenceFrameLimitExceeded: all[28]
         case .duplicateImageFrameIdentity: all[29]
         case .invalidImageFrameTime: all[30]
+        case .nonFiniteSamplingCoordinate: all[31]
+        case .samplingComponentInterpretationUnsupported: all[32]
+        case .samplingTransformUnavailable: all[33]
+        case .nonFiniteSampleValue: all[34]
         }
     }
 

@@ -54,4 +54,8 @@ public enum ImagingContractError: Error, Equatable, Sendable {
     case imageSequenceFrameLimitExceeded(requested: Int, maximum: Int)
     case duplicateImageFrameIdentity
     case invalidImageFrameTime
+    case nonFiniteSamplingCoordinate
+    case samplingComponentInterpretationUnsupported
+    case samplingTransformUnavailable
+    case nonFiniteSampleValue
 }

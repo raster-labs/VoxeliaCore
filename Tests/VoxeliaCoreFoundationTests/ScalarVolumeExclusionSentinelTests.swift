@@ -60,6 +60,6 @@ struct ScalarVolumeExclusionSentinelTests {
       try ScalarVolumeExclusionSentinel.adopt(source, maximumVoxelCount: 4)
     }
     #expect(ImagingRefusalRegistry.identity(for: .noUnusedStoredValue).code == "VOX-IMG-020")
-    #expect(ImagingRefusalRegistry.all.count == 31)
+    #expect(ImagingRefusalRegistry.all.count == 35)
   }
 }
