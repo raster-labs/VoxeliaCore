@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: MIT
+import Foundation
+import Testing
+import VoxeliaCPU
+import VoxeliaCore
+import VoxeliaImaging
+import VoxeliaRendering
+import VoxeliaSpatial
+import VoxeliaStorage
+
+@Suite("Scalar plane reference rendering")
+struct ScalarPlaneReferenceTests {
+  @Test("wide sources retain adjacent integers and explicit display encoding")
+  func wideSourceAndEncoding() throws {
+    let source = try volume([16_777_217, 16_777_218])
+    let sampling = try sample(source, columns: 3, origin: .init(x: 0, y: 0, z: 0), spacing: 0.5)
+    let mapping = try ScalarDisplayMapping.window(
+      .init(centre: 16_777_217.5, width: 1, function: .linearExact))
+    let request = try request(
+      sampling, mapping: mapping, encoding: .iecSRGB, profile: .displayPremultipliedRGBA8)
+    let rendered = try render(request)
+    #expect(try bytes(rendered.readback) == [0, 0, 0, 255, 128, 128, 128, 255, 255, 255, 255, 255])
+    #expect(rendered.requestIdentity == request.contentIdentity && rendered.admittedSamples == 3)
+    #expect(try render(request).readback.contentIdentity == rendered.readback.contentIdentity)
+    let linear = try render(
+      self.request(
+        sampling, mapping: mapping, encoding: .linearSRGB, profile: .displayPremultipliedRGBA8))
+    #expect(try bytes(linear.readback)[4] == 188)
+    #expect(linear.requestIdentity != rendered.requestIdentity)
+    #expect(try source.storedInteger(x: 0, y: 0, z: 0) == 16_777_217)
+  }
+
+  @Test("calibrated projection precedes display mapping, including negative slopes")
+  func projectionOrder() throws {
+    let source = try volume(
+      [0, 100], dimensions: (1, 1, 2), calibration: .init(slope: -2, intercept: 100))
+    let mapping = try ScalarDisplayMapping.window(
+      .init(centre: 0, width: 200, function: .linearExact))
+    for (mode, expected) in [(ScalarSampleReduction.maximum, 1.0), (.minimum, 0), (.mean, 0.5)] {
+      let sampling = try sample(
+        source, columns: 1, origin: .init(x: 0, y: 0, z: 0),
+        depth: .init(firstOffset: 0, lastOffset: 1, sampleCount: 2), values: .calibrated,
+        reduction: mode)
+      let result = try render(request(sampling, mapping: mapping))
+      #expect(try channels(result.readback) == [expected, expected, expected, 1])
+    }
+    let identity = try ScalarValueDomainIdentity(
+      opaqueIdentity: .init(
+        domain: VoxeliaDigestDomain("voxelia.tests.plane.values.v1"), canonicalPayload: [1]))
+    let domain = try ScalarValueDomainDescriptor(identity: identity, unit: nil, provenance: nil)
+    let pipeline = try ScalarValuePipeline(
+      inputDomain: domain, outputDomain: domain,
+      transform: .lookupTable(
+        .init(inputOrigin: 0, inputStep: 1, values: [0, 100, 400], interpolation: .linear)))
+    let transformed = try sample(
+      volume([0, 2]), columns: 1, origin: .init(x: 0.5, y: 0, z: 0), values: .pipeline(pipeline))
+    let nonlinear = try ScalarDisplayMapping.window(
+      .init(centre: 100, width: 100, function: .sigmoid))
+    let result = try render(request(transformed, mapping: nonlinear))
+    // Each source corner maps through [0,100,400], then interpolation gives
+    // 200 and the sigmoid gives logistic(4). Transform-after-interpolation
+    // would incorrectly produce 100 (mid-grey).
+    #expect(abs(try channels(result.readback)[0] - 0.9820137900379085) < 1e-14)
+  }
+
+  @Test("padding, coverage and background compose in linear premultiplied space")
+  func coverageAndBackground() throws {
+    let source = try volume([0, 100], exclusion: .init(inclusiveLowerBound: 0, upperBound: 0))
+    let sampling = try sample(source, columns: 1, origin: .init(x: 0.5, y: 0, z: 0))
+    let mapping = try ScalarDisplayMapping.window(
+      .init(centre: 100, width: 100, function: .linearExact))
+    let weighted = try render(request(sampling, mapping: mapping, coverage: .weightedCoverage))
+    #expect(try channels(weighted.readback) == [0.25, 0.25, 0.25, 0.5])
+    let opaque = try render(request(sampling, mapping: mapping, coverage: .includedOpaque))
+    #expect(try channels(opaque.readback) == [0.5, 0.5, 0.5, 1])
+    let background = try RenderLinearRGBA(red: 0, green: 0, blue: 1, opacity: 0.5)
+    let composed = try render(
+      request(sampling, mapping: mapping, coverage: .weightedCoverage, background: background))
+    #expect(try channels(composed.readback) == [0.25, 0.25, 0.5, 0.75])
+    for point in [try FinitePoint3D(x: 0, y: 0, z: 0), try .init(x: -2, y: 0, z: 0)] {
+      let absent = try sample(source, columns: 1, origin: point)
+      #expect(
+        try channels(render(request(absent, mapping: mapping, background: background)).readback)
+          == [0, 0, 0.5, 0.5])
+    }
+  }
+
+  @Test("window variants, lookup and transfer mapping preserve explicit polarity")
+  func displayMappings() throws {
+    let sampling = try sample(volume([0, 1, 2]), columns: 3, origin: .init(x: 0, y: 0, z: 0))
+    let cases: [(ScalarDisplayMapping, [Double])] = [
+      (.window(try .init(centre: 1, width: 1, function: .linear)), [0, 1, 1]),
+      (.window(try .init(centre: 1, width: 2, function: .linearExact)), [0, 0.5, 1]),
+      (
+        .window(try .init(centre: 1, width: 4, function: .sigmoid)),
+        [0.2689414213699951, 0.5, 0.7310585786300049]
+      ),
+      (
+        .lookupTable(
+          try .init(
+            table: .init(
+              inputOrigin: 0, inputStep: 1, values: [0, 0.2, 1], interpolation: .nearest),
+            outputRange: .normalized, polarity: .lowValuesBright)), [1, 0.8, 0]
+      ),
+      (
+        .transferFunction(
+          try .init(
+            controlPoints: [.init(scalar: 0, output: 0), .init(scalar: 2, output: 1)],
+            outputRange: .normalized, polarity: .lowValuesBright)), [1, 0.5, 0]
+      ),
+    ]
+    for (mapping, expected) in cases {
+      let actual = try channels(render(request(sampling, mapping: mapping)).readback)
+      for index in 0..<3 {
+        #expect(abs(actual[index * 4] - expected[index]) < 1e-14)
+        #expect(actual[index * 4 + 3] == 1)
+      }
+    }
+  }
+
+  @Test("admission bounds both live payloads and refuses display redirection or overflow")
+  func admission() throws {
+    let sampling = try sample(volume([1]), columns: 2, origin: .init(x: 0, y: 0, z: 0))
+    let mapping = try ScalarDisplayMapping.window(
+      .init(centre: 1, width: 2, function: .linearExact))
+    let request = try request(sampling, mapping: mapping)
+    let exactBytes = 2 * (MemoryLayout<ScalarSample?>.stride + 32)
+    let admitted = try ScalarPlaneReferenceAdmission(
+      request: request,
+      budget: .init(maximumPixelCount: 2, maximumSampleCount: 2, maximumWorkingBytes: exactBytes))
+    #expect(admitted.outputBytes == 64 && admitted.workingPayloadBytes == exactBytes)
+    #expect(admitted.requestIdentity == request.contentIdentity)
+    for (budget, error) in [
+      (
+        try ScalarPlaneReferenceBudget(
+          maximumPixelCount: 1, maximumSampleCount: 2, maximumWorkingBytes: exactBytes),
+        ScalarPlaneContractError.pixelBudgetExceeded
+      ),
+      (
+        try .init(maximumPixelCount: 2, maximumSampleCount: 1, maximumWorkingBytes: exactBytes),
+        .sampleBudgetExceeded
+      ),
+      (
+        try .init(maximumPixelCount: 2, maximumSampleCount: 2, maximumWorkingBytes: exactBytes - 1),
+        .workingByteBudgetExceeded
+      ),
+    ] {
+      #expect(throws: error) { try ReferenceScalarPlaneRenderer.render(request, budget: budget) }
+    }
+    for intent in [RenderOutputIntent.presentationOnly, .presentationAndReadback] {
+      #expect(throws: ScalarPlaneContractError.unsupportedReferenceOutput) {
+        try render(self.request(sampling, mapping: mapping, intent: intent))
+      }
+    }
+    #expect(throws: ScalarPlaneContractError.invalidBudget) {
+      try ScalarPlaneReferenceBudget(
+        maximumPixelCount: -1, maximumSampleCount: 1, maximumWorkingBytes: 56)
+    }
+    #expect(throws: ScalarPlaneContractError.unsupportedReferenceOutput) {
+      try render(
+        self.request(
+          sampling, mapping: mapping,
+          profile: .init(colorEncoding: .iecSRGB, componentEncoding: .binary64LittleEndian)))
+    }
+    let hugeDepth = try sample(
+      volume([1]), columns: 2, origin: .init(x: 0, y: 0, z: 0),
+      depth: .init(firstOffset: 0, lastOffset: 1, sampleCount: Int.max))
+    #expect(throws: ScalarPlaneContractError.workOverflow) {
+      try ScalarPlaneReferenceAdmission(
+        request: self.request(hugeDepth, mapping: mapping),
+        budget: .init(
+          maximumPixelCount: Int.max, maximumSampleCount: Int.max, maximumWorkingBytes: Int.max))
+    }
+    #expect(throws: ScalarPlaneContractError.mappingRangeMustBeNormalized) {
+      try self.request(
+        sampling,
+        mapping: .window(
+          .init(
+            centre: 1, width: 2, function: .linearExact,
+            outputRange: .init(lowerBound: 0, upperBound: 255))))
+    }
+  }
+
+  @Test("cancellation suppresses output and new refusal identities are stable and unique")
+  func cancellationAndRefusals() async throws {
+    let sampling = try sample(volume([1]), columns: 1, origin: .init(x: 0, y: 0, z: 0))
+    let request = try request(
+      sampling, mapping: .window(.init(centre: 1, width: 2, function: .linearExact)))
+    let task = Task {
+      unsafe withUnsafeCurrentTask { task in unsafe task?.cancel() }
+      return try render(request)
+    }
+    await #expect(throws: CancellationError.self) { try await task.value }
+    let errors: [ScalarPlaneContractError] = [
+      .mappingRangeMustBeNormalized, .invalidBudget, .workOverflow,
+      .pixelBudgetExceeded, .sampleBudgetExceeded, .workingByteBudgetExceeded,
+      .unsupportedReferenceOutput, .invalidMappedIntensity,
+    ]
+    #expect(errors.map(ScalarPlaneRefusalRegistry.identity(for:)) == ScalarPlaneRefusalRegistry.all)
+    #expect(ScalarPlaneRefusalRegistry.all.map(\.code) == (1...8).map { "VOX-PLN-00" + String($0) })
+    let codes =
+      ScalarPlaneRefusalRegistry.all + ScalarPresentationRefusalRegistry.all
+      + RenderingRefusalRegistry.all + CPURefusalRegistry.all + ImagingRefusalRegistry.all
+    #expect(Set(codes.map(\.code)).count == codes.count)
+  }
+
+  private func request(
+    _ sampling: ScalarGridSamplingRequest, mapping: ScalarDisplayMapping,
+    encoding: RenderColorEncoding = .linearSRGB,
+    coverage: ScalarPlaneOutputCoverage = .includedOpaque,
+    background: RenderLinearRGBA? = nil, profile: RenderOutputProfile = .linearPremultipliedRGBA64,
+    intent: RenderOutputIntent = .offscreenReadback
+  ) throws -> ScalarPlaneRenderRequest {
+    try .init(
+      sampling: sampling, displayMapping: mapping, mappingColorEncoding: encoding,
+      coverage: coverage,
+      background: background ?? .init(red: 0, green: 0, blue: 0, opacity: 0),
+      outputProfile: profile, outputIntent: intent)
+  }
+  private func render(_ request: ScalarPlaneRenderRequest) throws -> ScalarPlaneReferenceResult {
+    try ReferenceScalarPlaneRenderer.render(
+      request,
+      budget: .init(maximumPixelCount: 1024, maximumSampleCount: 4096, maximumWorkingBytes: 65536))
+  }
+  private func sample(
+    _ volume: NativeScalarVolume, columns: Int, origin: FinitePoint3D, spacing: Double = 1,
+    depth: ScalarSamplingDepth? = nil, values: ScalarSamplingValues = .stored,
+    reduction: ScalarSampleReduction = .mean
+  ) throws -> ScalarGridSamplingRequest {
+    try .init(
+      field: .init(sourceVolume: volume),
+      grid: .init(
+        frame: .init(
+          origin: origin,
+          xAxis: .init(x: 1, y: 0, z: 0), yAxis: .init(x: 0, y: 1, z: 0),
+          zAxis: .init(x: 0, y: 0, z: 1)),
+        columns: columns, rows: 1, columnSpacing: spacing, rowSpacing: 1),
+      depth: depth ?? .init(firstOffset: 0, lastOffset: 0, sampleCount: 1), interpolation: .linear,
+      values: values, reduction: reduction)
+  }
+  private func volume(
+    _ values: [UInt32], dimensions: (Int, Int, Int)? = nil,
+    calibration: LinearCalibration = .identity,
+    exclusion: ScalarStoredValueExclusion = .none
+  ) throws -> NativeScalarVolume {
+    let base = try PH03Fixture.volume(
+      dimensions: dimensions ?? (values.count, 1, 1),
+      values: [UInt8](repeating: 0, count: values.count))
+    let bytes = values.flatMap { word in (0..<4).map { UInt8(truncatingIfNeeded: word >> ($0 * 8)) }
+    }
+    return try .init(
+      storage: .init(copying: bytes, budget: .init(maximumBytes: bytes.count)),
+      layout: .init(
+        dimensions: base.layout.dimensions, encoding: .unsignedInteger32, components: [.scalar]),
+      byteOrder: .littleEndian, significantBits: .fullWidth(for: .unsignedInteger32),
+      calibration: calibration,
+      polarity: .lowValuesDark, geometry: base.geometry, sourceIdentity: base.sourceIdentity,
+      storedValueExclusion: exclusion)
+  }
+  private func bytes(_ readback: RenderReadback) throws -> [UInt8] {
+    try (0..<readback.storage.count).map { try readback.storage.byte(at: $0) }
+  }
+  private func channels(_ readback: RenderReadback) throws -> [Double] {
+    let data = try bytes(readback)
+    return stride(from: 0, to: data.count, by: 8).map { start in
+      var word: UInt64 = 0
+      for byte in 0..<8 { word |= UInt64(data[start + byte]) << (byte * 8) }
+      return Double(bitPattern: word)
+    }
+  }
+}

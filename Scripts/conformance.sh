@@ -15,7 +15,7 @@ DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode-26.2.app/Contents/Developer}
     python3 "$repository_root/Tools/consolidation_check.py" conformance >>"$log_file" 2>&1 || exit_code=$?
 python3 -m unittest discover \
     -s "$repository_root/Tools/Tests" \
-    -p "test_consolidation_check.py" \
+    -p "test_consolidation*.py" \
     >>"$log_file" 2>&1 || exit_code=$?
 python3 -m unittest discover \
     -s "$repository_root/Tools/Tests" \

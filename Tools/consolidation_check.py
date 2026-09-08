@@ -11,10 +11,19 @@ import tempfile
 from pathlib import Path
 
 import post_ph12_wlvoi_padding_check as predecessor
+import consolidation_plane_check as plane
 
 BASE = "6ffe80d4441744770f9b2b00bf285f953fef278d"
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = {
+    "Package.swift",
+    'Sources/VoxeliaRendering/ScalarPlaneRenderRequest.swift',
+    'Sources/VoxeliaCPU/ReferenceScalarPlaneRenderer.swift',
+    'Tests/VoxeliaCoreFoundationTests/ScalarPlaneReferenceTests.swift',
+    'Governance/CONSOLIDATION_PLANE_REFERENCE.json',
+    'Tools/consolidation_plane_check.py',
+    'Tools/Tests/test_consolidation_plane_check.py',
+
     "Governance/CONSOLIDATION_NATIVE32_CONTRACTS.json",
     "Sources/VoxeliaImaging/NativeScalarVolume.swift",
     "Sources/VoxeliaImaging/ScalarVolumeBoxReduction.swift",
@@ -60,6 +69,13 @@ CHANGES = {
     "Tools/Tests/test_consolidation_check.py",
 }
 NEW_FILES = {
+    'Sources/VoxeliaRendering/ScalarPlaneRenderRequest.swift',
+    'Sources/VoxeliaCPU/ReferenceScalarPlaneRenderer.swift',
+    'Tests/VoxeliaCoreFoundationTests/ScalarPlaneReferenceTests.swift',
+    'Governance/CONSOLIDATION_PLANE_REFERENCE.json',
+    'Tools/consolidation_plane_check.py',
+    'Tools/Tests/test_consolidation_plane_check.py',
+
     "Sources/VoxeliaMetal/MetalWideScalarConversion.swift",
     "Tests/VoxeliaCoreFoundationTests/NativeScalar32Tests.swift",
     "Governance/CONSOLIDATION_NATIVE32_CONTRACTS.json",
@@ -267,12 +283,25 @@ def native32_contract_errors(root: Path) -> list[str]:
     return errors
 
 
+def current_base_and_predecessor_errors(root: Path) -> list[str]:
+    # The new reference executor consumes existing Rendering/Storage contracts.
+    # Admit exactly those two acyclic edges; every other historical file, tree,
+    # ancestry and graph declaration remains checked. Replay the original gate
+    # at its original revision below instead of changing that frozen checker.
+    before = run(root, "git", "show", plane.ENTRY + ":Package.swift")
+    if before.returncode:
+        return ["plane predecessor manifest unavailable"]
+    graph_errors = plane.manifest_errors(before.stdout, (root / "Package.swift").read_text())
+    historical = predecessor.base_and_predecessor_errors(root)
+    return graph_errors + [error for error in historical if error != "padding package graph differs"]
+
+
 def evaluate(root: Path, replay: bool = False) -> list[str]:
-    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root)
+    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root) + plane.contract_errors(root)
     # These continue to check current preserved owner, shader and source facts.
     # The predecessor's historical diff inventory/script entrypoints are
     # replayed at its exact baseline, never weakened to accept this successor.
-    for gate in (predecessor.governance_errors, predecessor.base_and_predecessor_errors,
+    for gate in (predecessor.governance_errors, current_base_and_predecessor_errors,
                  current_padding_source_errors, predecessor.artifact_errors,
                  predecessor.witness_errors):
         errors.extend(gate(root))
@@ -305,7 +334,7 @@ def evaluate(root: Path, replay: bool = False) -> list[str]:
             clone = Path(scratch) / "source"
             result = run(root, "git", "clone", "--quiet", "--no-local", "--no-checkout", str(root), str(clone))
             if result.returncode or run(clone, "git", "checkout", "--quiet", "--detach",
-                                       "376d703bc2eae3c8ddd1a6d92cc1121c8589b7a9").returncode:
+                                       plane.ENTRY).returncode:
                 errors.append("shared-contract predecessor revision unavailable")
             else:
                 if run(clone, sys.executable, "Tools/consolidation_check.py", "conformance").returncode:

@@ -89,6 +89,8 @@ let package = Package(
             name: "VoxeliaCPU",
             dependencies: [
                 "VoxeliaImaging",
+                "VoxeliaRendering",
+                "VoxeliaStorage",
                 "VoxeliaGeometry",
                 "VoxeliaExecution",
                 "VoxeliaCore",

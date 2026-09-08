@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "Tools"))
+from consolidation_plane_check import ENTRY, EXECUTOR, REQUEST, manifest_errors, source_errors
+
+
+class PlaneBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.request = (ROOT / REQUEST).read_text()
+        self.executor = (ROOT / EXECUTOR).read_text()
+
+    def test_only_two_acyclic_edges_are_admitted(self):
+        before = subprocess.check_output(["git", "show", ENTRY + ":Package.swift"], cwd=ROOT, text=True)
+        current = (ROOT / "Package.swift").read_text()
+        self.assertEqual(manifest_errors(before, current), [])
+        self.assertTrue(manifest_errors(before, before))
+        self.assertTrue(manifest_errors(before, current + '\n.package(path: "../legacy")'))
+        self.assertTrue(manifest_errors(before, current.replace('dependencies: [],', 'dependencies: [.package(path: "../medical")],')))
+
+    def test_reference_cannot_acquire_display_or_duplicate_sampling(self):
+        self.assertEqual(source_errors(self.request, self.executor), [])
+        for token in ("Task.detached", "ScalarVolumeSampler", "storedInteger("):
+            self.assertTrue(source_errors(self.request, self.executor + "\n" + token))
+        for module in ("VoxeliaMetal", "VoxeliaMedical", "DICOMAdapter", "OneRender"):
+            self.assertTrue(source_errors(self.request, self.executor + "\nimport " + module))
+
+    def test_missing_byte_work_or_output_intent_control_refuses(self):
+        for token in ("guard request.outputIntent == .offscreenReadback", "guard range == .normalized",
+                      "guard pixels <= budget.maximumPixelCount", "guard samples <= budget.maximumSampleCount",
+                      "guard working <= budget.maximumWorkingBytes", "sampleBytes.addingReportingOverflow(bytes)"):
+            self.assertTrue(source_errors(self.request.replace(token, "removed"), self.executor))
+        for token in ("ScalarGridSampling.execute(", "Task.checkCancellation()",
+                      "request.displayMapping.apply(to: sample.value)"):
+            self.assertTrue(source_errors(self.request, self.executor.replace(token, "removed")))
+
+
+if __name__ == "__main__":
+    unittest.main()
