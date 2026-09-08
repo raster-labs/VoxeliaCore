@@ -754,3 +754,23 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
   record. Check independent numerical witnesses and exact synthetic parity
   with both predecessor kernels; direct GPU timing is synthetic component
   evidence, not an integrated or universal performance verdict.
+
+## Display banding and opaque-ray optimization successor
+
+- The owner's 2026-09-08 direction to optimize further and remove rings at
+  rest and during Spin authorizes `codex/voxelia-rings-optimization` from
+  merged Core main `ab3c7a281f7b2c4adb6ccef3a03e9444653ba05d`.
+- Core owns display quantization: an additive fragment for the fixed sRGB8 presentation
+  pipeline for bounded, deterministic ordered rounding after reconstruction
+  and history writes. Keep full Float precision to that boundary; preserve
+  alpha, black/white endpoints and premultiplied bounds. The established
+  fragment retains historical half-rounded float witness output. Source
+  authority admits both fragments; production binds the display fragment.
+- Stop marching only at exactly unit accumulated opacity. No approximate
+  termination, new ray, pass, residency resource, material value, DICOM
+  semantics, UI contract, fallback or public API. Preserve raw scalar and
+  float readback results; rebuild all five source-pinned artifacts.
+- Verify independent quantization/endpoint/history/temporal witnesses,
+  opaque and translucent integration equivalence, and optimized component
+  and app cadence. Keep study-derived evidence private and historical records
+  unchanged. Local verification creates no clinical or release claim.

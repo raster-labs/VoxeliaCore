@@ -184,13 +184,11 @@ public actor MetalVolumeExecutor {
     guard
       let presentationVertex = library.makeFunction(
         name: MetalShaderAuthority.presentationVertexEntryPoint
-      ),
-      let presentationFragment = library.makeFunction(
-        name: MetalShaderAuthority.presentationFragmentEntryPoint
       )
     else {
       throw MetalContractError.shaderEntryPointMissing
     }
+    let presentationFragment = try MetalPresentationQuantization.fragment(in: library)
     do {
       pipeline = try device.makeComputePipelineState(function: function)
     } catch {

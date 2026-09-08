@@ -330,6 +330,11 @@ kernel void voxeliaVolumeRaycast(
             accumulated.xyz += weight * classified.xyz;
             accumulated.w += weight;
         }
+        // Once opacity is exactly one, every later finite contribution has
+        // zero weight. Stop without introducing an opacity tolerance.
+        if (accumulated.w == 1.0f) {
+            break;
+        }
         travelled += sampleLength;
     }
     output[position.x + position.y * columns] = accumulated;
@@ -387,12 +392,35 @@ static inline float voxeliaBSplineWeight(float t) {
     return 0.0f;
 }
 
-fragment half4 voxeliaPresentationFragment(
-    VoxeliaPresentationVertex input [[stage_in]],
-    const device float4 *pixels [[buffer(0)]],
-    const device uint4 *counts [[buffer(1)]],
-    const device float4 *vectors [[buffer(2)]],
-    device float4 *history [[buffer(3)]]
+static float3 voxeliaQuantizeDisplay(float3 linear, uint2 position) {
+    // Zero-mean ordered rounding over each 8x8 tile. One rank is shared by
+    // all colour channels to avoid chromatic noise. No camera/time/history
+    // enters the phase, so identical frames cannot shimmer while stopped.
+    uint rank = 0u;
+    for (uint bit = 0u; bit < 3u; ++bit) {
+        const uint x = (position.x >> bit) & 1u;
+        const uint y = (position.y >> bit) & 1u;
+        rank |= (x ^ y) << (5u - 2u * bit);
+        rank |= y << (4u - 2u * bit);
+    }
+    const float phase = (float(rank) + 0.5f) / 64.0f - 0.5f;
+    const float3 encoded = select(
+        1.055f * pow(linear, float3(1.0f / 2.4f)) - 0.055f,
+        12.92f * linear, linear <= float3(0.0031308f));
+    // Pick an adjacent sRGB8 code, then return its linear centre so the
+    // render target applies its sRGB transfer exactly once. Retain Float
+    // precision through this boundary instead of rounding to half first.
+    const float3 code = clamp(floor(encoded * 255.0f + 0.5f + phase), 0.0f, 255.0f) / 255.0f;
+    return select(pow((code + 0.055f) / 1.055f, float3(2.4f)),
+        code / 12.92f, code <= float3(0.04045f));
+}
+
+static float4 voxeliaReconstructPresentation(
+    VoxeliaPresentationVertex input,
+    const device float4 *pixels,
+    const device uint4 *counts,
+    const device float4 *vectors,
+    device float4 *history
 ) {
     const uint columns = counts[1].x;
     const uint rows = counts[1].y;
@@ -410,7 +438,7 @@ fragment half4 voxeliaPresentationFragment(
     const bool historyPresented = vectors[9].w >= 0.5f;
     const uint2 position = uint2(input.position.xy);
     if (position.x >= presentationColumns || position.y >= presentationRows) {
-        return half4(0.0h);
+        return float4(0.0f);
     }
     const uint index = position.x + position.y * presentationColumns;
     float4 reconstructed;
@@ -499,5 +527,29 @@ fragment half4 voxeliaPresentationFragment(
     if (historyWrite) {
         history[index] = reconstructed;
     }
-    return half4(clamp(reconstructed, 0.0f, 1.0f));
+    return clamp(reconstructed, 0.0f, 1.0f);
+}
+
+// Preserve the established floating-point reconstruction entry point.
+fragment half4 voxeliaPresentationFragment(
+    VoxeliaPresentationVertex input [[stage_in]],
+    const device float4 *pixels [[buffer(0)]],
+    const device uint4 *counts [[buffer(1)]],
+    const device float4 *vectors [[buffer(2)]],
+    device float4 *history [[buffer(3)]]
+) {
+    return half4(voxeliaReconstructPresentation(input, pixels, counts, vectors, history));
+}
+
+// The production executor binds this to its sRGB8 display target. Quantizing
+// only here leaves the raw rays and retained linear history untouched.
+fragment float4 voxeliaDisplayFragment(
+    VoxeliaPresentationVertex input [[stage_in]],
+    const device float4 *pixels [[buffer(0)]],
+    const device uint4 *counts [[buffer(1)]],
+    const device float4 *vectors [[buffer(2)]],
+    device float4 *history [[buffer(3)]]
+) {
+    const float4 linear = voxeliaReconstructPresentation(input, pixels, counts, vectors, history);
+    return float4(min(voxeliaQuantizeDisplay(linear.xyz, uint2(input.position.xy)), linear.w), linear.w);
 }
