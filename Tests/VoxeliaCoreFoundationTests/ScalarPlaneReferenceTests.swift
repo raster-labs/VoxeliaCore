@@ -276,6 +276,101 @@ struct ScalarPlaneReferenceTests {
     #expect(result.readback.profile.bytesPerPixel == 8)
   }
 
+  @Test("output lookup follows reduction and classification with explicit range and polarity")
+  func orderedOutputLookup() throws {
+    let sampling = try sample(
+      volume([0, 2], dimensions: (1, 1, 2)), columns: 1, origin: .init(x: 0, y: 0, z: 0),
+      depth: .init(firstOffset: 0, lastOffset: 1, sampleCount: 2))
+    let mapping = try ScalarDisplayMapping.window(
+      .init(centre: 1, width: 2, function: .linearExact))
+    let lookup = try ScalarLookupDisplayMapping(
+      table: .init(inputOrigin: 0, inputStep: 0.5, values: [0, 0.25, 1], interpolation: .linear),
+      outputRange: .normalized)
+    let pipeline = try ScalarDisplayPipeline(mapping: mapping, postLookup: lookup)
+    let baseline = try request(sampling, mapping: mapping)
+    let plain = try ScalarPlaneRenderRequest(
+      sampling: sampling, displayPipeline: .init(mapping: mapping),
+      mappingColorEncoding: .linearSRGB, coverage: .includedOpaque,
+      background: .init(red: 0, green: 0, blue: 0, opacity: 0),
+      outputProfile: .linearPremultipliedRGBA64, outputIntent: .offscreenReadback)
+    let composed = try ScalarPlaneRenderRequest(
+      sampling: sampling, displayPipeline: pipeline,
+      mappingColorEncoding: .linearSRGB, coverage: .includedOpaque,
+      background: .init(red: 0, green: 0, blue: 0, opacity: 0),
+      outputProfile: .linearPremultipliedRGBA64, outputIntent: .offscreenReadback)
+    #expect(plain.contentIdentity == baseline.contentIdentity)
+    #expect(composed.contentIdentity != plain.contentIdentity)
+    #expect(try channels(render(composed).readback) == [0.25, 0.25, 0.25, 1])
+    #expect(try channels(render(plain).readback) == [0.5, 0.5, 0.5, 1])
+    let inverted = try ScalarDisplayPipeline(
+      mapping: mapping,
+      postLookup: .init(table: lookup.table, outputRange: .normalized, polarity: .lowValuesBright))
+    #expect(try inverted.apply(to: 1) == 0.75)
+    #expect(inverted.contentIdentity != pipeline.contentIdentity)
+    #expect(throws: ScalarPresentationContractError.nonFiniteMappingInput) {
+      try pipeline.apply(to: .nan)
+    }
+    let unnormalized = try ScalarDisplayPipeline(
+      mapping: mapping,
+      postLookup: .init(
+        table: .init(inputOrigin: 0, inputStep: 1, values: [0, 255], interpolation: .nearest),
+        outputRange: .init(lowerBound: 0, upperBound: 255)))
+    #expect(throws: ScalarPlaneContractError.mappingRangeMustBeNormalized) {
+      try ScalarPlaneRenderRequest(
+        sampling: sampling, displayPipeline: unnormalized,
+        mappingColorEncoding: .linearSRGB, coverage: .includedOpaque,
+        background: .init(red: 0, green: 0, blue: 0, opacity: 0),
+        outputProfile: .displayPremultipliedRGBA8, outputIntent: .offscreenReadback)
+    }
+  }
+
+  @Test("all integral 16-bit intermediate values compose through a scaled output lookup")
+  func exhaustiveOutputLookupComposition() throws {
+    let count = 65536
+    let tableCount = 4096
+    let values = (0..<count).map(UInt32.init)
+    let sampling = try sample(volume(values), columns: count, origin: .init(x: 0, y: 0, z: 0))
+    let firstEntries = (0..<count).map { ($0 * 257 + 19) % count }
+    let lastEntries = (0..<tableCount).map { ($0 * 131 + 7) % count }
+    let first = try ScalarDisplayMapping.lookupTable(
+      .init(
+        table: .init(
+          inputOrigin: 0, inputStep: 1,
+          values: firstEntries.map(Double.init), interpolation: .nearest),
+        outputRange: .init(lowerBound: 0, upperBound: 65535)))
+    let second = try ScalarLookupDisplayMapping(
+      table: .init(
+        inputOrigin: 0, inputStep: 65535.0 / Double(tableCount - 1),
+        values: lastEntries.map { Double($0) / 65535 }, interpolation: .nearest),
+      outputRange: .normalized)
+    let request = try ScalarPlaneRenderRequest(
+      sampling: sampling, displayPipeline: .init(mapping: first, postLookup: second),
+      mappingColorEncoding: .iecSRGB, coverage: .includedOpaque,
+      background: .init(red: 0, green: 0, blue: 0, opacity: 0),
+      outputProfile: .displayPremultipliedRGBA16, outputIntent: .offscreenReadback,
+      rounding: .nearestAwayFromZero)
+    let result = try ReferenceScalarPlaneRenderer.render(
+      request,
+      budget: .init(
+        maximumPixelCount: count, maximumSampleCount: count,
+        maximumWorkingBytes: count * (MemoryLayout<ScalarSample?>.stride + 8)))
+    let output = try bytes(result.readback)
+    var mismatches = 0
+    for pixel in 0..<count {
+      // Independent integer-rational oracle; no Core lookup or normalization
+      // participates in choosing the expected table entry.
+      let entry = (pixel * 257 + 19) % count
+      let index = (2 * entry * (tableCount - 1) + 65535) / (2 * 65535)
+      let expected = (index * 131 + 7) % count
+      for channel in 0..<4 {
+        let offset = pixel * 8 + channel * 2
+        let actual = Int(output[offset]) + 256 * Int(output[offset + 1])
+        if actual != (channel == 3 ? 65535 : expected) { mismatches += 1 }
+      }
+    }
+    #expect(mismatches == 0)
+  }
+
   private func request(
     _ sampling: ScalarGridSamplingRequest, mapping: ScalarDisplayMapping,
     encoding: RenderColorEncoding = .linearSRGB,

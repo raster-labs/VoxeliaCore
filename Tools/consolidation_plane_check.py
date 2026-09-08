@@ -26,14 +26,14 @@ def source_errors(request: str, executor: str) -> list[str]:
     contracts = [
         (request, {"VoxeliaCore", "VoxeliaImaging"}, (
             "guard range == .normalized", "encoder.append(sampling.contentIdentity)",
-            "encoder.append(displayMapping.contentIdentity)", "encoder.append(mappingColorEncoding.rawValue)",
+            "encoder.append(displayPipeline.contentIdentity)", "encoder.append(mappingColorEncoding.rawValue)",
             "encoder.append(coverage.rawValue)", "guard request.outputIntent == .offscreenReadback",
             "guard pixels <= budget.maximumPixelCount", "guard samples <= budget.maximumSampleCount",
             "guard working <= budget.maximumWorkingBytes", "sampleBytes.addingReportingOverflow(bytes)",
             "guard !workOverflow, !sampleOverflow, !byteOverflow, !workingOverflow")),
         (executor, {"Foundation", "VoxeliaImaging", "VoxeliaRendering", "VoxeliaStorage"}, (
             "ScalarPlaneReferenceAdmission(request: request, budget: budget)",
-            "ScalarGridSampling.execute(", "request.displayMapping.apply(to: sample.value)",
+            "ScalarGridSampling.execute(", "request.displayPipeline.apply(to: sample.value)",
             "maximumOutputBytes: admission.samplePayloadBytes", "maximumSampleCount: admission.sampleCount",
             "[UInt8](repeating: 0, count: admission.outputBytes)", "Task.checkCancellation()",
             "guard mapped.isFinite, (0...1).contains(mapped)", "ReferenceDisplayEncoding.sRGB(fromLinear:",
@@ -88,4 +88,27 @@ def quantization_errors(root: Path) -> list[str]:
         for token in tokens:
             if token not in source:
                 errors.append("plane quantization control missing: " + token)
+    return errors
+
+
+def pipeline_errors(root: Path) -> list[str]:
+    errors = []
+    record = json.loads((root / "Governance/CONSOLIDATION_DISPLAY_PIPELINE.json").read_text())
+    if (record.get("entryCoreRevision") != "de52efa6a443acc0dcb194eca08126bea93d8aaf"
+            or record.get("sourceCopiedFromLegacy") is not False or record.get("qualificationClaim") is not False):
+        errors.append("display pipeline successor record differs")
+    source = (root / "Sources/VoxeliaRendering/ScalarDisplayPipeline.swift").read_text()
+    if set(re.findall(r"(?m)^\s*import\s+(\w+)", source)) != {"VoxeliaCore"}:
+        errors.append("display pipeline imports differ")
+    for token in ("#if !arch(arm64)", "// SPDX-License-Identifier: MIT",
+                  "encoder.append(mapping.contentIdentity)", "encoder.append(postLookup.contentIdentity)",
+                  "contentIdentity = mapping.contentIdentity", "outputRange = postLookup.outputRange",
+                  "let mapped = try mapping.apply(to: input)", "postLookup?.apply(to: mapped)"):
+        if token not in source:
+            errors.append("display pipeline control missing: " + token)
+    request = (root / REQUEST).read_text()
+    for token in ("public let displayPipeline: ScalarDisplayPipeline",
+                  "let range = displayPipeline.outputRange", "encoder.append(displayPipeline.contentIdentity)"):
+        if token not in request:
+            errors.append("display pipeline request control missing: " + token)
     return errors

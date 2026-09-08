@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "Tools"))
-from consolidation_plane_check import ENTRY, EXECUTOR, REQUEST, manifest_errors, quantization_errors, source_errors
+from consolidation_plane_check import ENTRY, EXECUTOR, REQUEST, manifest_errors, quantization_errors, source_errors, pipeline_errors
 
 
 class PlaneBoundaryTests(unittest.TestCase):
@@ -37,7 +37,7 @@ class PlaneBoundaryTests(unittest.TestCase):
                       "guard working <= budget.maximumWorkingBytes", "sampleBytes.addingReportingOverflow(bytes)"):
             self.assertTrue(source_errors(self.request.replace(token, "removed"), self.executor))
         for token in ("ScalarGridSampling.execute(", "Task.checkCancellation()",
-                      "request.displayMapping.apply(to: sample.value)"):
+                      "request.displayPipeline.apply(to: sample.value)"):
             self.assertTrue(source_errors(self.request, self.executor.replace(token, "removed")))
 
     def test_output_width_and_rounding_identity_cannot_be_dropped(self):
@@ -57,6 +57,25 @@ class PlaneBoundaryTests(unittest.TestCase):
                 source = (root / path).read_text()
                 (root / path).write_text(source.replace(token, "removed"))
                 self.assertTrue(quantization_errors(root))
+                (root / path).write_text(source)
+
+    def test_pipeline_binding_and_order_cannot_be_dropped(self):
+        pipeline = "Sources/VoxeliaRendering/ScalarDisplayPipeline.swift"
+        files = [pipeline, REQUEST, "Governance/CONSOLIDATION_DISPLAY_PIPELINE.json"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in files:
+                destination = root / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes((ROOT / name).read_bytes())
+            self.assertEqual(pipeline_errors(root), [])
+            for path, token in [(pipeline, "postLookup?.apply(to: mapped)"),
+                                (pipeline, "encoder.append(postLookup.contentIdentity)"),
+                                (REQUEST, "let range = displayPipeline.outputRange"),
+                                (REQUEST, "encoder.append(displayPipeline.contentIdentity)")]:
+                source = (root / path).read_text()
+                (root / path).write_text(source.replace(token, "removed"))
+                self.assertTrue(pipeline_errors(root))
                 (root / path).write_text(source)
 
 

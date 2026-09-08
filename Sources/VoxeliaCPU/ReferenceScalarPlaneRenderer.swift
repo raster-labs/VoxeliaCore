@@ -35,7 +35,7 @@ public enum ReferenceScalarPlaneRenderer {
       let grey: Double
       let opaqueDisplayGrey: Double?
       if let sample {
-        let mapped = try request.displayMapping.apply(to: sample.value)
+        let mapped = try request.displayPipeline.apply(to: sample.value)
         guard mapped.isFinite, (0...1).contains(mapped) else {
           throw ScalarPlaneContractError.invalidMappedIntensity
         }
