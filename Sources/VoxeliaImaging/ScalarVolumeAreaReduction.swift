@@ -166,32 +166,39 @@ public enum ScalarVolumeAreaReduction {
         let totalWeight = Int64(inputCount)
         try unsafe source.storage.withUnsafeBytes { input in
             try unsafe output.withUnsafeMutableBufferPointer { destination in
-                var samplesUntilCancellation = 4096
+                var processedSamples: UInt = 0
                 for out in 0..<outputCount {
                     try Task.checkCancellation()
                     let start = out * inputCount
                     let end = (out + 1) * inputCount
                     let first = start / outputCount
                     let last = (end - 1) / outputCount
+                    let firstOverlap = Int64(min(end, (first + 1) * outputCount) - start)
+                    let lastOverlap = Int64(end - max(start, last * outputCount))
+                    let interiorOverlap = Int64(outputCount)
+                    let axisStrideBytes = innerCount * scalar.byteCount
                     for outer in 0..<outerCount {
+                        let firstInputByte = (outer * inputCount + first) * axisStrideBytes
+                        let outputRowByte = (outer * outputCount + out) * axisStrideBytes
                         for inner in 0..<innerCount {
+                            var inputByte = firstInputByte + inner * scalar.byteCount
                             var sum: Int64 = 0
                             var weight: Int64 = 0
                             for index in first...last {
-                                samplesUntilCancellation -= 1
-                                if samplesUntilCancellation == 0 {
+                                processedSamples &+= 1
+                                if processedSamples & 4095 == 0 {
                                     try Task.checkCancellation()
-                                    samplesUntilCancellation = 4096
                                 }
-                                let overlap = Int64(
-                                    min(end, (index + 1) * outputCount)
-                                        - max(start, index * outputCount))
-                                let offset = ((outer * inputCount + index) * innerCount + inner)
-                                    * scalar.byteCount
-                                let value = unsafe scalar.read(input, offset: offset)
+                                let overlap = index == first ? firstOverlap
+                                    : index == last ? lastOverlap : interiorOverlap
+                                let value = unsafe scalar.read(input, offset: inputByte)
+                                // The admitted layout bounds every read; the last
+                                // increment is never dereferenced. The preflight
+                                // bound also proves weighted sums cannot overflow.
+                                inputByte &+= axisStrideBytes
                                 if !exclusion.excludes(value) {
-                                    sum += value * overlap
-                                    weight += overlap
+                                    sum &+= value &* overlap
+                                    weight &+= overlap
                                 }
                             }
                             let value: Int64
@@ -212,8 +219,7 @@ public enum ScalarVolumeAreaReduction {
                                     throw ImagingContractError.areaReductionIncludedMeanExcluded
                                 }
                             }
-                            let offset = ((outer * outputCount + out) * innerCount + inner)
-                                * scalar.byteCount
+                            let offset = outputRowByte + inner * scalar.byteCount
                             unsafe scalar.write(value, to: destination, offset: offset)
                         }
                     }
