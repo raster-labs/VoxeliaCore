@@ -13,10 +13,18 @@ from pathlib import Path
 import post_ph12_wlvoi_padding_check as predecessor
 import consolidation_plane_check as plane
 import consolidation_metal_plane_check as metal_plane
+import consolidation_field_residency_check as field_residency
 
 BASE = "6ffe80d4441744770f9b2b00bf285f953fef278d"
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = {
+    'Sources/VoxeliaMetal/MetalScalarFieldSource.swift',
+    'Sources/VoxeliaMetal/MetalResidentScalarField.swift',
+    'Tests/VoxeliaCoreFoundationTests/MetalScalarFieldResidencyTests.swift',
+    'Tools/consolidation_field_residency_check.py',
+    'Tools/Tests/test_consolidation_field_residency_check.py',
+    'Governance/CONSOLIDATION_FIELD_RESIDENCY.json',
+
     'Sources/VoxeliaMetal/MetalScalarPlaneExecutor.swift',
     'Tests/VoxeliaCoreFoundationTests/MetalScalarPlaneTests.swift',
     'Tools/consolidation_metal_plane_check.py',
@@ -101,6 +109,13 @@ CHANGES = {
     "Tools/Tests/test_consolidation_check.py",
 }
 NEW_FILES = {
+    'Sources/VoxeliaMetal/MetalScalarFieldSource.swift',
+    'Sources/VoxeliaMetal/MetalResidentScalarField.swift',
+    'Tests/VoxeliaCoreFoundationTests/MetalScalarFieldResidencyTests.swift',
+    'Tools/consolidation_field_residency_check.py',
+    'Tools/Tests/test_consolidation_field_residency_check.py',
+    'Governance/CONSOLIDATION_FIELD_RESIDENCY.json',
+
     'Sources/VoxeliaMetal/MetalScalarPlaneExecutor.swift',
     'Tests/VoxeliaCoreFoundationTests/MetalScalarPlaneTests.swift',
     'Tools/consolidation_metal_plane_check.py',
@@ -345,7 +360,7 @@ def current_base_and_predecessor_errors(root: Path) -> list[str]:
 
 
 def evaluate(root: Path, replay: bool = False) -> list[str]:
-    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root) + plane.contract_errors(root) + plane.quantization_errors(root) + plane.pipeline_errors(root) + plane.color_errors(root) + plane.execution_errors(root) + metal_plane.evaluate(root)
+    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root) + plane.contract_errors(root) + plane.quantization_errors(root) + plane.pipeline_errors(root) + plane.color_errors(root) + plane.execution_errors(root) + field_residency.evaluate(root)
     # These continue to check current preserved owner, shader and source facts.
     # The predecessor's historical diff inventory/script entrypoints are
     # replayed at its exact baseline, never weakened to accept this successor.
@@ -382,7 +397,7 @@ def evaluate(root: Path, replay: bool = False) -> list[str]:
             clone = Path(scratch) / "source"
             result = run(root, "git", "clone", "--quiet", "--no-local", "--no-checkout", str(root), str(clone))
             if result.returncode or run(clone, "git", "checkout", "--quiet", "--detach",
-                                       "349a8b2a9256327040404daf0ea15c97203c4658").returncode:
+                                       "bbe71d791970a506c326f259c6afcb2efe439e2c").returncode:
                 errors.append("shared-contract predecessor revision unavailable")
             else:
                 if run(clone, sys.executable, "Tools/consolidation_check.py", "conformance").returncode:

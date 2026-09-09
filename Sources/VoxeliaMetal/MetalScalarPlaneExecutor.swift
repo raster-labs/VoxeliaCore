@@ -26,6 +26,10 @@ public struct MetalScalarPlaneExecutionObservation: Sendable {
   public let accountedResourceBytes: UInt64
   public let actualAllocatedBytes: UInt64
   public let shaderManifest: MetalShaderArtifactManifest
+  /// Nil for an explicitly transient upload. Resource byte fields above cover
+  /// this call's allocations; an already retained source is reported separately.
+  public let residentField: MetalResidentScalarFieldHandle?
+  public let residentSourceAllocatedBytes: UInt64
 }
 
 extension MetalVolumeExecutor {
@@ -43,27 +47,8 @@ extension MetalVolumeExecutor {
     ledger: BoundedResourceLedger,
     reservationIdentity: ResourceReservationIdentity
   ) async throws -> MetalScalarPlaneExecutionObservation {
-    try Task.checkCancellation()
-    guard request.outputIntent == .offscreenReadback else {
-      throw MetalContractError.unsupportedOutputIntent
-    }
-    guard request.outputProfile == .linearPremultipliedRGBA64 else {
-      throw MetalContractError.unsupportedOutputProfile
-    }
-    let plan = try MetalScalarPlanePlan(request: request, maximumSampleCount: maximumSampleCount)
-    var requested: UInt64 = 0
-    for length in plan.lengths {
-      guard length <= device.maxBufferLength else { throw MetalContractError.resourceSizeOverflow }
-      let size = device.heapBufferSizeAndAlign(length: length, options: .storageModeShared).size
-      guard size > 0, let bytes = UInt64(exactly: size) else {
-        throw MetalContractError.resourceSizeOverflow
-      }
-      let rounded = try Self.roundedAllocationBytes(
-        bytes, granularity: ledger.budget.allocationGranularityBytes)
-      let (next, overflow) = requested.addingReportingOverflow(rounded)
-      guard !overflow else { throw MetalContractError.resourceSizeOverflow }
-      requested = next
-    }
+    let plan = try scalarPlanePlan(request: request, maximumSampleCount: maximumSampleCount)
+    let requested = try modeledScalarPlaneBytes(plan, includingSource: true, ledger: ledger)
     let permit = try await ledger.reserve(reservationIdentity, requestedBytes: requested)
     do {
       let observation = try unsafe executeScalarPlane(request: request, plan: plan, permit: permit)
@@ -75,25 +60,117 @@ extension MetalVolumeExecutor {
     }
   }
 
+  /// Reuses a retained included-value source. The same kernel and frame path
+  /// execute with four transient buffers and no source read/upload per frame.
+  public func executeScalarPlaneFloat32(
+    request: ScalarPlaneRenderRequest,
+    residentField: MetalResidentScalarFieldHandle,
+    residency: MetalVolumeResidency,
+    maximumSampleCount: UInt64,
+    ledger: BoundedResourceLedger,
+    reservationIdentity: ResourceReservationIdentity
+  ) async throws -> MetalScalarPlaneExecutionObservation {
+    let plan = try scalarPlanePlan(request: request, maximumSampleCount: maximumSampleCount)
+    let use = try await residency.acquire(
+      residentField, expectedSourceIdentity: plan.source.identity,
+      expectedDeviceRegistryID: deviceRegistryID, expectedLedgerIdentity: ledger.ledgerIdentity)
+    var ownsUse = true
+    var resourcePermit: ResourceReservationPermit?
+    do {
+      try Task.checkCancellation()
+      let bytes = try modeledScalarPlaneBytes(plan, includingSource: false, ledger: ledger)
+      let permit = try await ledger.reserve(reservationIdentity, requestedBytes: bytes)
+      resourcePermit = permit
+      let observation = try await executeBorrowedScalarPlane(
+        request: request, plan: plan,
+        use: use, residency: residency, permit: permit)
+      try await ledger.release(permit)
+      resourcePermit = nil
+      ownsUse = false
+      try await residency.release(use)
+      return observation
+    } catch {
+      if let resourcePermit { try? await ledger.release(resourcePermit) }
+      if ownsUse { try? await residency.release(use) }
+      throw error
+    }
+  }
+
+  /// The borrowed buffer is scoped to this helper and is gone before the outer
+  /// owner releases its use token, including an optimized-Release error unwind.
+  private func executeBorrowedScalarPlane(
+    request: ScalarPlaneRenderRequest, plan: MetalScalarPlanePlan,
+    use: MetalResidentScalarFieldUseToken, residency: MetalVolumeResidency,
+    permit: ResourceReservationPermit
+  ) async throws -> MetalScalarPlaneExecutionObservation {
+    let lease = try await residency.borrow(use)
+    return try unsafe executeScalarPlane(
+      request: request, plan: plan, permit: permit, resident: lease)
+  }
+
+  private func scalarPlanePlan(
+    request: ScalarPlaneRenderRequest,
+    maximumSampleCount: UInt64
+  ) throws -> MetalScalarPlanePlan {
+    try Task.checkCancellation()
+    guard request.outputIntent == .offscreenReadback else {
+      throw MetalContractError.unsupportedOutputIntent
+    }
+    guard request.outputProfile == .linearPremultipliedRGBA64 else {
+      throw MetalContractError.unsupportedOutputProfile
+    }
+    return try MetalScalarPlanePlan(request: request, maximumSampleCount: maximumSampleCount)
+  }
+
+  private func modeledScalarPlaneBytes(
+    _ plan: MetalScalarPlanePlan,
+    includingSource: Bool, ledger: BoundedResourceLedger
+  ) throws -> UInt64 {
+    var requested: UInt64 = 0
+    for length in plan.lengths.dropFirst(includingSource ? 0 : 1) {
+      guard length <= device.maxBufferLength else { throw MetalContractError.resourceSizeOverflow }
+      let size = device.heapBufferSizeAndAlign(length: length, options: .storageModeShared).size
+      guard size > 0, let bytes = UInt64(exactly: size) else {
+        throw MetalContractError.resourceSizeOverflow
+      }
+      let rounded = try Self.roundedAllocationBytes(
+        bytes, granularity: ledger.budget.allocationGranularityBytes)
+      let (next, overflow) = requested.addingReportingOverflow(rounded)
+      guard !overflow else { throw MetalContractError.resourceSizeOverflow }
+      requested = next
+    }
+    return requested
+  }
+
   @unsafe
   private func executeScalarPlane(
     request: ScalarPlaneRenderRequest, plan: MetalScalarPlanePlan,
-    permit: ResourceReservationPermit
+    permit: ResourceReservationPermit, resident: MetalResidentScalarFieldLease? = nil
   ) throws -> MetalScalarPlaneExecutionObservation {
     try Task.checkCancellation()
     let started = DispatchTime.now().uptimeNanoseconds
     // No whole-field CPU staging array: fill the one final device source buffer.
-    guard let source = device.makeBuffer(length: plan.lengths[0], options: .storageModeShared),
-      let vectors = unsafe makeBuffer(plan.vectors),
+    let source: any MTLBuffer
+    if let resident {
+      source = resident.buffer.buffer
+    } else {
+      guard let allocated = device.makeBuffer(length: plan.lengths[0], options: .storageModeShared)
+      else {
+        throw MetalContractError.resourceAllocationFailed
+      }
+      source = allocated
+    }
+    guard let vectors = unsafe makeBuffer(plan.vectors),
       let counts = unsafe makeBuffer(plan.counts),
       let tables = device.makeBuffer(length: plan.lengths[3], options: .storageModeShared),
       let output = device.makeBuffer(length: plan.lengths[4], options: .storageModeShared)
     else { throw MetalContractError.resourceAllocationFailed }
-    let actual = try allocatedBytes([source, vectors, counts, tables, output])
+    let frameBuffers = [vectors, counts, tables, output]
+    let actual = try allocatedBytes(resident == nil ? [source] + frameBuffers : frameBuffers)
     guard actual <= permit.footprint.accountedBytes else {
       throw MetalContractError.resourceAllocationFailed
     }
-    try unsafe plan.fillSource(source, request: request)
+    if resident == nil { try unsafe plan.source.fill(source) }
     try unsafe plan.fillTables(tables)
     try Task.checkCancellation()
     guard let command = commandQueue.makeCommandBuffer(),
@@ -135,7 +212,9 @@ extension MetalVolumeExecutor {
       gpuExecutionDuration: duration,
       requestedResourceBytes: permit.footprint.requestedBytes,
       accountedResourceBytes: permit.footprint.accountedBytes,
-      actualAllocatedBytes: actual, shaderManifest: shaderManifest)
+      actualAllocatedBytes: actual, shaderManifest: shaderManifest,
+      residentField: resident?.useToken.handle,
+      residentSourceAllocatedBytes: resident?.actualAllocatedBytes ?? 0)
   }
 }
 
@@ -147,9 +226,12 @@ private struct MetalScalarPlanePlan {
   let stages: [ScalarDisplayMapping?]
   let lengths: [Int]
   let samples: UInt64
+  let source: MetalScalarFieldSource
 
   init(request: ScalarPlaneRenderRequest, maximumSampleCount: UInt64) throws {
     let sampling = request.sampling
+    source = try MetalScalarFieldSource(
+      field: sampling.field, component: sampling.component, values: sampling.values)
     let dimensions = sampling.field.volume.layout.dimensions
     // Float coordinates must distinguish adjacent integer centres. UInt32
     // shader indexing must represent the complete source and output extents.
@@ -255,42 +337,6 @@ private struct MetalScalarPlanePlan {
       Self.product(controls.count, 16), Self.product(max(1, tableCount), 16),
       Self.product(request.viewport.pixelCount, 16),
     ]
-  }
-
-  @unsafe
-  func fillSource(_ buffer: any MTLBuffer, request: ScalarPlaneRenderRequest) throws {
-    let sampling = request.sampling
-    let volume = sampling.field.volume
-    let d = volume.layout.dimensions
-    let pointer = unsafe buffer.contents().bindMemory(to: Float.self, capacity: lengths[0] / 4)
-    var index = 0
-    for z in 0..<d.z {
-      for y in 0..<d.y {
-        for x in 0..<d.x {
-          if index & 255 == 0 { try Task.checkCancellation() }
-          let stored = try volume.storedInteger(x: x, y: y, z: z, component: sampling.component)
-          let value: Double?
-          if volume.storedValueExclusion.excludes(stored) {
-            value = nil
-          } else if case .pipeline(let pipeline) = sampling.values {
-            value = try pipeline.apply(toStoredValue: stored)
-          } else {
-            value = Double(stored)
-          }
-          let converted: Float
-          if let value {
-            converted = try Self.finite(value)
-            if volume.layout.encoding.bytesPerComponent == 4 {
-              try MetalWideScalarConversion.requireExact(value, converted: converted)
-            }
-          } else {
-            converted = Float(bitPattern: 0x7FC0_05ED)
-          }
-          unsafe pointer[index] = converted
-          index += 1
-        }
-      }
-    }
   }
 
   @unsafe

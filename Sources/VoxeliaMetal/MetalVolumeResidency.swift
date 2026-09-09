@@ -53,9 +53,10 @@ public struct MetalResidentVolumeHandle: Hashable, Sendable {
     self.deviceRegistryID = deviceRegistryID
     self.gradientFieldFilter = gradientFieldFilter
     var encoder = CanonicalDigestEncoder(
-      domain: try VoxeliaDigestDomain(gradientFieldFilter == .none
-        ? "voxelia.metal.resident-volume-handle.v1"
-        : "voxelia.metal.resident-volume-handle.v2")
+      domain: try VoxeliaDigestDomain(
+        gradientFieldFilter == .none
+          ? "voxelia.metal.resident-volume-handle.v1"
+          : "voxelia.metal.resident-volume-handle.v2")
     )
     encoder.append(residencyIdentity.digest)
     encoder.append(volumeIdentity)
@@ -93,13 +94,14 @@ public struct MetalVolumeEvictionObservation: Hashable, Sendable {
   public let actualAllocatedBytes: UInt64
 }
 
-/// Bounded, payload-free facts for one single-volume residency. No volume
-/// identity or Metal object is published through this snapshot.
+/// Bounded resource-owner facts for the volume slot and retained scalar fields.
+/// No source identity or Metal object is published through this snapshot.
 public struct MetalVolumeResidencySnapshot: Hashable, Sendable {
   public let residencyIdentity: MetalVolumeResidencyIdentity
   public let ledgerIdentity: ResourceLedgerIdentity
   public let state: MetalVolumeResidencyState
   public let residentVolumeCount: Int
+  public let residentScalarFieldCount: Int
   public let activeUseCount: Int
   public let requestedResidentBytes: UInt64
   public let accountedResidentBytes: UInt64
@@ -136,7 +138,8 @@ final class MetalPhysicalAllocationLifetimeProbe: @unchecked Sendable {
     lock.lock()
     defer { lock.unlock() }
     guard allocationCount > 0,
-          liveAllocationCount <= Int.max - allocationCount else {
+      liveAllocationCount <= Int.max - allocationCount
+    else {
       hasAccountingViolation = true
       return
     }
@@ -210,9 +213,9 @@ struct MetalResidentVolumeLease: @unchecked Sendable {
   let actualAllocatedBytes: UInt64
 }
 
-/// Single-volume, session-scoped Metal residency. The actor owns both the
-/// opaque GPU allocation and its exact ledger permit until deterministic
-/// eviction or close.
+/// One owner for the volume slot and retained scalar fields on a device and
+/// ledger. Every resource uses the same lease, eviction and close machinery.
+/// The historical volume API retains its single-volume replacement semantics.
 public actor MetalVolumeResidency {
   public nonisolated let residencyIdentity: MetalVolumeResidencyIdentity
   public nonisolated let ledgerIdentity: ResourceLedgerIdentity
@@ -223,7 +226,8 @@ public actor MetalVolumeResidency {
   }
 
   private struct Entry {
-    let handle: MetalResidentVolumeHandle
+    let handle: MetalResidentResourceIdentity
+    let gradientFieldFilter: RenderGradientFieldFilter?
     var buffer: MetalResidentBufferBox?
     let permit: ResourceReservationPermit
     let actualAllocatedBytes: UInt64
@@ -239,13 +243,19 @@ public actor MetalVolumeResidency {
     private let residentBufferDidAllocate: (@Sendable () -> Void)?
   #endif
   private let physicalAllocationLifetime = MetalPhysicalAllocationLifetimeProbe()
-  private var entry: Entry?
+  private var entries: [MetalResidentResourceSlot: Entry] = [:]
+  private var entry: Entry? {
+    get { entries[.volume] }
+    set { entries[.volume] = newValue }
+  }
   private var issuedGeneration: UInt64 = 0
   private var useSequence: UInt64 = 0
   private var isClosed = false
   private var isPublishing = false
+  private var isEvictingAll = false
   private var publishingWaiters: [CheckedContinuation<Void, Never>] = []
   private var exactlyValidatedVolumeIdentity: VoxeliaDigest?
+  private var exactlyValidatedScalarFieldIdentity: VoxeliaDigest?
   private var highWaterAccountedBytes: UInt64 = 0
   private var highWaterActualBytes: UInt64 = 0
   private var lifetimePublicationCount: UInt64 = 0
@@ -287,14 +297,16 @@ public actor MetalVolumeResidency {
     gradientFieldFilter: RenderGradientFieldFilter = .none
   ) async throws -> MetalResidentVolumeHandle {
     guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
-    guard !isPublishing else { throw MetalContractError.residentVolumeDuplicate }
+    guard !isPublishing, !isEvictingAll else { throw MetalContractError.residentVolumeDuplicate }
     isPublishing = true
     var unownedPermit: ResourceReservationPermit?
     do {
-      if let currentVolumeIdentity = entry?.handle.volumeIdentity {
-        guard (currentVolumeIdentity != volume.contentIdentity
-        || entry?.handle.gradientFieldFilter != gradientFieldFilter),
-              replacementPolicy == .replaceExisting else {
+      if let currentVolumeIdentity = entry?.handle.inputIdentity {
+        guard
+          currentVolumeIdentity != volume.contentIdentity
+            || entry?.gradientFieldFilter != gradientFieldFilter,
+          replacementPolicy == .replaceExisting
+        else {
           throw MetalContractError.residentVolumeDuplicate
         }
         _ = try await evictCurrent(reason: .replacement, expectedHandle: nil)
@@ -303,7 +315,8 @@ public actor MetalVolumeResidency {
       try validate(volume)
       let sampleCount = try validatedSampleCountForPublication(volume)
       try Task.checkCancellation()
-      let storedCount = try MetalGradientField.storedSampleCount(sampleCount, filter: gradientFieldFilter)
+      let storedCount = try MetalGradientField.storedSampleCount(
+        sampleCount, filter: gradientFieldFilter)
       let requestedBytes = try modeledResidentRequestedBytes(sampleCount: storedCount)
       let (generation, generationOverflow) = issuedGeneration.addingReportingOverflow(1)
       guard !generationOverflow else { throw MetalContractError.resourceSizeOverflow }
@@ -338,7 +351,8 @@ public actor MetalVolumeResidency {
         maximumAccountedBytes: permit.footprint.accountedBytes
       )
       entry = Entry(
-        handle: handle,
+        handle: handle.resourceIdentity,
+        gradientFieldFilter: gradientFieldFilter,
         buffer: created.buffer,
         permit: permit,
         actualAllocatedBytes: created.actualAllocatedBytes,
@@ -352,11 +366,11 @@ public actor MetalVolumeResidency {
       increment(&lifetimePublicationCount)
       highWaterAccountedBytes = max(
         highWaterAccountedBytes,
-        permit.footprint.accountedBytes
+        totalAccountedBytes
       )
       highWaterActualBytes = max(
         highWaterActualBytes,
-        created.actualAllocatedBytes
+        totalActualBytes
       )
       finishPublishing()
       return handle
@@ -369,6 +383,151 @@ public actor MetalVolumeResidency {
     }
   }
 
+  /// Retains a Float32 corner field independently of viewport, depth and display
+  /// mapping. Repeated publication of the same included-value source reuses the
+  /// handle. The owner, rather than individual views, decides when to clear it.
+  public func publishScalarFieldFloat32(
+    _ field: ScalarImageField, component: Int = 0, values: ScalarSamplingValues
+  ) async throws -> MetalResidentScalarFieldHandle {
+    try Task.checkCancellation()
+    guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
+    let source = try MetalScalarFieldSource(field: field, component: component, values: values)
+    let slot = MetalResidentResourceSlot.scalarField(source.identity)
+    guard !isEvictingAll else { throw MetalContractError.residentVolumeEvicted }
+    if let existing = entries[slot] {
+      guard case .resident = existing.state, existing.buffer != nil else {
+        throw MetalContractError.residentVolumeEvicted
+      }
+      return try MetalResidentScalarFieldHandle(
+        residencyIdentity: residencyIdentity,
+        sourceIdentity: source.identity, generation: existing.handle.generation,
+        deviceRegistryID: device.registryID)
+    }
+    guard !isPublishing, !isEvictingAll else { throw MetalContractError.residentVolumeDuplicate }
+    isPublishing = true
+    var unownedPermit: ResourceReservationPermit?
+    do {
+      guard source.byteCount <= device.maxBufferLength else {
+        throw MetalContractError.resourceSizeOverflow
+      }
+      if exactlyValidatedScalarFieldIdentity != source.identity {
+        try source.validateValues()
+        exactlyValidatedScalarFieldIdentity = source.identity
+      }
+      let requestedBytes = try modeledResidentBytes(
+        byteCount: source.byteCount,
+        granularity: ledger.budget.allocationGranularityBytes)
+      let (generation, overflow) = issuedGeneration.addingReportingOverflow(1)
+      guard !overflow else { throw MetalContractError.resourceSizeOverflow }
+      let identity = try makeReservationIdentity(
+        volumeIdentity: source.identity, generation: generation)
+      do {
+        unownedPermit = try await ledger.reserve(identity, requestedBytes: requestedBytes)
+      } catch StorageContractError.resourceBudgetExceeded {
+        throw MetalContractError.residentVolumeBudgetExceeded
+      }
+      try Task.checkCancellation()
+      guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
+      guard let permit = unownedPermit else {
+        throw MetalContractError.residentVolumeAccountingMismatch
+      }
+      let handle = try MetalResidentScalarFieldHandle(
+        residencyIdentity: residencyIdentity,
+        sourceIdentity: source.identity, generation: generation, deviceRegistryID: device.registryID
+      )
+      let created = try unsafe makeScalarFieldBuffer(
+        source,
+        maximumAccountedBytes: permit.footprint.accountedBytes)
+      entries[slot] = Entry(
+        handle: handle.resourceIdentity, gradientFieldFilter: nil,
+        buffer: created.buffer, permit: permit, actualAllocatedBytes: created.actualAllocatedBytes,
+        state: .resident, activeUses: [], releaseStarted: false, releaseWaiters: [])
+      unownedPermit = nil
+      issuedGeneration = generation
+      increment(&lifetimePublicationCount)
+      highWaterAccountedBytes = max(highWaterAccountedBytes, totalAccountedBytes)
+      highWaterActualBytes = max(highWaterActualBytes, totalActualBytes)
+      finishPublishing()
+      return handle
+    } catch {
+      if let unownedPermit { try? await ledger.release(unownedPermit) }
+      finishPublishing()
+      throw error
+    }
+  }
+
+  /// Exact prospective source-buffer footprint, without allocation or ledger
+  /// reservation. Existing resources remain part of ledger capacity admission.
+  public func preflightScalarFieldFloat32(
+    _ field: ScalarImageField, component: Int = 0, values: ScalarSamplingValues
+  ) async throws -> ResourceFootprint {
+    try Task.checkCancellation()
+    guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
+    let source = try MetalScalarFieldSource(field: field, component: component, values: values)
+    let slot = MetalResidentResourceSlot.scalarField(source.identity)
+    guard !isPublishing, !isEvictingAll, entries[slot] == nil else {
+      throw MetalContractError.residentVolumeDuplicate
+    }
+    guard source.byteCount <= device.maxBufferLength else {
+      throw MetalContractError.resourceSizeOverflow
+    }
+    try source.validateValues()
+    exactlyValidatedScalarFieldIdentity = source.identity
+    let requested = try modeledResidentBytes(
+      byteCount: source.byteCount,
+      granularity: ledger.budget.allocationGranularityBytes)
+    let footprints: [ResourceFootprint]
+    do {
+      footprints = try await ledger.preflight(requestedBytes: [requested])
+    } catch StorageContractError.resourceBudgetExceeded {
+      throw MetalContractError.residentVolumeBudgetExceeded
+    }
+    try Task.checkCancellation()
+    guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
+    guard !isPublishing, !isEvictingAll, entries[slot] == nil else {
+      throw MetalContractError.residentVolumeDuplicate
+    }
+    guard let footprint = footprints.first else {
+      throw MetalContractError.residentVolumeAccountingMismatch
+    }
+    return footprint
+  }
+
+  public func clear(_ handle: MetalResidentScalarFieldHandle) async throws
+    -> MetalVolumeEvictionObservation
+  {
+    guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
+    guard !isPublishing, !isEvictingAll else { throw MetalContractError.residentVolumeDuplicate }
+    guard
+      let observation = try await evictResource(
+        in: handle.resourceIdentity.slot,
+        reason: .explicitClear, expectedHandle: handle.resourceIdentity)
+    else {
+      throw missingOrEvicted(for: handle.resourceIdentity)
+    }
+    return observation
+  }
+
+  @unsafe
+  private func makeScalarFieldBuffer(
+    _ source: MetalScalarFieldSource,
+    maximumAccountedBytes: UInt64
+  ) throws -> CreatedResidentBuffer {
+    guard let buffer = device.makeBuffer(length: source.byteCount, options: .storageModeShared)
+    else {
+      throw MetalContractError.resourceAllocationFailed
+    }
+    let tracked = MetalResidentBufferBox(buffer: buffer, lifetimeProbe: physicalAllocationLifetime)
+    #if DEBUG
+      residentBufferDidAllocate?()
+    #endif
+    guard let bytes = UInt64(exactly: buffer.allocatedSize), bytes <= maximumAccountedBytes else {
+      throw MetalContractError.residentVolumeAccountingMismatch
+    }
+    try unsafe source.fill(buffer)
+    return .init(buffer: tracked, actualAllocatedBytes: bytes)
+  }
+
   /// Returns the exact device-specific footprint for an initial publication
   /// without allocating a Metal resource or creating a ledger reservation.
   func preflight(
@@ -377,32 +536,35 @@ public actor MetalVolumeResidency {
     gradientFieldFilter: RenderGradientFieldFilter = .none
   ) async throws -> [ResourceFootprint] {
     guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
-    guard !isPublishing, entry == nil else {
+    guard !isPublishing, !isEvictingAll, entry == nil else {
       throw MetalContractError.residentVolumeDuplicate
     }
     try validate(volume)
     let sampleCount = try validatedCalibratedSampleCount(volume)
     exactlyValidatedVolumeIdentity = volume.contentIdentity
-    let storedCount = try MetalGradientField.storedSampleCount(sampleCount, filter: gradientFieldFilter)
+    let storedCount = try MetalGradientField.storedSampleCount(
+      sampleCount, filter: gradientFieldFilter)
     let volumeRequestedBytes = try modeledResidentRequestedBytes(sampleCount: storedCount)
-    let requests = if let additionalRequestedBytes {
-      [volumeRequestedBytes, additionalRequestedBytes]
-    } else {
-      [volumeRequestedBytes]
-    }
+    let requests =
+      if let additionalRequestedBytes {
+        [volumeRequestedBytes, additionalRequestedBytes]
+      } else {
+        [volumeRequestedBytes]
+      }
     let footprints: [ResourceFootprint]
     do {
       footprints = try await ledger.preflight(requestedBytes: requests)
     } catch StorageContractError.resourceBudgetExceeded {
       throw MetalContractError.residentVolumeBudgetExceeded
     } catch StorageContractError.resourceAccountingOverflow,
-            StorageContractError.resourceFootprintOverflow,
-            StorageContractError.invalidResourceFootprint {
+      StorageContractError.resourceFootprintOverflow,
+      StorageContractError.invalidResourceFootprint
+    {
       throw MetalContractError.resourceSizeOverflow
     }
     try Task.checkCancellation()
     guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
-    guard !isPublishing, entry == nil else {
+    guard !isPublishing, !isEvictingAll, entry == nil else {
       throw MetalContractError.residentVolumeDuplicate
     }
     return footprints
@@ -412,11 +574,13 @@ public actor MetalVolumeResidency {
     _ handle: MetalResidentVolumeHandle
   ) async throws -> MetalVolumeEvictionObservation {
     guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
-    guard !isPublishing else { throw MetalContractError.residentVolumeDuplicate }
-    guard let observation = try await evictCurrent(
-      reason: .explicitClear,
-      expectedHandle: handle
-    ) else {
+    guard !isPublishing, !isEvictingAll else { throw MetalContractError.residentVolumeDuplicate }
+    guard
+      let observation = try await evictCurrent(
+        reason: .explicitClear,
+        expectedHandle: handle
+      )
+    else {
       throw missingOrEvicted(for: handle)
     }
     return observation
@@ -424,22 +588,38 @@ public actor MetalVolumeResidency {
 
   public func evictForMemoryPressure() async throws -> MetalVolumeEvictionObservation? {
     guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
-    guard !isPublishing else { throw MetalContractError.residentVolumeDuplicate }
+    guard !isPublishing, !isEvictingAll else { throw MetalContractError.residentVolumeDuplicate }
     return try await evictCurrent(reason: .memoryPressure, expectedHandle: nil)
   }
 
+  /// Closes every retained resource and waits for active uses. The optional
+  /// return preserves the historical volume-slot receipt; scalar-field release
+  /// is included in the owner snapshot's aggregate accounting.
   @discardableResult
   public func close() async throws -> MetalVolumeEvictionObservation? {
-    if isClosed {
-      if isPublishing { await waitForPublishing() }
-      if entry != nil {
-        return try await evictCurrent(reason: .sessionClosed, expectedHandle: nil)
-      }
-      return nil
-    }
     isClosed = true
     if isPublishing { await waitForPublishing() }
-    return try await evictCurrent(reason: .sessionClosed, expectedHandle: nil)
+    let observations = try await evictAll(reason: .sessionClosed)
+    return observations.first { $0.0 == .volume }?.1
+  }
+
+  /// Evicts both the volume slot and scalar fields through their shared leases.
+  public func evictAllForMemoryPressure() async throws -> [MetalVolumeEvictionObservation] {
+    guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
+    guard !isPublishing, !isEvictingAll else { throw MetalContractError.residentVolumeDuplicate }
+    isEvictingAll = true
+    defer { isEvictingAll = false }
+    return try await evictAll(reason: .memoryPressure).map(\.1)
+  }
+
+  private var totalRequestedBytes: UInt64 {
+    entries.values.reduce(0) { $0 + $1.permit.footprint.requestedBytes }
+  }
+  private var totalAccountedBytes: UInt64 {
+    entries.values.reduce(0) { $0 + $1.permit.footprint.accountedBytes }
+  }
+  private var totalActualBytes: UInt64 {
+    entries.values.reduce(0) { $0 + ($1.buffer == nil ? 0 : $1.actualAllocatedBytes) }
   }
 
   public func snapshot() -> MetalVolumeResidencySnapshot {
@@ -447,11 +627,12 @@ public actor MetalVolumeResidency {
     let state: MetalVolumeResidencyState
     if isClosed {
       state = .closed
-    } else if let entry {
-      switch entry.state {
-      case .resident: state = .resident
-      case .evicting: state = .evicting
-      }
+    } else if isEvictingAll {
+      state = .evicting
+    } else if !entries.isEmpty {
+      state =
+        entries.values.contains { if case .evicting = $0.state { true } else { false } }
+        ? .evicting : .resident
     } else if isPublishing {
       state = .publishing
     } else {
@@ -462,10 +643,12 @@ public actor MetalVolumeResidency {
       ledgerIdentity: ledgerIdentity,
       state: state,
       residentVolumeCount: entry?.buffer == nil ? 0 : 1,
-      activeUseCount: entry?.activeUses.count ?? 0,
-      requestedResidentBytes: entry?.permit.footprint.requestedBytes ?? 0,
-      accountedResidentBytes: entry?.permit.footprint.accountedBytes ?? 0,
-      actualResidentBytes: entry?.buffer == nil ? 0 : entry?.actualAllocatedBytes ?? 0,
+      residentScalarFieldCount: entries.filter { $0.key != .volume && $0.value.buffer != nil }
+        .count,
+      activeUseCount: entries.values.reduce(0) { $0 + $1.activeUses.count },
+      requestedResidentBytes: totalRequestedBytes,
+      accountedResidentBytes: totalAccountedBytes,
+      actualResidentBytes: totalActualBytes,
       highWaterAccountedBytes: highWaterAccountedBytes,
       highWaterActualBytes: highWaterActualBytes,
       livePhysicalAllocationCount: physicalLifetime.liveAllocationCount,
@@ -485,82 +668,120 @@ public actor MetalVolumeResidency {
     expectedDeviceRegistryID: UInt64,
     expectedLedgerIdentity: ResourceLedgerIdentity
   ) throws -> MetalResidentVolumeUseToken {
+    let use = try acquireResource(
+      handle.resourceIdentity, expectedInputIdentity: expectedVolumeIdentity,
+      expectedDeviceRegistryID: expectedDeviceRegistryID,
+      expectedLedgerIdentity: expectedLedgerIdentity)
+    return .init(residencyIdentity: residencyIdentity, handle: handle, useIdentity: use)
+  }
+
+  func acquire(
+    _ handle: MetalResidentScalarFieldHandle,
+    expectedSourceIdentity: VoxeliaDigest,
+    expectedDeviceRegistryID: UInt64,
+    expectedLedgerIdentity: ResourceLedgerIdentity
+  ) throws -> MetalResidentScalarFieldUseToken {
+    let use = try acquireResource(
+      handle.resourceIdentity, expectedInputIdentity: expectedSourceIdentity,
+      expectedDeviceRegistryID: expectedDeviceRegistryID,
+      expectedLedgerIdentity: expectedLedgerIdentity)
+    return .init(residencyIdentity: residencyIdentity, handle: handle, useIdentity: use)
+  }
+
+  private func acquireResource(
+    _ handle: MetalResidentResourceIdentity, expectedInputIdentity: VoxeliaDigest,
+    expectedDeviceRegistryID: UInt64, expectedLedgerIdentity: ResourceLedgerIdentity
+  ) throws -> UInt64 {
     guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
     guard handle.residencyIdentity == residencyIdentity else {
       throw MetalContractError.residentVolumeForeignHandle
     }
     guard handle.deviceRegistryID == device.registryID,
-          expectedDeviceRegistryID == device.registryID else {
+      expectedDeviceRegistryID == device.registryID
+    else {
       throw MetalContractError.residentVolumeDeviceMismatch
     }
     guard expectedLedgerIdentity == ledgerIdentity else {
       throw MetalContractError.residentVolumeForeignHandle
     }
-    guard var current = entry else { throw missingOrEvicted(for: handle) }
-    guard current.handle == handle else { throw missingOrEvicted(for: handle) }
-    guard case .resident = current.state else {
-      throw MetalContractError.residentVolumeEvicted
+    guard var current = entries[handle.slot], current.handle == handle else {
+      throw missingOrEvicted(for: handle)
     }
-    guard current.buffer != nil else {
-      throw MetalContractError.residentVolumeAccountingMismatch
-    }
-    guard handle.volumeIdentity == expectedVolumeIdentity else {
+    guard case .resident = current.state else { throw MetalContractError.residentVolumeEvicted }
+    guard current.buffer != nil else { throw MetalContractError.residentVolumeAccountingMismatch }
+    guard handle.inputIdentity == expectedInputIdentity else {
       throw MetalContractError.residentVolumeContentMismatch
     }
     let (nextUse, overflow) = useSequence.addingReportingOverflow(1)
     guard !overflow else { throw MetalContractError.resourceSizeOverflow }
     useSequence = nextUse
     current.activeUses.insert(nextUse)
-    entry = current
+    entries[handle.slot] = current
     increment(&lifetimeReuseCount)
-    return MetalResidentVolumeUseToken(
-      residencyIdentity: residencyIdentity,
-      handle: handle,
-      useIdentity: nextUse
-    )
+    return nextUse
   }
 
-  func borrow(
-    _ useToken: MetalResidentVolumeUseToken
-  ) throws -> MetalResidentVolumeLease {
-    guard useToken.residencyIdentity == residencyIdentity,
-          let current = entry,
-          current.handle == useToken.handle,
-          current.activeUses.contains(useToken.useIdentity),
-          let buffer = current.buffer else {
-      throw MetalContractError.residentVolumeAccountingMismatch
-    }
-    return MetalResidentVolumeLease(
-      useToken: useToken,
-      buffer: buffer,
-      actualAllocatedBytes: current.actualAllocatedBytes
-    )
+  func borrow(_ useToken: MetalResidentVolumeUseToken) throws -> MetalResidentVolumeLease {
+    let (buffer, bytes) = try borrowResource(
+      useToken.handle.resourceIdentity,
+      owner: useToken.residencyIdentity, useIdentity: useToken.useIdentity)
+    return .init(useToken: useToken, buffer: buffer, actualAllocatedBytes: bytes)
+  }
+
+  func borrow(_ useToken: MetalResidentScalarFieldUseToken) throws -> MetalResidentScalarFieldLease
+  {
+    let (buffer, bytes) = try borrowResource(
+      useToken.handle.resourceIdentity,
+      owner: useToken.residencyIdentity, useIdentity: useToken.useIdentity)
+    return .init(useToken: useToken, buffer: buffer, actualAllocatedBytes: bytes)
+  }
+
+  private func borrowResource(
+    _ handle: MetalResidentResourceIdentity,
+    owner: MetalVolumeResidencyIdentity, useIdentity: UInt64
+  ) throws -> (MetalResidentBufferBox, UInt64) {
+    guard owner == residencyIdentity, let current = entries[handle.slot],
+      current.handle == handle, current.activeUses.contains(useIdentity),
+      let buffer = current.buffer
+    else { throw MetalContractError.residentVolumeAccountingMismatch }
+    return (buffer, current.actualAllocatedBytes)
   }
 
   func release(_ useToken: MetalResidentVolumeUseToken) async throws {
-    let shouldRelease = try finishUse(useToken)
-    if shouldRelease {
-      try await releaseEvictedEntry()
-    }
+    try await releaseResourceUse(
+      useToken.handle.resourceIdentity,
+      owner: useToken.residencyIdentity, useIdentity: useToken.useIdentity)
   }
 
-  private func finishUse(
-    _ useToken: MetalResidentVolumeUseToken
+  func release(_ useToken: MetalResidentScalarFieldUseToken) async throws {
+    try await releaseResourceUse(
+      useToken.handle.resourceIdentity,
+      owner: useToken.residencyIdentity, useIdentity: useToken.useIdentity)
+  }
+
+  private func releaseResourceUse(
+    _ handle: MetalResidentResourceIdentity,
+    owner: MetalVolumeResidencyIdentity, useIdentity: UInt64
+  ) async throws {
+    let shouldRelease = try finishResourceUse(handle, owner: owner, useIdentity: useIdentity)
+    if shouldRelease { try await releaseEvictedEntry(in: handle.slot) }
+  }
+
+  // Keep the copied entry (and its buffer) in this synchronous scope. It must
+  // die before the async release checks physical ownership or releases a permit.
+  private func finishResourceUse(
+    _ handle: MetalResidentResourceIdentity,
+    owner: MetalVolumeResidencyIdentity, useIdentity: UInt64
   ) throws -> Bool {
-    guard useToken.residencyIdentity == residencyIdentity,
-          var current = entry,
-          current.handle == useToken.handle,
-          current.activeUses.remove(useToken.useIdentity) != nil else {
-      throw MetalContractError.residentVolumeAccountingMismatch
-    }
+    guard owner == residencyIdentity, var current = entries[handle.slot],
+      current.handle == handle, current.activeUses.remove(useIdentity) != nil
+    else { throw MetalContractError.residentVolumeAccountingMismatch }
     let shouldRelease: Bool
     switch current.state {
-    case .resident:
-      shouldRelease = false
-    case .evicting:
-      shouldRelease = current.activeUses.isEmpty && !current.releaseStarted
+    case .resident: shouldRelease = false
+    case .evicting: shouldRelease = current.activeUses.isEmpty && !current.releaseStarted
     }
-    entry = current
+    entries[handle.slot] = current
     return shouldRelease
   }
 
@@ -568,42 +789,72 @@ public actor MetalVolumeResidency {
     reason: MetalVolumeEvictionReason,
     expectedHandle: MetalResidentVolumeHandle?
   ) async throws -> MetalVolumeEvictionObservation? {
-    guard let transition = try beginEviction(
-      reason: reason,
-      expectedHandle: expectedHandle
-    ) else { return nil }
+    try await evictResource(
+      in: .volume, reason: reason, expectedHandle: expectedHandle?.resourceIdentity)
+  }
+
+  private func evictAll(reason: MetalVolumeEvictionReason) async throws -> [(
+    MetalResidentResourceSlot, MetalVolumeEvictionObservation
+  )] {
+    // Stable order, independent of dictionary randomization. Publication is
+    // closed/serialized by the caller before taking this complete key snapshot.
+    let slots = entries.keys.sorted { lhs, rhs in
+      switch (lhs, rhs) {
+      case (.volume, .scalarField): true
+      case (.scalarField, .volume), (.volume, .volume): false
+      case (.scalarField(let a), .scalarField(let b)): a.bytes.lexicographicallyPrecedes(b.bytes)
+      }
+    }
+    // Mark the complete captured set before awaiting any borrower. No later
+    // slot remains available for new reads while an earlier slot is draining.
+    var captured: [(MetalResidentResourceSlot, MetalVolumeEvictionObservation)] = []
+    for slot in slots {
+      if let transition = try beginEviction(in: slot, reason: reason, expectedHandle: nil) {
+        captured.append((slot, transition.observation))
+      }
+    }
+    for (slot, _) in captured {
+      // A later slot can finish from its final borrower while an earlier slot
+      // waits. Preserve its captured receipt even when it is already released.
+      _ = try await evictResource(in: slot, reason: reason, expectedHandle: nil)
+    }
+    return captured
+  }
+
+  private func evictResource(
+    in slot: MetalResidentResourceSlot,
+    reason: MetalVolumeEvictionReason, expectedHandle: MetalResidentResourceIdentity?
+  ) async throws -> MetalVolumeEvictionObservation? {
+    guard
+      let transition = try beginEviction(in: slot, reason: reason, expectedHandle: expectedHandle)
+    else { return nil }
     if transition.shouldRelease {
-      try await releaseEvictedEntry()
+      try await releaseEvictedEntry(in: slot)
       return transition.observation
     }
     let result = await withCheckedContinuation {
       (continuation: CheckedContinuation<Result<Void, MetalContractError>, Never>) in
-      guard var pending = entry else {
+      guard var pending = entries[slot] else {
         continuation.resume(returning: .success(()))
         return
       }
       pending.releaseWaiters.append(continuation)
-      entry = pending
+      entries[slot] = pending
     }
     try result.get()
     return transition.observation
   }
 
   private func beginEviction(
-    reason: MetalVolumeEvictionReason,
-    expectedHandle: MetalResidentVolumeHandle?
-  ) throws -> (
-    observation: MetalVolumeEvictionObservation,
-    shouldRelease: Bool
-  )? {
-    guard var current = entry else { return nil }
+    in slot: MetalResidentResourceSlot,
+    reason: MetalVolumeEvictionReason, expectedHandle: MetalResidentResourceIdentity?
+  ) throws -> (observation: MetalVolumeEvictionObservation, shouldRelease: Bool)? {
+    guard var current = entries[slot] else { return nil }
     if let expectedHandle {
       guard expectedHandle.residencyIdentity == residencyIdentity else {
         throw MetalContractError.residentVolumeForeignHandle
       }
-      guard current.handle == expectedHandle else {
-        throw missingOrEvicted(for: expectedHandle)
-      }
+      guard current.handle == expectedHandle else { throw missingOrEvicted(for: expectedHandle) }
     }
     let effectiveReason: MetalVolumeEvictionReason
     switch current.state {
@@ -611,66 +862,62 @@ public actor MetalVolumeResidency {
       current.state = .evicting(reason)
       effectiveReason = reason
       increment(&lifetimeEvictionCount)
-    case .evicting(let recorded):
-      effectiveReason = recorded
+    case .evicting(let recorded): effectiveReason = recorded
     }
     let observation = MetalVolumeEvictionObservation(
       reason: effectiveReason,
       requestedBytes: current.permit.footprint.requestedBytes,
       accountedBytes: current.permit.footprint.accountedBytes,
-      actualAllocatedBytes: current.actualAllocatedBytes
-    )
+      actualAllocatedBytes: current.actualAllocatedBytes)
     let shouldRelease = current.activeUses.isEmpty && !current.releaseStarted
-    entry = current
+    entries[slot] = current
     return (observation, shouldRelease)
   }
 
-  private func releaseEvictedEntry() async throws {
-    guard var releasing = entry else { return }
-    guard case .evicting = releasing.state,
-          releasing.activeUses.isEmpty,
-          !releasing.releaseStarted else { return }
+  private func releaseEvictedEntry(in slot: MetalResidentResourceSlot) async throws {
+    guard var releasing = entries[slot] else { return }
+    guard case .evicting = releasing.state, releasing.activeUses.isEmpty, !releasing.releaseStarted
+    else { return }
     releasing.releaseStarted = true
     releasing.buffer = nil
-    entry = releasing
+    entries[slot] = releasing
     do {
       let physicalLifetime = physicalAllocationLifetime.snapshot()
-      guard physicalLifetime.liveAllocationCount == 0,
-            !physicalLifetime.hasAccountingViolation else {
+      let retainedBufferCount = entries.values.reduce(0) { $0 + ($1.buffer == nil ? 0 : 1) }
+      guard physicalLifetime.liveAllocationCount == retainedBufferCount,
+        !physicalLifetime.hasAccountingViolation
+      else {
         throw MetalContractError.residentVolumeAccountingMismatch
       }
       try await ledger.release(releasing.permit)
-      guard let current = entry,
-            current.handle == releasing.handle,
-            current.releaseStarted else {
+      guard let current = entries[slot], current.handle == releasing.handle, current.releaseStarted
+      else {
         throw MetalContractError.residentVolumeAccountingMismatch
       }
       let waiters = current.releaseWaiters
-      entry = nil
+      entries[slot] = nil
       for waiter in waiters { waiter.resume(returning: .success(())) }
     } catch {
-      guard var current = entry, current.handle == releasing.handle else {
+      guard var current = entries[slot], current.handle == releasing.handle else {
         throw MetalContractError.residentVolumeAccountingMismatch
       }
       let waiters = current.releaseWaiters
       current.releaseWaiters = []
       current.releaseStarted = false
-      entry = current
+      entries[slot] = current
       let refusal = MetalContractError.residentVolumeAccountingMismatch
       for waiter in waiters { waiter.resume(returning: .failure(refusal)) }
       throw refusal
     }
   }
 
-  private func missingOrEvicted(
-    for handle: MetalResidentVolumeHandle
-  ) -> MetalContractError {
-    guard handle.residencyIdentity == residencyIdentity else {
-      return .residentVolumeForeignHandle
-    }
-    return handle.generation <= issuedGeneration
-      ? .residentVolumeEvicted
-      : .residentVolumeMissing
+  private func missingOrEvicted(for handle: MetalResidentVolumeHandle) -> MetalContractError {
+    missingOrEvicted(for: handle.resourceIdentity)
+  }
+
+  private func missingOrEvicted(for handle: MetalResidentResourceIdentity) -> MetalContractError {
+    guard handle.residencyIdentity == residencyIdentity else { return .residentVolumeForeignHandle }
+    return handle.generation <= issuedGeneration ? .residentVolumeEvicted : .residentVolumeMissing
   }
 
   private func waitForPublishing() async {
