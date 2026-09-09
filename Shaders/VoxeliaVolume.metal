@@ -763,12 +763,23 @@ static float3 planeLinearRGB(float3 encoded) {
                   encoded / 12.92f, encoded <= float3(0.04045f));
 }
 
+static void planeInvalidOutput(device float4 *output, uint index, device atomic_uint *error) {
+    output[index] = float4(NAN);
+    atomic_store_explicit(error, 1u, memory_order_relaxed);
+}
+
+static float3 planeEncodedRGB(float3 linear) {
+    return select(1.055f * pow(linear, float3(1.0f / 2.4f)) - 0.055f,
+                  12.92f * linear, linear <= float3(0.0031308f));
+}
+
 kernel void voxeliaScalarPlane(
     const device float *samples [[buffer(0)]],
     const device float4 *vectors [[buffer(1)]],
     const device uint4 *counts [[buffer(2)]],
     const device float4 *tables [[buffer(3)]],
     device float4 *output [[buffer(4)]],
+    device atomic_uint *error [[buffer(5)]],
     uint2 pixel [[thread_position_in_grid]]
 ) {
     if (any(pixel >= counts[1].xy)) return;
@@ -781,7 +792,7 @@ kernel void voxeliaScalarPlane(
         const float offset = index == 0 ? vectors[4].x :
             (index == counts[1].z - 1 ? vectors[4].y : vectors[4].x + (vectors[4].y - vectors[4].x) * fraction);
         const float3 position = base + vectors[3].xyz * offset;
-        if (!all(isfinite(position))) { output[pixel.x + pixel.y * counts[1].x] = float4(NAN); return; }
+        if (!all(isfinite(position))) { planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return; }
         VoxeliaTrilinearSample sample;
         if (counts[0].w == 0) {
             const float3 upper = float3(dimensions - 1);
@@ -793,7 +804,7 @@ kernel void voxeliaScalarPlane(
         } else sample = trilinear(samples, dimensions, position);
         if (!sample.inside || sample.coverage <= 0.0f) continue;
         const float value = sample.value * vectors[4].z + vectors[4].w;
-        if (!isfinite(value)) { output[pixel.x + pixel.y * counts[1].x] = float4(NAN); return; }
+        if (!isfinite(value)) { planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return; }
         const float weight = coverageSum + sample.coverage;
         if (coverageSum == 0.0f) reduced = value;
         else if (counts[1].w == 0) reduced = max(reduced, value);
@@ -801,18 +812,51 @@ kernel void voxeliaScalarPlane(
         else reduced = reduced * (coverageSum / weight) + value * (sample.coverage / weight);
         coverageSum = weight;
     }
+    if (!isfinite(reduced) || !isfinite(coverageSum)) {
+        planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return;
+    }
     float3 color = float3(0.0f);
+    float3 mappedColor = float3(0.0f);
     float alpha = 0.0f;
     if (coverageSum > 0.0f) {
         color.x = planeDisplayPipeline(reduced, 0, counts, vectors, tables);
         color.y = counts[2].x == 1 ? color.x : planeDisplayPipeline(reduced, 1, counts, vectors, tables);
         color.z = counts[2].x == 1 ? color.x : planeDisplayPipeline(reduced, 2, counts, vectors, tables);
         if (!all(isfinite(color)) || any(color < float3(0.0f)) || any(color > float3(1.0f))) {
-            output[pixel.x + pixel.y * counts[1].x] = float4(NAN); return;
+            planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return;
         }
+        mappedColor = color;
         if (counts[2].z != 0) color = planeLinearRGB(color);
         alpha = counts[2].y == 0 ? 1.0f : clamp(coverageSum / float(counts[1].z), 0.0f, 1.0f);
     }
     const float backgroundWeight = vectors[5].w * (1.0f - alpha);
-    output[pixel.x + pixel.y * counts[1].x] = float4(color * alpha + vectors[5].xyz * backgroundWeight, alpha + backgroundWeight);
+    float4 result = float4(color * alpha + vectors[5].xyz * backgroundWeight, alpha + backgroundWeight);
+    if (!all(isfinite(result)) || any(result < float4(0.0f)) || any(result > float4(1.0f))) {
+        planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return;
+    }
+    // Explicit integer output: preserve already encoded opaque classification
+    // at ties. Composited values cross the forward transfer exactly once.
+    if (counts[2].w != 0u) {
+        const float3 encoded = counts[2].z != 0u && alpha == 1.0f
+            ? mappedColor : planeEncodedRGB(result.xyz);
+        const float4 scaled = clamp(float4(encoded, result.w), 0.0f, 1.0f) * 255.0f;
+        const float4 codes = counts[2].w == 1u ? rint(scaled) : floor(scaled + 0.5f);
+        result = codes / 255.0f;
+    }
+    output[pixel.x + pixel.y * counts[1].x] = result;
+}
+
+// Pixel-exact presentation of already quantized sRGB8 components. The neutral
+// count header carries only the output extent. No history, reconstruction or
+// spatial dither applies. The attachment performs the inverse transfer's
+// matching forward conversion once when storing its sRGB8 code.
+fragment float4 voxeliaEncodedSRGB8Fragment(
+    VoxeliaPresentationVertex input [[stage_in]],
+    const device float4 *pixels [[buffer(0)]],
+    const device uint4 *counts [[buffer(1)]]
+) {
+    const uint2 pixel = uint2(input.position.xy);
+    if (any(pixel >= counts[0].xy)) return float4(0.0f);
+    const float4 encoded = pixels[pixel.x + pixel.y * counts[0].x];
+    return float4(planeLinearRGB(encoded.xyz), encoded.w);
 }

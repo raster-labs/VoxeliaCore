@@ -11,6 +11,12 @@ import VoxeliaRendering
   #error("VoxeliaMetal requires Apple Silicon ARM64.")
 #endif
 
+/// Encoding of the prepared pixel buffer, distinct from the target attachment.
+enum MetalFrameDisplayEncoding: Sendable {
+  case linearWithSpatialDither
+  case quantizedSRGB8
+}
+
 /// Payload-free completion of the common drawable transaction. The enclosing
 /// frame scope must finish before its resource owner releases the allocation.
 struct MetalFramePresentationObservation: Sendable {

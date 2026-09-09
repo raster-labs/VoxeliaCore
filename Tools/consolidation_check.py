@@ -15,10 +15,22 @@ import consolidation_plane_check as plane
 import consolidation_metal_plane_check as metal_plane
 import consolidation_field_residency_check as field_residency
 import consolidation_frame_presentation_check as frame_presentation
+import consolidation_plane_presentation_check as plane_presentation
 
 BASE = "6ffe80d4441744770f9b2b00bf285f953fef278d"
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = {
+    "Scripts/test.sh",
+    'Sources/VoxeliaMetal/MetalScalarPlanePresentation.swift',
+    'Tests/VoxeliaCoreFoundationTests/MetalScalarPlanePresentationTests.swift',
+    'Tests/Probes/MetalPlanePresentation/Package.swift',
+    'Tests/Probes/MetalPlanePresentation/Sources/MetalPlanePresentationProbe/Probe.swift',
+    'Tools/plane_presentation_probe.py',
+    'Tools/Tests/test_plane_presentation_probe.py',
+    'Tools/consolidation_plane_presentation_check.py',
+    'Tools/Tests/test_consolidation_plane_presentation_check.py',
+    'Governance/CONSOLIDATION_PLANE_PRESENTATION.json',
+
     'Sources/VoxeliaMetal/MetalFramePresentation.swift',
     'Tests/VoxeliaCoreFoundationTests/MetalFramePresentationTests.swift',
     'Tools/consolidation_frame_presentation_check.py',
@@ -115,6 +127,16 @@ CHANGES = {
     "Tools/Tests/test_consolidation_check.py",
 }
 NEW_FILES = {
+    'Sources/VoxeliaMetal/MetalScalarPlanePresentation.swift',
+    'Tests/VoxeliaCoreFoundationTests/MetalScalarPlanePresentationTests.swift',
+    'Tests/Probes/MetalPlanePresentation/Package.swift',
+    'Tests/Probes/MetalPlanePresentation/Sources/MetalPlanePresentationProbe/Probe.swift',
+    'Tools/plane_presentation_probe.py',
+    'Tools/Tests/test_plane_presentation_probe.py',
+    'Tools/consolidation_plane_presentation_check.py',
+    'Tools/Tests/test_consolidation_plane_presentation_check.py',
+    'Governance/CONSOLIDATION_PLANE_PRESENTATION.json',
+
     'Sources/VoxeliaMetal/MetalFramePresentation.swift',
     'Tests/VoxeliaCoreFoundationTests/MetalFramePresentationTests.swift',
     'Tools/consolidation_frame_presentation_check.py',
@@ -371,7 +393,7 @@ def current_base_and_predecessor_errors(root: Path) -> list[str]:
 
 
 def evaluate(root: Path, replay: bool = False) -> list[str]:
-    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root) + plane.contract_errors(root) + plane.quantization_errors(root) + plane.pipeline_errors(root) + plane.color_errors(root) + plane.execution_errors(root) + frame_presentation.evaluate(root)
+    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root) + plane.contract_errors(root) + plane.quantization_errors(root) + plane.pipeline_errors(root) + plane.color_errors(root) + plane.execution_errors(root) + plane_presentation.evaluate(root)
     # These continue to check current preserved owner, shader and source facts.
     # The predecessor's historical diff inventory/script entrypoints are
     # replayed at its exact baseline, never weakened to accept this successor.
@@ -422,6 +444,15 @@ def evaluate(root: Path, replay: bool = False) -> list[str]:
                     replay_field = "import sys; sys.path.insert(0, 'Tools'); import consolidation_field_residency_check as f; errors=f.evaluate(f.ROOT); print(errors); sys.exit(bool(errors))"
                     if run(clone, sys.executable, "-c", replay_field).returncode:
                         errors.append("exact field residency predecessor checker did not pass")
+                if run(clone, "git", "checkout", "--quiet", "--detach", plane_presentation.ENTRY).returncode:
+                    errors.append("common frame predecessor revision unavailable")
+                else:
+                    replay_frame = "import sys; sys.path.insert(0, 'Tools'); import consolidation_frame_presentation_check as f; errors=f.evaluate(f.ROOT); print(errors); sys.exit(bool(errors))"
+                    if run(clone, sys.executable, "-c", replay_frame).returncode:
+                        errors.append("exact common frame predecessor checker did not pass")
+                    if run(clone, sys.executable, "-m", "unittest", "discover", "-s", "Tools/Tests",
+                           "-p", "test_consolidation_frame_presentation_check.py").returncode:
+                        errors.append("exact common frame predecessor mutations did not pass")
     return errors
 
 

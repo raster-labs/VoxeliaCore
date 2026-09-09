@@ -163,6 +163,7 @@ public actor MetalVolumeExecutor {
   let scalarPlanePipeline: any MTLComputePipelineState
   private let pipeline: any MTLComputePipelineState
   private let presentationPipeline: any MTLRenderPipelineState
+  private let encodedSRGB8PresentationPipeline: any MTLRenderPipelineState
   let shaderManifest: MetalShaderArtifactManifest
 
   public init() throws {
@@ -214,6 +215,14 @@ public actor MetalVolumeExecutor {
     } catch {
       throw MetalContractError.presentationPipelineUnavailable
     }
+    guard let encodedFragment = library.makeFunction(
+      name: MetalShaderAuthority.encodedSRGB8FragmentEntryPoint)
+    else { throw MetalContractError.shaderEntryPointMissing }
+    presentationDescriptor.fragmentFunction = encodedFragment
+    do {
+      encodedSRGB8PresentationPipeline = try device.makeRenderPipelineState(
+        descriptor: presentationDescriptor)
+    } catch { throw MetalContractError.presentationPipelineUnavailable }
     self.device = device
     deviceRegistryID = device.registryID
     self.commandQueue = commandQueue
@@ -617,6 +626,7 @@ public actor MetalVolumeExecutor {
     let cpuEncodingDuration: RenderPolicyDuration
     let gpuRenderDuration: RenderPolicyDuration
     let actualAllocatedBytes: UInt64
+    let displayEncoding: MetalFrameDisplayEncoding
     private let retainedBuffers: [any MTLBuffer]
     private let physicalLifetime: MetalPhysicalAllocationLifetimeProbe?
     private let trackedAllocationCount: Int
@@ -630,7 +640,8 @@ public actor MetalVolumeExecutor {
       actualAllocatedBytes: UInt64,
       retainedBuffers: [any MTLBuffer] = [],
       physicalLifetime: MetalPhysicalAllocationLifetimeProbe? = nil,
-      trackedAllocationCount: Int = 0
+      trackedAllocationCount: Int = 0,
+      displayEncoding: MetalFrameDisplayEncoding = .linearWithSpatialDither
     ) {
       self.outputBuffer = outputBuffer
       self.countBuffer = countBuffer
@@ -638,6 +649,7 @@ public actor MetalVolumeExecutor {
       self.cpuEncodingDuration = cpuEncodingDuration
       self.gpuRenderDuration = gpuRenderDuration
       self.actualAllocatedBytes = actualAllocatedBytes
+      self.displayEncoding = displayEncoding
       self.retainedBuffers = retainedBuffers
       self.physicalLifetime = physicalLifetime
       self.trackedAllocationCount = trackedAllocationCount
@@ -1694,7 +1706,10 @@ public actor MetalVolumeExecutor {
     else {
       throw MetalContractError.presentationCommandEncodingFailed
     }
-    encoder.setRenderPipelineState(presentationPipeline)
+    switch frame.displayEncoding {
+    case .linearWithSpatialDither: encoder.setRenderPipelineState(presentationPipeline)
+    case .quantizedSRGB8: encoder.setRenderPipelineState(encodedSRGB8PresentationPipeline)
+    }
     encoder.setFragmentBuffer(frame.outputBuffer, offset: 0, index: 0)
     encoder.setFragmentBuffer(frame.countBuffer, offset: 0, index: 1)
     encoder.setFragmentBuffer(frame.vectorBuffer, offset: 0, index: 2)

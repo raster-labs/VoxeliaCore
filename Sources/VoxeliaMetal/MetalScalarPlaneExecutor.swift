@@ -122,7 +122,7 @@ extension MetalVolumeExecutor {
     return try MetalScalarPlanePlan(request: request, maximumSampleCount: maximumSampleCount)
   }
 
-  private func modeledScalarPlaneBytes(
+  func modeledScalarPlaneBytes(
     _ plan: MetalScalarPlanePlan,
     includingSource: Bool, ledger: BoundedResourceLedger
   ) throws -> UInt64 {
@@ -147,6 +147,34 @@ extension MetalVolumeExecutor {
     request: ScalarPlaneRenderRequest, plan: MetalScalarPlanePlan,
     permit: ResourceReservationPermit, resident: MetalResidentScalarFieldLease? = nil
   ) throws -> MetalScalarPlaneExecutionObservation {
+    let frame = try unsafe renderScalarPlaneFloat32(
+      request: request, plan: plan, permit: permit, resident: resident)
+    let bytes = try binary64Bytes(
+      unsafe outputPixels(buffer: frame.outputBuffer, count: request.viewport.pixelCount))
+    try Task.checkCancellation()
+    let readback = try RenderReadback(
+      viewport: request.viewport, profile: request.outputProfile,
+      storage: .init(adopting: bytes, budget: .init(maximumBytes: bytes.count)))
+    return try MetalScalarPlaneExecutionObservation(
+      result: .init(
+        request: request, output: .offscreenReadback(readback), accountedSamples: plan.samples),
+      cpuEncodingDuration: frame.cpuEncodingDuration,
+      gpuExecutionDuration: frame.gpuRenderDuration,
+      requestedResourceBytes: permit.footprint.requestedBytes,
+      accountedResourceBytes: permit.footprint.accountedBytes,
+      actualAllocatedBytes: frame.actualAllocatedBytes, shaderManifest: shaderManifest,
+      residentField: resident?.useToken.handle,
+      residentSourceAllocatedBytes: resident?.actualAllocatedBytes ?? 0)
+  }
+
+  /// One compute implementation for explicit readback and direct presentation.
+  /// The only CPU result consumed by presentation is the bounded error word.
+  @unsafe
+  func renderScalarPlaneFloat32(
+    request: ScalarPlaneRenderRequest, plan: MetalScalarPlanePlan,
+    permit: ResourceReservationPermit, resident: MetalResidentScalarFieldLease? = nil,
+    physicalLifetime: MetalPhysicalAllocationLifetimeProbe? = nil
+  ) throws -> PreparedPresentationFrame {
     try Task.checkCancellation()
     let started = DispatchTime.now().uptimeNanoseconds
     // No whole-field CPU staging array: fill the one final device source buffer.
@@ -182,6 +210,7 @@ extension MetalVolumeExecutor {
     encoder.setBuffer(counts, offset: 0, index: 2)
     encoder.setBuffer(tables, offset: 0, index: 3)
     encoder.setBuffer(output, offset: 0, index: 4)
+    encoder.setBuffer(counts, offset: plan.errorRow * 16, index: 5)
     let width = max(1, min(scalarPlanePipeline.threadExecutionWidth, request.viewport.columns))
     let height = max(
       1,
@@ -199,33 +228,41 @@ extension MetalVolumeExecutor {
     guard command.status == .completed else { throw MetalContractError.commandExecutionFailed }
     try Task.checkCancellation()
     let duration = try gpuDuration(command)
-    let bytes = try binary64Bytes(
-      unsafe outputPixels(buffer: output, count: request.viewport.pixelCount))
-    try Task.checkCancellation()
-    let readback = try RenderReadback(
-      viewport: request.viewport, profile: request.outputProfile,
-      storage: .init(adopting: bytes, budget: .init(maximumBytes: bytes.count)))
-    return try MetalScalarPlaneExecutionObservation(
-      result: .init(
-        request: request, output: .offscreenReadback(readback), accountedSamples: plan.samples),
+    let fault = unsafe counts.contents().assumingMemoryBound(to: SIMD4<UInt32>.self)[plan.errorRow].x
+    guard fault == 0 else {
+      if request.outputIntent == .offscreenReadback { throw MetalContractError.readbackValueInvalid }
+      throw ScalarPlaneContractError.invalidMappedIntensity
+    }
+    let encoding: MetalFrameDisplayEncoding
+    if request.outputIntent == .presentationOnly {
+      // The display pass receives a neutral extent header only. It does not
+      // declare or interpret the plane compute vectors, stages or reduction.
+      unsafe counts.contents().assumingMemoryBound(to: SIMD4<UInt32>.self)[0] = .init(
+        UInt32(request.viewport.columns), UInt32(request.viewport.rows), 0, 0)
+      encoding = .quantizedSRGB8
+    } else {
+      encoding = .linearWithSpatialDither // Unused by explicit offscreen readback.
+    }
+    let retained = resident == nil ? [source, tables] : [tables]
+    return try PreparedPresentationFrame(
+      outputBuffer: output, countBuffer: counts, vectorBuffer: vectors,
       cpuEncodingDuration: .init(nanoseconds: max(1, committed - started)),
-      gpuExecutionDuration: duration,
-      requestedResourceBytes: permit.footprint.requestedBytes,
-      accountedResourceBytes: permit.footprint.accountedBytes,
-      actualAllocatedBytes: actual, shaderManifest: shaderManifest,
-      residentField: resident?.useToken.handle,
-      residentSourceAllocatedBytes: resident?.actualAllocatedBytes ?? 0)
+      gpuRenderDuration: duration, actualAllocatedBytes: actual,
+      retainedBuffers: retained, physicalLifetime: physicalLifetime,
+      trackedAllocationCount: physicalLifetime == nil ? 0 : (resident == nil ? 5 : 4),
+      displayEncoding: encoding)
   }
 }
 
 /// Small immutable metadata; tables and native bytes retain existing storage.
 /// Large allocations occur only after the shared ledger admits the entire pass.
-private struct MetalScalarPlanePlan {
+struct MetalScalarPlanePlan {
   let vectors: [SIMD4<Float>]
   let counts: [SIMD4<UInt32>]
   let stages: [ScalarDisplayMapping?]
   let lengths: [Int]
   let samples: UInt64
+  let errorRow: Int
   let source: MetalScalarFieldSource
 
   init(request: ScalarPlaneRenderRequest, maximumSampleCount: UInt64) throws {
@@ -285,7 +322,8 @@ private struct MetalScalarPlanePlan {
         UInt32(sampling.depth.sampleCount), UInt32(sampling.reduction.rawValue)),
       SIMD4<UInt32>(
         UInt32(pipelines.count), UInt32(request.coverage.rawValue),
-        request.mappingColorEncoding == .linearSRGB ? 0 : 1, 0),
+        request.mappingColorEncoding == .linearSRGB ? 0 : 1,
+        request.outputProfile == .displayPremultipliedRGBA8 ? UInt32(request.rounding.rawValue) + 1 : 0),
     ]
     var descriptions = [ScalarDisplayMapping?]()
     for pipeline in pipelines {
@@ -329,6 +367,8 @@ private struct MetalScalarPlanePlan {
       controls.append(header)
       rows.append(vector)
     }
+    errorRow = controls.count
+    controls.append(.zero) // GPU error word has a disjoint row in the same allocation.
     vectors = rows
     counts = controls
     stages = descriptions

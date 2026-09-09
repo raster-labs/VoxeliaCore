@@ -20,6 +20,7 @@ windowed_tests=(
     "PA04MetalRenderSessionTests.visiblePhysicalTiming"
     "PA04MetalRenderSessionTests.visibleScheduledEvidence"
     "PostPH12PresentationTargetTests.physicalDirectPresentation"
+    "MetalScalarPlanePresentationTests.physicalPlanePresentation"
 )
 release_tests=(
     "D87MetalResidentReleaseLifetimeTests.inactiveErrorEscapesChildTask"
@@ -76,7 +77,7 @@ done
 cat "$log_file"
 python3 "$repository_root/Scripts/write_result.py" \
     --gate test \
-    --command "Full Swift suite under $developer_directory with both AppKit witnesses isolated; D87 child-task regression replayed as exact optimized-Release xUnit under $developer_directory and $reproducer_developer_directory" \
+    --command "Full Swift suite under $developer_directory with all AppKit witnesses isolated, including the packaged plane probe; D87 child-task regression replayed as exact optimized-Release xUnit under $developer_directory and $reproducer_developer_directory" \
     --exit-code "$exit_code" \
     --output "$result_file"
 exit "$exit_code"

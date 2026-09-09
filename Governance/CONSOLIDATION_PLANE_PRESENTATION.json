@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "milestone": "VOX-CONSOLIDATION-2026-09-08",
+  "capabilities": [
+    "C02",
+    "C10",
+    "C37"
+  ],
+  "entryCoreRevision": "aa8e1ee685039ca7a2212045aab0f91a66e1df18",
+  "status": "owner-verified-shared-live-session-and-product-integration-pending",
+  "sourceCopiedFromLegacy": false,
+  "qualificationClaim": false,
+  "firstDrawablePresentationClaim": false,
+  "legacyDecommissioningClaim": false,
+  "scope": "Explicit Float32 scalar-plane presentation through the existing Metal executor, shared source residency and common drawable transaction.",
+  "decisions": [
+    "Presentation-only RGBA8 uses explicit nearest-even or nearest-away integer quantization in the plane compute kernel, then an sRGB attachment fragment without volume reconstruction, history or spatial dither. Existing volume shader arithmetic is byte-preserved.",
+    "One disjoint zeroed row in the existing counts allocation carries the GPU arithmetic-error word. Live display reads only that word on the CPU. Explicit offscreen readback retains its binary64 container and previous error type.",
+    "The retained plane path owns four transient buffers in a nested frame scope, verifies physical release before returning ledger capacity, and borrows source samples from the same residency owner as volume rendering. It adds no device, queue, actor, scheduler, source store or source upload implementation.",
+    "The public operation defaults to strict on-glass evidence and permits scheduled evidence only by explicit caller selection. It does not inherit the historical volume compatibility fallback.",
+    "A separate test-only AppKit application calls public Core APIs. One scheduled plane warms the surface; a second strict plane supplies a positive drawable timestamp. Both frames use one retained source and the same execution path. The warmup is not counted as on-glass evidence.",
+    "The two user-reported probe crashes were uncaught top-level Swift errors (activation unavailable and presentation timeout). A nonthrowing main now emits structured failure JSON and exits 1. Every probe launch first executes both forced failures without AppKit and requires exit 1, exact JSON and no stderr trap.",
+    "Debug numeric attachment witnesses cover all 256 grayscale codes exactly, tie rounding without dithering, one partial-coverage RGB composition within one code of the CPU reference, arithmetic refusal before drawable acquisition, optimized cleanup and admission refusals. These fixtures do not establish universal Float32 or input-cohort parity."
+  ],
+  "conceptualReuse": [
+    {
+      "path": "Sources/VoxeliaMetal/MetalScalarPlaneExecutor.swift",
+      "decision": "Share one existing compute implementation between explicit readback and presentation preparation."
+    },
+    {
+      "path": "Sources/VoxeliaMetal/MetalFramePresentation.swift",
+      "decision": "Reuse the unchanged completion, admission, drawable commit and cleanup transaction."
+    },
+    {
+      "path": "Sources/VoxeliaMetal/MetalVolumeResidency.swift",
+      "decision": "Reuse the existing immutable field publication and typed borrow/release ownership."
+    },
+    {
+      "path": "VoxeliaValidation/Sources/PH08DeviceQualificationRunner/Runner.swift; Scripts/device-performance.sh",
+      "decision": "Reuse only the concept of a normal AppKit run loop in an isolated packaged test executable. No Validation source, rendering code or runtime dependency is copied."
+    },
+    {
+      "path": "Apple NSView wantsLayer and MTLDrawable presentedTime documentation",
+      "decision": "Treat host setup and positive drawable presentation as separate facts; zero timestamps and scheduled host times are not on-glass evidence."
+    }
+  ],
+  "investigation": {
+    "rawCrashReportsCommitted": false,
+    "firstDrawable": "A simple independent clear control returned presentedTime zero; a following plane returned a positive timestamp. The control was removed and replaced with an explicitly scheduled plane warmup through the public API.",
+    "incompleteSwiftTestingRun": "The abandoned in-process AppKit event-pump attempt exited without a completed xUnit report. It is a failure, not test evidence. The new Swift test invokes the packaged probe and validates its exit and complete record.",
+    "historicalVolumeEvidenceDebt": "The existing volume compatibility branch substitutes CACurrentMediaTime when no drawable timestamp arrives but labels the result onGlass. This increment preserves that historical branch; its correction and independent regression gate remain required. Prior physical-test pass counts alone do not establish positive drawable timestamps.",
+    "caughtPresentationFailureLogSHA256": "5c8f32b0de5651b98ae3de1a9af5b1557081001eea74d188af518a5e4455acdf"
+  },
+  "remaining": [
+    "Correct the historical volume compatibility evidence label with an independent witness.",
+    "Core context/session integration, shared multi-viewport scheduling and live product adoption.",
+    "Cold first-drawable behavior, supported source cohorts and precision/output-depth qualification.",
+    "Full feature, visual, orientation, geometry, performance and memory gates; all physical platforms; both legacy engine exits."
+  ],
+  "checks": [
+    {
+      "command": "Pinned swift test --configuration debug --filter MetalScalarPlanePresentationTests",
+      "exitCode": 0,
+      "tests": 7,
+      "suites": 1,
+      "skips": 0,
+      "logSHA256": "a1163b12c07567bccb83714a24184f09203941e0f194f98d7ece480d6545416b",
+      "xunitSHA256": "abddc71a7ab45c431761301294ff8bd26c2a9548865ce3e7f312408ac6b31235"
+    },
+    {
+      "command": "Packaged debug application: two forced failure boundary checks followed by scheduled warmup and strict on-glass plane",
+      "exitCode": 0,
+      "evidence": {
+        "onGlass": true,
+        "presentedNanoseconds": 1361921362013500,
+        "recordedFrames": 2,
+        "sourcePublications": 1,
+        "terminalReservations": 0,
+        "terminalResidentBytes": 0,
+        "terminalSourceAllocations": 0,
+        "transientAllocations": 4,
+        "transientReleases": 4,
+        "warmupEvidence": "scheduled"
+      },
+      "evidenceSHA256": "a17741fbe1e0c29609727600ae10b1856b9f3878a3b2df1fb48917ecc9fb5cdf"
+    },
+    {
+      "command": "Pinned swift test --configuration release --filter MetalScalarPlanePresentationTests",
+      "exitCode": 0,
+      "tests": 7,
+      "suites": 1,
+      "skips": 0,
+      "logSHA256": "00b14da5c6ce713e8e86cd5172d881adb8827d7a4c2ad0f947989f15581c00ba",
+      "xunitSHA256": "c3380174b572168d591c831254cb01212a5dbae2d16bf558f44dc7d1eead44ab"
+    },
+    {
+      "command": "Packaged release application: two forced failure boundary checks followed by scheduled warmup and strict on-glass plane",
+      "exitCode": 0,
+      "evidence": {
+        "onGlass": true,
+        "presentedNanoseconds": 1361555331995375,
+        "recordedFrames": 2,
+        "sourcePublications": 1,
+        "terminalReservations": 0,
+        "terminalResidentBytes": 0,
+        "terminalSourceAllocations": 0,
+        "transientAllocations": 4,
+        "transientReleases": 4,
+        "warmupEvidence": "scheduled"
+      },
+      "evidenceSHA256": "390558d8ff705cfac2bb7c5817c6fbfe8ea4388187c3fe14bb9d7c5d761aa18d"
+    },
+    {
+      "command": "Pinned swift test --filter MetalScalarPlaneTests|MetalScalarFieldResidencyTests|PH08MetalDeviceTests",
+      "exitCode": 0,
+      "tests": 26,
+      "suites": 3,
+      "logSHA256": "4939eeac189fe914702db48f9bfdbb840201a23c06b7eac3215e410bc43aa721"
+    }
+  ],
+  "verification": {
+    "command": "DEVELOPER_DIR=/Applications/Xcode-26.2.app/Contents/Developer make verify",
+    "exitCode": 0,
+    "executedAtUtc": "2026-09-09T01:26:51.539757Z",
+    "tests": 345,
+    "suites": 61,
+    "newNumericAndRefusalTests": 6,
+    "isolatedPresentationTests": 4,
+    "positivePackagedPlaneTests": 1,
+    "isolatedReleaseToolchainTests": 2,
+    "currentCheckerTests": 24,
+    "isolatedXunitValidatorTests": 5,
+    "gates": [
+      "lint",
+      "conformance",
+      "build",
+      "test",
+      "platform-probes",
+      "metal-artifact-replay"
+    ],
+    "logSHA256": "e620e4b53ae8aa28ce3b34a7d131644459537e52512f12e82fe36072f5f6b83e"
+  }
+}
