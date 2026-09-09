@@ -1,0 +1,259 @@
+{
+  "baseCommit": "63969e0216499ea00954dba17940ae6c3c70201d",
+  "sourceCopiedFromLegacy": false,
+  "shaderChanged": false,
+  "rendererAdded": false,
+  "inputProfileExpanded": false,
+  "activeSelectionMade": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "conceptualReuse": [
+    {
+      "capability": "Reliable demand-driven presentation after idle",
+      "lesson": "A completed GPU command does not prove that its drawable reached the display.",
+      "implementation": "One early bounded retry of the same GPU buffers under the same committed semantic permit; terminal observation still requires an actual timestamp.",
+      "oracle": "Standalone no-idle control passes and four-second idle predecessor fails; successor reports actual presentation and balanced source/frame/observer lifetime."
+    }
+  ],
+  "sourceSHA256": {
+    "Sources/VoxeliaMetal/MetalFramePresentation.swift": "132d4ff79830350a0b713d7b22e061421683235b489e2030f4ce4eea16226592",
+    "Sources/VoxeliaMetal/MetalVolumeExecutor.swift": "676f6eada93a631cc987c6cfc7b74e1eb7abe4809b85a66baa06e20777c42863",
+    "Tests/Probes/MetalPlanePresentation/Sources/MetalPlanePresentationProbe/SharedContextProbe.swift": "20ead5d60ad589c9af7bb36976fcd4c99271d71cfa566749892bf5a152261076"
+  },
+  "verification": {
+    "status": "ownerVerifyPassed",
+    "releaseProbe623": "/tmp/voxelia-core-idle-probe-release-623.log",
+    "ordinaryTests": 390,
+    "ordinarySuites": 70,
+    "isolatedTests": 6,
+    "conformanceMutationTests": 4,
+    "fullVerifyLog": "/tmp/voxelia-core-presentation-retry-full-verify.log",
+    "fullVerifyLogSHA256": "3e8405580ab3b6da9984f40b5848607ebd9ac72a16d56c33c3e967c973532806",
+    "gates": {
+      "lint": {
+        "acceptanceClaim": false,
+        "command": "Core imaging consolidation lint with preserved predecessor records",
+        "components": [],
+        "executed": true,
+        "executedAtUtc": "2026-09-09T22:50:17.989887Z",
+        "exitCode": 0,
+        "gate": "lint",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "63969e0216499ea00954dba17940ae6c3c70201d",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      },
+      "conformance": {
+        "acceptanceClaim": false,
+        "command": "Core imaging consolidation conformance with exact predecessor replay and boundary mutation tests",
+        "components": [],
+        "executed": true,
+        "executedAtUtc": "2026-09-09T22:51:58.041131Z",
+        "exitCode": 0,
+        "gate": "conformance",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "63969e0216499ea00954dba17940ae6c3c70201d",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      },
+      "build": {
+        "acceptanceClaim": false,
+        "command": "Xcode 26.2 swift build --package-path <repository>",
+        "components": [],
+        "executed": true,
+        "executedAtUtc": "2026-09-09T22:51:59.878113Z",
+        "exitCode": 0,
+        "gate": "build",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "63969e0216499ea00954dba17940ae6c3c70201d",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      },
+      "test": {
+        "acceptanceClaim": false,
+        "command": "Full Swift suite under /Applications/Xcode-26.2.app/Contents/Developer with all AppKit witnesses isolated, including the packaged plane probe; D87 child-task regression replayed as exact optimized-Release xUnit under /Applications/Xcode-26.2.app/Contents/Developer and /Applications/Xcode.app/Contents/Developer",
+        "components": [],
+        "executed": true,
+        "executedAtUtc": "2026-09-09T22:54:43.171545Z",
+        "exitCode": 0,
+        "gate": "test",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "63969e0216499ea00954dba17940ae6c3c70201d",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      },
+      "platform-probes": {
+        "acceptanceClaim": false,
+        "command": "Xcode 26.2 ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2 swift builds",
+        "components": [
+          "macos",
+          "ios",
+          "tvos",
+          "visionos"
+        ],
+        "executed": true,
+        "executedAtUtc": "2026-09-09T22:54:57.997468Z",
+        "exitCode": 0,
+        "gate": "platform-probes",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "63969e0216499ea00954dba17940ae6c3c70201d",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      },
+      "metal-artifact-replay": {
+        "acceptanceClaim": false,
+        "command": "Xcode 26.2 deterministic Metal 3.2 artifact replay for four ARM64 platforms",
+        "components": [
+          "macos",
+          "ios",
+          "tvos",
+          "visionos"
+        ],
+        "executed": true,
+        "executedAtUtc": "2026-09-09T22:54:59.541697Z",
+        "exitCode": 0,
+        "gate": "metal-artifact-replay",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "63969e0216499ea00954dba17940ae6c3c70201d",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      },
+      "verify": {
+        "acceptanceClaim": false,
+        "command": "Scripts/lint.sh; Scripts/conformance.sh; Scripts/build.sh; Scripts/test.sh; Scripts/platform-probes.sh; Scripts/metal-artifact-replay.sh",
+        "components": [
+          "lint",
+          "conformance",
+          "build",
+          "test",
+          "platform-probes",
+          "metal-artifact-replay"
+        ],
+        "executed": true,
+        "executedAtUtc": "2026-09-09T22:54:59.611616Z",
+        "exitCode": 0,
+        "gate": "verify",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "63969e0216499ea00954dba17940ae6c3c70201d",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      }
+    },
+    "optimizedIdleProbes": [
+      {
+        "log": "/tmp/voxelia-core-idle-probe-release-623.log",
+        "sha256": "8f0aad886be0ad33d1350d47694d90b133a359b3f8610768fc794f9d53b05172",
+        "result": {
+          "onGlass": true,
+          "presentedNanoseconds": 1438867963845667,
+          "recordedFrames": 5,
+          "sharedContext": {
+            "everyFrameReleasedFourBuffers": true,
+            "firstViewNanoseconds": 1438863113884625,
+            "idleResume": {
+              "gpuPresentationNanoseconds": 45083,
+              "idleMilliseconds": 4000,
+              "resumeNanoseconds": 296678167
+            },
+            "observersAfterContextClose": 0,
+            "observersAfterFirstClose": 0,
+            "secondViewNanoseconds": 1438863463881792,
+            "sessionsAfterContextClose": 0,
+            "sourceAllocationsBeforeClose": 1,
+            "survivingViewNanoseconds": 1438867963845667
+          },
+          "sourcePublications": 1,
+          "terminalReservations": 0,
+          "terminalResidentBytes": 0,
+          "terminalSourceAllocations": 0,
+          "transientAllocations": 4,
+          "transientReleases": 4,
+          "warmupEvidence": "scheduled"
+        }
+      },
+      {
+        "log": "/tmp/voxelia-core-idle-probe-release-633.log",
+        "sha256": "e37d87b4146e81d4fd0cc7abf6db4259e15b1af0e9b96f34a4c589f520bccc38",
+        "result": {
+          "onGlass": true,
+          "presentedNanoseconds": 1439017679168084,
+          "recordedFrames": 5,
+          "sharedContext": {
+            "everyFrameReleasedFourBuffers": true,
+            "firstViewNanoseconds": 1439012929206458,
+            "idleResume": {
+              "gpuPresentationNanoseconds": 49791,
+              "idleMilliseconds": 4000,
+              "resumeNanoseconds": 283292500
+            },
+            "observersAfterContextClose": 0,
+            "observersAfterFirstClose": 0,
+            "secondViewNanoseconds": 1439013279203709,
+            "sessionsAfterContextClose": 0,
+            "sourceAllocationsBeforeClose": 1,
+            "survivingViewNanoseconds": 1439017679168084
+          },
+          "sourcePublications": 1,
+          "terminalReservations": 0,
+          "terminalResidentBytes": 0,
+          "terminalSourceAllocations": 0,
+          "transientAllocations": 4,
+          "transientReleases": 4,
+          "warmupEvidence": "scheduled"
+        }
+      }
+    ],
+    "failedPredecessorIdleProbe": {
+      "log": "/tmp/voxelia-core-idle-probe-baseline.log",
+      "sha256": "d6c1002e411b56295e057c32f21f529b67cb47e8905e31a02dcf14b2e2e03d03"
+    }
+  },
+  "reference": "https://developer.apple.com/documentation/metal/mtldrawable/presentedtime",
+  "limitations": [
+    "Local idle-resume measurements are not a general latency or display qualification.",
+    "Retry is bounded to one fresh drawable; a final unobserved presentation still fails closed.",
+    "Application adoption and its native regression gates remain pending."
+  ]
+}

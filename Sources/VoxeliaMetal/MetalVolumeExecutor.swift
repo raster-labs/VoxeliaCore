@@ -975,6 +975,18 @@ public actor MetalVolumeExecutor {
     case presentationSuppressed(RenderPresentationSuppressionReason)
   }
 
+  /// A dropped on-demand drawable must be replaced before another idle interval.
+  /// The final attempt keeps the established long observation deadline.
+  enum PresentationObservationAttempt {
+    case initial, terminal
+
+    var pollCount: Int { self == .initial ? 25 : 250 }
+  }
+
+  struct UnobservedPresentationAttempt: Error {
+    let gpuDuration: RenderPolicyDuration
+  }
+
   struct PresentedFrame {
     let instant: RenderPresentedInstant
     let evidence: RenderPresentationEvidence
@@ -1700,7 +1712,8 @@ public actor MetalVolumeExecutor {
     observationOwner: ExecutionSessionIdentity,
     history: (any MTLBuffer)? = nil,
     evidence: RenderPresentationEvidence = .onGlass,
-    onGlass: OnGlassSink? = nil
+    onGlass: OnGlassSink? = nil,
+    observationAttempt: PresentationObservationAttempt = .terminal
   ) async throws -> PresentedFrame {
     let pass = MTLRenderPassDescriptor()
     pass.colorAttachments[0].texture = lease.drawable.texture
@@ -1783,7 +1796,7 @@ public actor MetalVolumeExecutor {
     // Metal's callback and timestamp property because embedded CAMetalLayer
     // hosts are not consistent about which one becomes observable first.
     var presentedSeconds: Double?
-    for _ in 0..<250 {
+    for _ in 0..<observationAttempt.pollCount {
       if let callbackSeconds = presentedCallback.recordedValue(),
         callbackSeconds.isFinite, callbackSeconds > 0
       {
@@ -1802,6 +1815,9 @@ public actor MetalVolumeExecutor {
       try await Task.sleep(for: .milliseconds(8))
     }
     guard let seconds = presentedSeconds else {
+      if observationAttempt == .initial {
+        throw UnobservedPresentationAttempt(gpuDuration: try gpuDuration(commandBuffer))
+      }
       throw MetalContractError.presentationTimeout
     }
     let instant = try Self.presentedInstant(from: seconds)

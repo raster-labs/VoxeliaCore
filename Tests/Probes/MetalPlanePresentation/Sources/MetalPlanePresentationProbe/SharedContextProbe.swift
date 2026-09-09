@@ -10,6 +10,12 @@ import VoxeliaRendering
 import VoxeliaSpatial
 import VoxeliaStorage
 
+struct IdleResumeEvidence: Codable {
+  let idleMilliseconds: UInt64
+  let resumeNanoseconds: UInt64
+  let gpuPresentationNanoseconds: UInt64
+}
+
 struct SharedContextEvidence: Codable {
   let firstViewNanoseconds: UInt64
   let secondViewNanoseconds: UInt64
@@ -19,6 +25,7 @@ struct SharedContextEvidence: Codable {
   let observersAfterContextClose: Int
   let sessionsAfterContextClose: Int
   let everyFrameReleasedFourBuffers: Bool
+  var idleResume: IdleResumeEvidence? = nil
 }
 
 @MainActor
@@ -96,8 +103,14 @@ enum SharedContextProbe {
         frames.append(displayed)
         instants.append(displayed.presented.presentedInstant.nanoseconds)
       }
+      let idleResume = CommandLine.arguments.contains("--idle-resume")
+      if idleResume {
+        try await Task.sleep(for: .seconds(4))
+      }
+      let resumeStart = DispatchTime.now().uptimeNanoseconds
       let firstClose = try await sessions[0].closeAndDrain()
       let survivor = try await render(sessions[1], request, resident, evidence: .onGlass)
+      let resumeElapsed = DispatchTime.now().uptimeNanoseconds - resumeStart
       frames.append(survivor)
       let beforeClose = await context.snapshot()
       let recorded = firstClose.presentation.recordedTotal + (await sessions[1].snapshot()).presentation.recordedTotal
@@ -125,7 +138,9 @@ enum SharedContextProbe {
           sourceAllocationsBeforeClose: beforeClose.residency.livePhysicalAllocationCount,
           observersAfterFirstClose: firstClose.presentationObservers.activeCount,
           observersAfterContextClose: closed.presentationObservers.activeCount,
-          sessionsAfterContextClose: closed.registeredSessionCount, everyFrameReleasedFourBuffers: allReleased))
+          sessionsAfterContextClose: closed.registeredSessionCount, everyFrameReleasedFourBuffers: allReleased,
+          idleResume: idleResume ? .init(idleMilliseconds: 4_000, resumeNanoseconds: resumeElapsed,
+            gpuPresentationNanoseconds: survivor.gpuPresentationDuration.nanoseconds) : nil))
     } catch {
       _ = try? await context.closeAndDrain()
       throw error

@@ -905,3 +905,17 @@ No source conversion, shader, artifact, platform, package graph, medical meaning
 or pixel arithmetic changes are included. Preserve preceding contracts and
 records, add independent synthetic results/refusal witnesses and replay the
 exact predecessor checks. Full owner verification is required before adoption.
+
+## Consolidation presentation after idle
+
+The full owner milestone authorizes correction of the shared native presentation
+path from 63969e0216499ea00954dba17940ae6c3c70201d. A standalone synthetic
+probe reproduces an unobserved drawable after idle. Retry at most once before
+another idle interval using the same completed GPU frame and committed semantic
+permit, with a fresh target-owned drawable. Keep actual presentation timestamps,
+cancellation, target invalidation on terminal failure and balanced resource
+lifetimes. Account for GPU work in both attempts. No sampler, shader, source
+conversion, external dependency, medical behavior or public contract is added.
+Preserve predecessor records and checks; replay them at the exact predecessor.
+Full owner verification is required before product adoption. Native local
+evidence is not general latency, visual parity, clinical or release qualification.

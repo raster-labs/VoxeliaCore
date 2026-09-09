@@ -75,7 +75,7 @@ extension MetalVolumeExecutor {
       }
       let semanticLease = try RenderPresentationTargetLeaseDescriptor(
         target: targetDescriptor, permit: presentationPermit)
-      let acquired = try await target.acquire(
+      var acquired = try await target.acquire(
         semantic: semanticLease, expectedDeviceRegistryID: deviceRegistryID)
       drawableLease = acquired
       switch try await presentationAuthority.commitForPresentation(presentationPermit) {
@@ -86,9 +86,30 @@ extension MetalVolumeExecutor {
       case .committed(let value): committedPermit = value
       }
       try Task.checkCancellation()
-      let presentation = try await unsafe present(
-        frame: frame, lease: acquired, observationOwner: ticket.sessionIdentity, history: history,
-        evidence: evidence, onGlass: onGlass)
+      // Keep one committed semantic frame. If the compositor drops the first
+      // drawable, retry it once using the same GPU buffers and a fresh drawable.
+      // Neither scheduling nor the elapsed wait upgrades presentation evidence.
+      let presentation: PresentedFrame
+      do {
+        presentation = try await unsafe present(
+          frame: frame, lease: acquired, observationOwner: ticket.sessionIdentity, history: history,
+          evidence: evidence, onGlass: onGlass, observationAttempt: .initial)
+      } catch let attempt as UnobservedPresentationAttempt {
+        try await target.finish(drawableID: acquired.drawableID)
+        drawableLease = nil
+        try Task.checkCancellation()
+        acquired = try await target.acquire(
+          semantic: semanticLease, expectedDeviceRegistryID: deviceRegistryID)
+        drawableLease = acquired
+        let retry = try await unsafe present(
+          frame: frame, lease: acquired, observationOwner: ticket.sessionIdentity, history: history,
+          evidence: evidence, onGlass: onGlass)
+        let (totalGPU, overflow) = retry.gpuDuration.nanoseconds.addingReportingOverflow(
+          attempt.gpuDuration.nanoseconds)
+        guard !overflow else { throw MetalContractError.gpuTimingUnavailable }
+        presentation = try .init(instant: retry.instant, evidence: retry.evidence,
+          gpuDuration: .init(nanoseconds: totalGPU))
+      }
       let presented: RenderPresentedObservation
       switch try await presentationAuthority.recordPresented(
         presentationPermit, at: presentation.instant, evidence: presentation.evidence
