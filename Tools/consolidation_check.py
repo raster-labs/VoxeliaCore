@@ -17,10 +17,21 @@ import consolidation_field_residency_check as field_residency
 import consolidation_frame_presentation_check as frame_presentation
 import consolidation_plane_presentation_check as plane_presentation
 import consolidation_presentation_evidence_check as actual_presentation
+import consolidation_context_check as context
 
 BASE = "6ffe80d4441744770f9b2b00bf285f953fef278d"
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = {
+    'Sources/VoxeliaMetal/MetalRenderContext.swift',
+    'Sources/VoxeliaMetal/MetalPresentationObservers.swift',
+    'Tests/VoxeliaCoreFoundationTests/MetalRenderContextTests.swift',
+    'Tests/VoxeliaCoreFoundationTests/MetalPresentationObserverTests.swift',
+    'Tests/Probes/MetalPlanePresentation/Sources/MetalPlanePresentationProbe/SharedContextProbe.swift',
+    'Tools/consolidation_context_check.py',
+    'Tools/Tests/test_consolidation_context_check.py',
+    'Tools/Tests/test_shared_context_probe.py',
+    'Governance/CONSOLIDATION_RENDER_CONTEXT.json',
+
     "Sources/VoxeliaMetal/MetalLayerPresentationTarget.swift",
     "Sources/VoxeliaMetal/MetalRenderSession.swift",
     "Sources/VoxeliaRendering/RenderPresentation.swift",
@@ -140,6 +151,16 @@ CHANGES = {
     "Tools/Tests/test_consolidation_check.py",
 }
 NEW_FILES = {
+    'Sources/VoxeliaMetal/MetalRenderContext.swift',
+    'Sources/VoxeliaMetal/MetalPresentationObservers.swift',
+    'Tests/VoxeliaCoreFoundationTests/MetalRenderContextTests.swift',
+    'Tests/VoxeliaCoreFoundationTests/MetalPresentationObserverTests.swift',
+    'Tests/Probes/MetalPlanePresentation/Sources/MetalPlanePresentationProbe/SharedContextProbe.swift',
+    'Tools/consolidation_context_check.py',
+    'Tools/Tests/test_consolidation_context_check.py',
+    'Tools/Tests/test_shared_context_probe.py',
+    'Governance/CONSOLIDATION_RENDER_CONTEXT.json',
+
     'Governance/CONSOLIDATION_PRESENTATION_EVIDENCE.json',
     'Tools/consolidation_presentation_evidence_check.py',
     'Tools/Tests/test_consolidation_presentation_evidence_check.py',
@@ -414,7 +435,7 @@ def current_base_and_predecessor_errors(root: Path) -> list[str]:
 
 
 def evaluate(root: Path, replay: bool = False) -> list[str]:
-    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root) + plane.contract_errors(root) + plane.quantization_errors(root) + plane.pipeline_errors(root) + plane.color_errors(root) + plane.execution_errors(root) + actual_presentation.evaluate(root)
+    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root) + plane.contract_errors(root) + plane.quantization_errors(root) + plane.pipeline_errors(root) + plane.color_errors(root) + plane.execution_errors(root) + context.evaluate(root)
     # These continue to check current preserved owner, shader and source facts.
     # The predecessor's historical diff inventory/script entrypoints are
     # replayed at its exact baseline, never weakened to accept this successor.
@@ -483,6 +504,15 @@ def evaluate(root: Path, replay: bool = False) -> list[str]:
                     if run(clone, sys.executable, "-m", "unittest", "discover", "-s", "Tools/Tests",
                            "-p", "test_consolidation_plane_presentation_check.py").returncode:
                         errors.append("exact plane display predecessor mutations did not pass")
+                if run(clone, "git", "checkout", "--quiet", "--detach", context.ENTRY).returncode:
+                    errors.append("actual presentation predecessor revision unavailable")
+                else:
+                    replay_actual = "import sys; sys.path.insert(0, 'Tools'); import consolidation_presentation_evidence_check as p; errors=p.evaluate(p.ROOT); print(errors); sys.exit(bool(errors))"
+                    if run(clone, sys.executable, "-c", replay_actual).returncode:
+                        errors.append("exact actual presentation predecessor checker did not pass")
+                    if run(clone, sys.executable, "-m", "unittest", "discover", "-s", "Tools/Tests",
+                           "-p", "test_consolidation_presentation_evidence_check.py").returncode:
+                        errors.append("exact actual presentation predecessor mutations did not pass")
     return errors
 
 

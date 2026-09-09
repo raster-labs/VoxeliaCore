@@ -51,4 +51,7 @@ public enum MetalContractError: Error, Equatable, Sendable {
   case residentBlockRangeLayoutOverflow
   case residentGradientFieldMismatch
   case deviceScalarConversionInexact
+  case renderContextDuplicateSession
+  case renderContextSessionLimit
+  case renderContextOwnsSources
 }

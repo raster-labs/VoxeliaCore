@@ -33,6 +33,7 @@ struct ProbeRecord: Codable {
   let terminalResidentBytes: UInt64
   let terminalSourceAllocations: Int
   var volumeSession: VolumeSessionEvidence? = nil
+  var sharedContext: SharedContextEvidence? = nil
 }
 
 /// A normal AppKit application lifecycle, isolated from Swift Testing's host.
@@ -105,6 +106,7 @@ enum Probe {
   }
 
   static func run() async throws -> ProbeRecord {
+    if CommandLine.arguments.contains("--shared-context") { return try await SharedContextProbe.run() }
     if CommandLine.arguments.contains("--volume-session") {
       return try await VolumeSessionProbe.run(interactiveEvidence:
         CommandLine.arguments.contains("--scheduled-interaction") ? .scheduled : .onGlass)

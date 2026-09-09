@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SCENARIOS = ("plane", "volume-strict", "volume-scheduled")
+SCENARIOS = ("plane", "volume-strict", "volume-scheduled", "shared-context")
 
 
 def errors(record: object, scenario: str = "plane") -> list[str]:
@@ -28,12 +28,12 @@ def errors(record: object, scenario: str = "plane") -> list[str]:
     instant = record.get('presentedNanoseconds')
     if type(instant) is not int or instant <= 0: failures.append('actual drawable timestamp missing')
     for name, expected in [('transientAllocations', 4), ('transientReleases', 4),
-                           ('sourcePublications', 1), ('recordedFrames', 2 if scenario == 'plane' else 4),
+                           ('sourcePublications', 1), ('recordedFrames', 2 if scenario == 'plane' else 5 if scenario == 'shared-context' else 4),
                            ('terminalReservations', 0), ('terminalResidentBytes', 0),
                            ('terminalSourceAllocations', 0)]:
         if type(record.get(name)) is not int or record[name] != expected:
             failures.append('presentation/resource evidence differs: ' + name)
-    if scenario != 'plane':
+    if scenario.startswith('volume-'):
         session = record.get('volumeSession')
         if not isinstance(session, dict): return failures + ['volume session evidence missing']
         expected = 'scheduled' if scenario == 'volume-scheduled' else 'onGlass'
@@ -42,6 +42,18 @@ def errors(record: object, scenario: str = "plane") -> list[str]:
         for key in ['actualInteractiveTimestamp', 'requestedEvidencePreserved',
                     'resizePreservedSource', 'everyFrameReleasedFourBuffers']:
             if session.get(key) is not True: failures.append('volume session control missing: ' + key)
+    if scenario == 'shared-context':
+        shared = record.get('sharedContext')
+        if not isinstance(shared, dict): return failures + ['shared context evidence missing']
+        for key in ['firstViewNanoseconds', 'secondViewNanoseconds', 'survivingViewNanoseconds']:
+            if type(shared.get(key)) is not int or shared[key] <= 0:
+                failures.append('shared view actual timestamp missing: ' + key)
+        for key, expected in [('sourceAllocationsBeforeClose', 1), ('observersAfterFirstClose', 0),
+                              ('observersAfterContextClose', 0), ('sessionsAfterContextClose', 0)]:
+            if type(shared.get(key)) is not int or shared[key] != expected:
+                failures.append('shared context ownership differs: ' + key)
+        if shared.get('everyFrameReleasedFourBuffers') is not True:
+            failures.append('shared frame resource release missing')
     return failures
 
 
@@ -85,6 +97,7 @@ def run(configuration: str, output: Path, scenario: str = "plane") -> None:
         stderr = output.with_suffix('.stderr.log')
         arguments = [] if scenario == 'plane' else ['--args', '--volume-session']
         if scenario == 'volume-scheduled': arguments.append('--scheduled-interaction')
+        if scenario == 'shared-context': arguments = ['--args', '--shared-context']
         try:
             subprocess.run(['/usr/bin/open', '-W', '-n', '--stdout', str(output), '--stderr', str(stderr), str(app)] + arguments,
                            check=True, timeout=45)

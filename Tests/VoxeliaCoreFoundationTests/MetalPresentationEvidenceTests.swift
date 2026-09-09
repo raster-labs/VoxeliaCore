@@ -16,6 +16,7 @@ struct MetalPresentationEvidenceTests {
     @Test("a packaged session proves actual interactive and resized settled presentation")
     func physicalStrictSession() throws {
       try runProbe("volume-strict")
+      try runProbe("shared-context")
     }
 
     @Test("a packaged session separates scheduled interaction from actual display and settled evidence")

@@ -165,6 +165,7 @@ public actor MetalVolumeExecutor {
   private let presentationPipeline: any MTLRenderPipelineState
   private let encodedSRGB8PresentationPipeline: any MTLRenderPipelineState
   let shaderManifest: MetalShaderArtifactManifest
+  let presentationObservers = MetalPresentationObservers()
 
   public init() throws {
     guard let device = MTLCreateSystemDefaultDevice() else {
@@ -982,7 +983,7 @@ public actor MetalVolumeExecutor {
 
   /// Receives a drawable's on-glass instant after a scheduled-evidence frame
   /// has already returned.
-  public typealias OnGlassSink = @Sendable (RenderPresentedInstant) -> Void
+  public typealias OnGlassSink = @Sendable (RenderPresentedInstant) async -> Void
 
   private func prepare(
     _ request: RenderRequest,
@@ -1696,6 +1697,7 @@ public actor MetalVolumeExecutor {
   func present(
     frame: PreparedPresentationFrame,
     lease: MetalPresentationDrawableLease,
+    observationOwner: ExecutionSessionIdentity,
     history: (any MTLBuffer)? = nil,
     evidence: RenderPresentationEvidence = .onGlass,
     onGlass: OnGlassSink? = nil
@@ -1757,7 +1759,8 @@ public actor MetalVolumeExecutor {
       // presented handler or, on hosts that never invoke it, from the
       // drawable's presented-time property observed in the background.
       if let onGlass {
-        Self.observeOnGlass(
+        await presentationObservers.start(owner: observationOwner) {
+          await Self.pollOnGlass(
           readCallback: { presentedCallback.recordedValue() },
           readProperty: {
             #if targetEnvironment(simulator)
@@ -1767,7 +1770,8 @@ public actor MetalVolumeExecutor {
             #endif
           },
           onGlass: onGlass
-        )
+          )
+        }
       }
       return PresentedFrame(
         instant: try Self.presentedInstant(from: CACurrentMediaTime()),
@@ -1811,30 +1815,43 @@ public actor MetalVolumeExecutor {
   /// Delivers a scheduled frame's on-glass instant to `onGlass` exactly once,
   /// from the presented handler when the host invokes it or otherwise from
   /// the drawable's presented-time property, polled off the critical path.
+  @discardableResult
   static func observeOnGlass(
     readCallback: @escaping @Sendable () -> Double?,
     readProperty: @escaping @Sendable () async -> Double,
     onGlass: @escaping OnGlassSink,
     attempts: Int = 250,
     interval: Duration = .milliseconds(8)
-  ) {
-    Task.detached(priority: .utility) {
-      for _ in 0..<attempts {
-        if let seconds = readCallback(), seconds.isFinite, seconds > 0,
-          let instant = try? Self.presentedInstant(from: seconds)
-        {
-          onGlass(instant)
-          return
-        }
-        let propertySeconds = await readProperty()
-        if propertySeconds.isFinite, propertySeconds > 0,
-          let instant = try? Self.presentedInstant(from: propertySeconds)
-        {
-          onGlass(instant)
-          return
-        }
-        try? await Task.sleep(for: interval)
+  ) -> Task<Void, Never> {
+    Task {
+      await pollOnGlass(readCallback: readCallback, readProperty: readProperty,
+        onGlass: onGlass, attempts: attempts, interval: interval)
+    }
+  }
+
+  nonisolated static func pollOnGlass(
+    readCallback: @Sendable () -> Double?,
+    readProperty: @Sendable () async -> Double,
+    onGlass: OnGlassSink,
+    attempts: Int = 250,
+    interval: Duration = .milliseconds(8)
+  ) async {
+    for _ in 0..<max(0, attempts) {
+      guard !Task.isCancelled else { return }
+      if let seconds = readCallback(), seconds.isFinite, seconds > 0,
+        let instant = try? Self.presentedInstant(from: seconds) {
+        guard !Task.isCancelled else { return }
+        await onGlass(instant)
+        return
       }
+      let propertySeconds = await readProperty()
+      guard !Task.isCancelled else { return }
+      if propertySeconds.isFinite, propertySeconds > 0,
+        let instant = try? Self.presentedInstant(from: propertySeconds) {
+        await onGlass(instant)
+        return
+      }
+      do { try await Task.sleep(for: interval) } catch { return }
     }
   }
 

@@ -87,7 +87,7 @@ extension MetalVolumeExecutor {
       }
       try Task.checkCancellation()
       let presentation = try await unsafe present(
-        frame: frame, lease: acquired, history: history,
+        frame: frame, lease: acquired, observationOwner: ticket.sessionIdentity, history: history,
         evidence: evidence, onGlass: onGlass)
       let presented: RenderPresentedObservation
       switch try await presentationAuthority.recordPresented(

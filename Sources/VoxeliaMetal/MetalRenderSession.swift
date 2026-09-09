@@ -97,17 +97,21 @@ public struct MetalRenderSessionSnapshot: Sendable {
   public let policy: RenderPolicySnapshot
   public let execution: LatestWinsExecutionSnapshot
   public let presentation: RenderPresentationSnapshot
+  /// Whole-context resource accounting; other viewports may still own allocations.
   public let resources: ResourceLedgerSnapshot
+  public let presentationObservers: MetalPresentationObserverSnapshot
   public let residency: MetalVolumeResidencySnapshot
 }
 
-/// Core-owned direct-presentation facade for one target and one resident
-/// scalar volume. Product gesture recognition, workflow, and domain meaning
+/// Core-owned direct-presentation facade for one target, backed by a shared
+/// context or an implicitly owned standalone context. Product gesture recognition, workflow, and domain meaning
 /// remain outside this type.
 @MainActor
 public final class MetalRenderSession {
   public nonisolated let sessionIdentity: ExecutionSessionIdentity
 
+  private let context: MetalRenderContext
+  private let closesContext: Bool
   private let target: MetalLayerPresentationTarget
   private let executor: MetalVolumeExecutor
   private let executionGate: LatestWinsExecutionGate
@@ -134,7 +138,7 @@ public final class MetalRenderSession {
   private var suppressedFrameTotal: UInt64 = 0
   private var failedSubmittedFrameTotal: UInt64 = 0
 
-  public init(
+  public convenience init(
     target: MetalLayerPresentationTarget,
     sessionIdentity: ExecutionSessionIdentity,
     residencyIdentity: MetalVolumeResidencyIdentity,
@@ -144,18 +148,24 @@ public final class MetalRenderSession {
     policyConfiguration: RenderPolicyConfiguration,
     observationCapacity: Int = 64
   ) async throws {
-    let executor = try MetalVolumeExecutor()
-    guard target.deviceRegistryID == executor.deviceRegistryID else {
+    let context = try await MetalRenderContext(residencyIdentity: residencyIdentity,
+      ledgerIdentity: ledgerIdentity, resourceBudget: resourceBudget)
+    try self.init(context: context, closesContext: true, target: target,
+      sessionIdentity: sessionIdentity, presentationAuthorityIdentity: presentationAuthorityIdentity,
+      policyConfiguration: policyConfiguration, observationCapacity: observationCapacity)
+  }
+
+  init(
+    context: MetalRenderContext, closesContext: Bool,
+    target: MetalLayerPresentationTarget, sessionIdentity: ExecutionSessionIdentity,
+    presentationAuthorityIdentity: RenderPresentationAuthorityIdentity,
+    policyConfiguration: RenderPolicyConfiguration, observationCapacity: Int
+  ) throws {
+    guard target.deviceRegistryID == context.deviceRegistryID else {
       throw MetalContractError.residentVolumeDeviceMismatch
     }
-    let ledger = BoundedResourceLedger(
-      ledgerIdentity: ledgerIdentity,
-      budget: resourceBudget
-    )
-    let residency = await executor.makeVolumeResidency(
-      identity: residencyIdentity,
-      ledger: ledger
-    )
+    self.context = context
+    self.closesContext = closesContext
     let descriptor = target.descriptor
     let executionGate = LatestWinsExecutionGate(sessionIdentity: sessionIdentity)
     let presentationAuthority = try RenderPresentationAuthority(
@@ -165,11 +175,11 @@ public final class MetalRenderSession {
       capacity: observationCapacity
     )
     self.target = target
-    self.executor = executor
+    self.executor = context.executor
     self.executionGate = executionGate
     self.presentationAuthority = presentationAuthority
-    self.ledger = ledger
-    self.residency = residency
+    self.ledger = context.ledger
+    self.residency = context.residency
     self.sessionIdentity = sessionIdentity
     history = MetalPresentationHistory(
       reservationIdentity: try Self.historyReservationIdentity(sessionIdentity)
@@ -179,6 +189,7 @@ public final class MetalRenderSession {
     )
     timingCapacity = observationCapacity
     policy = RenderPolicy(configuration: policyConfiguration)
+    try context.register(self, target: target)
   }
 
   /// The session's presentation history raster: allocated and ledger-accounted
@@ -238,6 +249,7 @@ public final class MetalRenderSession {
   ) async throws -> MetalResidentVolumeHandle {
     try beginOperation()
     defer { finishOperation() }
+    guard closesContext else { throw MetalContractError.renderContextOwnsSources }
     let handle: MetalResidentVolumeHandle
     do {
       handle = try await publishReclaimingOptionalRanges(
@@ -262,6 +274,18 @@ public final class MetalRenderSession {
     try await releaseBlockRanges(unless: volume.contentIdentity)
     currentResidentVolume = handle
     return handle
+  }
+
+  /// Select a context-owned volume without a second upload. This handle is a
+  /// binding, not a retained ownership lease; execution revalidates eviction,
+  /// source identity and lighting admission for each frame.
+  public func selectResidentVolume(_ handle: MetalResidentVolumeHandle) throws {
+    try requireOpen()
+    guard handle.residencyIdentity == residency.residencyIdentity,
+      handle.deviceRegistryID == executor.deviceRegistryID
+    else { throw MetalContractError.residentVolumeForeignHandle }
+    currentResidentVolume = handle
+    history.reset()
   }
 
   /// Residency completes eviction before allocating a replacement. Only at
@@ -358,6 +382,7 @@ public final class MetalRenderSession {
   public func clearResidentVolume() async throws -> MetalVolumeEvictionObservation {
     try beginOperation()
     defer { finishOperation() }
+    guard closesContext else { throw MetalContractError.renderContextOwnsSources }
     guard let handle = currentResidentVolume else {
       throw MetalContractError.residentVolumeMissing
     }
@@ -370,6 +395,7 @@ public final class MetalRenderSession {
   public func handleMemoryPressure() async throws -> MetalVolumeEvictionObservation? {
     try beginOperation()
     defer { finishOperation() }
+    guard closesContext else { throw MetalContractError.renderContextOwnsSources }
     let handleBeforeEviction = currentResidentVolume
     let observation = try await residency.evictForMemoryPressure()
     if observation != nil, currentResidentVolume == handleBeforeEviction {
@@ -455,9 +481,7 @@ public final class MetalRenderSession {
       let generation = ticket.generation
       let onGlass: MetalVolumeExecutor.OnGlassSink? = evidence == .scheduled
         ? { @Sendable [weak self] instant in
-          _ = Task { @MainActor in
-            self?.recordOnGlass(generation: generation, instant: instant)
-          }
+          await self?.recordOnGlass(generation: generation, instant: instant)
         }
         : nil
       let decision = try await executor.executeResidentPresentation(
@@ -523,6 +547,47 @@ public final class MetalRenderSession {
     }
   }
 
+  /// Present an explicit plane/reformat request through this viewport's
+  /// existing admission and drawable transaction. Numerical quality and medical
+  /// planning belong to the supplied request; no volume scene is manufactured.
+  public func submit(
+    plane: ScalarPlaneRenderRequest,
+    residentField: MetalResidentScalarFieldHandle,
+    maximumSampleCount: UInt64,
+    presentationEvidence: RenderPresentationEvidence = .onGlass
+  ) async throws -> MetalScalarPlaneDirectPresentationDecision {
+    try beginOperation()
+    defer { finishOperation() }
+    guard plane.viewport == target.descriptor.viewport else {
+      throw MetalContractError.presentationTargetDescriptorMismatch
+    }
+    history.reset()
+    let ticket = try await executionGate.submit(workloadIdentity: plane.contentIdentity)
+    increment(&submittedFrameTotal)
+    do {
+      let generation = ticket.generation
+      let onGlass: MetalVolumeExecutor.OnGlassSink? = presentationEvidence == .scheduled
+        ? { @Sendable [weak self] instant in
+          await self?.recordOnGlass(generation: generation, instant: instant)
+        } : nil
+      let result = try await executor.executeResidentScalarPlanePresentationFloat32(
+        scheduled: .init(ticket: ticket, request: plane), residentField: residentField,
+        residency: residency, maximumSampleCount: maximumSampleCount,
+        executionGate: executionGate, presentationAuthority: presentationAuthority,
+        target: target, ledger: ledger,
+        reservationIdentity: frameReservationIdentity(ticket: ticket, requestIdentity: plane.contentIdentity),
+        evidence: presentationEvidence, onGlass: onGlass)
+      switch result {
+      case .presented: increment(&presentedFrameTotal)
+      case .executionSuppressed, .presentationSuppressed: increment(&suppressedFrameTotal)
+      }
+      return result
+    } catch {
+      increment(&failedSubmittedFrameTotal)
+      throw error
+    }
+  }
+
   /// On-glass instants of scheduled-evidence frames, newest last, bounded by
   /// the observation capacity.
   public func onGlassObservationsSnapshot() -> [MetalRenderSessionOnGlassObservation] {
@@ -530,6 +595,7 @@ public final class MetalRenderSession {
   }
 
   private func recordOnGlass(generation: ExecutionGeneration, instant: RenderPresentedInstant) {
+    guard state == .open else { return }
     onGlassObservations.append(
       MetalRenderSessionOnGlassObservation(generation: generation, instant: instant)
     )
@@ -581,7 +647,8 @@ public final class MetalRenderSession {
   }
 
   /// Stops admission, cancels the latest generation, drains every in-flight
-  /// operation, invalidates the target, and releases the resident allocation.
+  /// operation and late observer, invalidates the target, and releases view
+  /// caches. A standalone session also closes its implicitly owned context.
   @discardableResult
   public func closeAndDrain() async throws -> MetalRenderSessionSnapshot {
     switch state {
@@ -602,17 +669,13 @@ public final class MetalRenderSession {
     target.setActive(false)
     if inFlightOperationCount > 0 { await waitForDrain() }
     do {
-      _ = try await residency.close()
+      await executor.drainPresentationObservations(for: sessionIdentity)
       target.invalidate()
       currentResidentVolume = nil
       try await history.release(ledger: ledger)
       try await blockRanges.release(ledger: ledger)
-      let resources = await ledger.snapshot()
-      guard resources.activeReservationCount == 0,
-            resources.residentBytes == 0,
-            resources.cumulativeReservedBytes == resources.cumulativeReleasedBytes else {
-        throw MetalContractError.residentVolumeAccountingMismatch
-      }
+      context.unregister(sessionIdentity)
+      if closesContext, context.isOpen { _ = try await context.closeAndDrain() }
       terminalCloseResult = .success(())
       state = .closed
       finishClose(with: .success(()))
@@ -636,6 +699,7 @@ public final class MetalRenderSession {
     async let presentationSnapshot = presentationAuthority.snapshot()
     async let resourceSnapshot = ledger.snapshot()
     async let residencySnapshot = residency.snapshot()
+    async let observers = executor.presentationObservationSnapshot(for: sessionIdentity)
     return await MetalRenderSessionSnapshot(
       sessionIdentity: sessionIdentity,
       state: state,
@@ -651,11 +715,13 @@ public final class MetalRenderSession {
       execution: executionSnapshot,
       presentation: presentationSnapshot,
       resources: resourceSnapshot,
+      presentationObservers: observers,
       residency: residencySnapshot
     )
   }
 
   private func requireOpen() throws {
+    try context.requireOpen()
     guard state == .open else {
       throw MetalContractError.residentVolumeSessionClosed
     }
