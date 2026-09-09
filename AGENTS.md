@@ -871,3 +871,11 @@ product cap, sampler, renderer, shader, resource owner or external dependency is
 added. Preserve existing sources, tests and historical checkers byte-for-byte;
 append conceptual reuse and replay the exact predecessor. Local verification
 is not product cutover, performance, clinical, patient-use or release authority.
+
+## Consolidation continuous coordinates
+
+The full milestone and the owner clarification that legacy APIs are POCs authorize
+continuous pixel/voxel geometry and nearest-plane navigation. Core remains generic;
+Medical owns source binding and quantitative applicability. No renderer or shader
+changes are included. Independent geometric tests and full owner verification
+are required. The coordinate record preserves conceptual provenance.
