@@ -32,6 +32,7 @@ struct ProbeRecord: Codable {
   let terminalReservations: Int
   let terminalResidentBytes: UInt64
   let terminalSourceAllocations: Int
+  var volumeSession: VolumeSessionEvidence? = nil
 }
 
 /// A normal AppKit application lifecycle, isolated from Swift Testing's host.
@@ -104,6 +105,10 @@ enum Probe {
   }
 
   static func run() async throws -> ProbeRecord {
+    if CommandLine.arguments.contains("--volume-session") {
+      return try await VolumeSessionProbe.run(interactiveEvidence:
+        CommandLine.arguments.contains("--scheduled-interaction") ? .scheduled : .onGlass)
+    }
     let dimensions = try VolumeDimensions(x: 128, y: 128, z: 1)
     let values = (0..<(128 * 128)).map { UInt8(($0 % 128) * 2) }
     let volume = try NativeScalarVolume(

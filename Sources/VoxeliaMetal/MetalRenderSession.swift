@@ -418,10 +418,15 @@ public final class MetalRenderSession {
     return await executionGate.cancelCurrent()
   }
 
+  /// Presentation evidence can be selected explicitly for surface warmup or
+  /// a platform without drawable timestamps. With no override, interactive
+  /// work follows the configured policy and settled work requires on-glass
+  /// evidence. A scheduled result never proves that the frame was displayed.
   public func submit(
     scene: RenderScene,
     mode: RenderPolicyMode,
-    historyDirective: RenderPresentationHistoryDirective = .blend
+    historyDirective: RenderPresentationHistoryDirective = .blend,
+    presentationEvidence: RenderPresentationEvidence? = nil
   ) async throws -> MetalRenderSessionFrameDecision {
     try beginOperation()
     defer { finishOperation() }
@@ -442,11 +447,11 @@ public final class MetalRenderSession {
         ticket: ticket,
         requestIdentity: request.contentIdentity
       )
-      // Settled frames always carry on-glass evidence; interactive frames
-      // carry the configured evidence, and a scheduled frame's on-glass
-      // instant is recorded here when the drawable's handler fires.
+      // The result records only the requested evidence. Scheduled work may
+      // later produce a separate actual timestamp bound to this generation.
       let evidence: RenderPresentationEvidence =
-        mode == .interactive ? policy.configuration.interactivePresentationEvidence : .onGlass
+        presentationEvidence
+        ?? (mode == .interactive ? policy.configuration.interactivePresentationEvidence : .onGlass)
       let generation = ticket.generation
       let onGlass: MetalVolumeExecutor.OnGlassSink? = evidence == .scheduled
         ? { @Sendable [weak self] instant in

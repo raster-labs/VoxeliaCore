@@ -289,7 +289,9 @@ public actor MetalVolumeExecutor {
     target: MetalLayerPresentationTarget,
     ledger: BoundedResourceLedger,
     reservationIdentity: ResourceReservationIdentity,
-    history: MetalPresentationHistory? = nil
+    history: MetalPresentationHistory? = nil,
+    evidence: RenderPresentationEvidence = .onGlass,
+    onGlass: OnGlassSink? = nil
   ) async throws -> MetalDirectPresentationDecision {
     try Task.checkCancellation()
     let request = scheduled.request
@@ -319,7 +321,8 @@ public actor MetalVolumeExecutor {
         scheduled: scheduled, request: request, prepared: prepared,
         permit: resourcePermit, executionGate: executionGate,
         presentationAuthority: presentationAuthority, target: target,
-        targetDescriptor: targetDescriptor, history: history, historyBuffer: historyBuffer)
+        targetDescriptor: targetDescriptor, history: history, historyBuffer: historyBuffer,
+        evidence: evidence, onGlass: onGlass)
       try await ledger.release(resourcePermit)
       return decision
     } catch {
@@ -341,7 +344,9 @@ public actor MetalVolumeExecutor {
     target: MetalLayerPresentationTarget,
     targetDescriptor: RenderPresentationTargetDescriptor,
     history: MetalPresentationHistory?,
-    historyBuffer: (any MTLBuffer)?
+    historyBuffer: (any MTLBuffer)?,
+    evidence: RenderPresentationEvidence,
+    onGlass: OnGlassSink?
   ) async throws -> MetalDirectPresentationDecision {
     let frame = try unsafe renderPreparedForPresentation(
       request: request, prepared: prepared, permit: permit)
@@ -351,7 +356,8 @@ public actor MetalVolumeExecutor {
     let decision = try await unsafe presentCompletedFrame(
       ticket: scheduled.ticket, result: .volume(result), frame: frame,
       executionGate: executionGate, presentationAuthority: presentationAuthority,
-      target: target, targetDescriptor: targetDescriptor, history: historyBuffer)
+      target: target, targetDescriptor: targetDescriptor, history: historyBuffer,
+      evidence: evidence, onGlass: onGlass)
     switch decision {
     case .executionSuppressed(let reason): return .executionSuppressed(reason)
     case .presentationSuppressed(let reason): return .presentationSuppressed(reason)
@@ -566,8 +572,7 @@ public actor MetalVolumeExecutor {
       ticket: scheduled.ticket, result: .volume(result), frame: frame,
       executionGate: executionGate, presentationAuthority: presentationAuthority,
       target: target, targetDescriptor: targetDescriptor, history: historyBuffer,
-      permitsResidentScheduledFallback: scheduled.ticket.generation.rawValue > 1,
-      usesTargetScheduledFallback: true, evidence: evidence, onGlass: onGlass)
+      evidence: evidence, onGlass: onGlass)
     switch decision {
     case .executionSuppressed(let reason): return .executionSuppressed(reason)
     case .presentationSuppressed(let reason): return .presentationSuppressed(reason)
@@ -1692,7 +1697,6 @@ public actor MetalVolumeExecutor {
     frame: PreparedPresentationFrame,
     lease: MetalPresentationDrawableLease,
     history: (any MTLBuffer)? = nil,
-    permitsResidentScheduledFallback: Bool = false,
     evidence: RenderPresentationEvidence = .onGlass,
     onGlass: OnGlassSink? = nil
   ) async throws -> PresentedFrame {
@@ -1727,9 +1731,8 @@ public actor MetalVolumeExecutor {
     #if !targetEnvironment(simulator)
       // The simulator SDK omits addPresentedHandler/presentedTime entirely
       // (TARGET_OS_SIMULATOR exclusion): simulator frames can never carry
-      // on-glass evidence and always bind the scheduled compatibility path
-      // below. The simulator is a development surface, never an evidence or
-      // qualification source.
+      // on-glass evidence. The common transaction requires an explicit
+      // scheduled request on that development surface.
       lease.drawable.addPresentedHandler { drawable in
         presentedCallback.record(drawable.presentedTime)
       }
@@ -1776,8 +1779,7 @@ public actor MetalVolumeExecutor {
     // Metal's callback and timestamp property because embedded CAMetalLayer
     // hosts are not consistent about which one becomes observable first.
     var presentedSeconds: Double?
-    let observationAttempts = permitsResidentScheduledFallback ? 4 : 250
-    for _ in 0..<observationAttempts {
+    for _ in 0..<250 {
       if let callbackSeconds = presentedCallback.recordedValue(),
         callbackSeconds.isFinite, callbackSeconds > 0
       {
@@ -1794,14 +1796,6 @@ public actor MetalVolumeExecutor {
         }
       #endif
       try await Task.sleep(for: .milliseconds(8))
-    }
-    if presentedSeconds == nil, permitsResidentScheduledFallback {
-      // Some embedded CAMetalLayer hosts leave both timestamp APIs at zero even
-      // though the drawable advances on a visibly hosted layer. Resident frames
-      // after generation one, and generation one only when the target proved a
-      // visible AppKit host at acquisition, may bind this compatibility path to
-      // the host-time instant after command completion.
-      presentedSeconds = CACurrentMediaTime()
     }
     guard let seconds = presentedSeconds else {
       throw MetalContractError.presentationTimeout

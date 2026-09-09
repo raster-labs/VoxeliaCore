@@ -103,11 +103,12 @@ public enum RenderPresentationHistoryDirective: String, Hashable, Sendable {
 
 public enum RenderPresentationEvidence: String, Hashable, Sendable {
     /// The drawable's on-glass timestamp was observed before the frame
-    /// returned (the historical evidence).
+    /// returned. A host clock or visible window cannot supply this evidence.
     case onGlass
     /// The frame returned once its completed command buffer had handed the
     /// drawable to the compositor; the instant is the scheduling instant and
-    /// the on-glass instant is delivered afterwards through the session.
+    /// a separate on-glass instant may arrive afterwards if the drawable is
+    /// displayed. Scheduled evidence alone does not establish display success.
     case scheduled
 }
 

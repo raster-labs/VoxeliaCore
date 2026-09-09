@@ -15,9 +15,11 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+SCENARIOS = ("plane", "volume-strict", "volume-scheduled")
 
 
-def errors(record: object) -> list[str]:
+def errors(record: object, scenario: str = "plane") -> list[str]:
+    if scenario not in SCENARIOS: return ["unknown presentation scenario"]
     if not isinstance(record, dict): return ['probe record must be an object']
     if record.get('status') == 'failed': return ['probe failed: ' + str(record.get('error', 'missingError'))]
     failures = []
@@ -26,11 +28,20 @@ def errors(record: object) -> list[str]:
     instant = record.get('presentedNanoseconds')
     if type(instant) is not int or instant <= 0: failures.append('actual drawable timestamp missing')
     for name, expected in [('transientAllocations', 4), ('transientReleases', 4),
-                           ('sourcePublications', 1), ('recordedFrames', 2),
+                           ('sourcePublications', 1), ('recordedFrames', 2 if scenario == 'plane' else 4),
                            ('terminalReservations', 0), ('terminalResidentBytes', 0),
                            ('terminalSourceAllocations', 0)]:
         if type(record.get(name)) is not int or record[name] != expected:
             failures.append('presentation/resource evidence differs: ' + name)
+    if scenario != 'plane':
+        session = record.get('volumeSession')
+        if not isinstance(session, dict): return failures + ['volume session evidence missing']
+        expected = 'scheduled' if scenario == 'volume-scheduled' else 'onGlass'
+        if session.get('interactiveEvidence') != expected: failures.append('interactive evidence differs')
+        if session.get('settledEvidence') != 'onGlass': failures.append('settled drawable evidence missing')
+        for key in ['actualInteractiveTimestamp', 'requestedEvidencePreserved',
+                    'resizePreservedSource', 'everyFrameReleasedFourBuffers']:
+            if session.get(key) is not True: failures.append('volume session control missing: ' + key)
     return failures
 
 
@@ -44,7 +55,8 @@ def verify_failure_reporting(binary: Path) -> None:
             raise ValueError('probe failure boundary emitted incorrect evidence: ' + error)
 
 
-def run(configuration: str, output: Path) -> None:
+def run(configuration: str, output: Path, scenario: str = "plane") -> None:
+    if scenario not in SCENARIOS: raise ValueError("unknown presentation scenario")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.unlink(missing_ok=True)
     env = os.environ.copy()
@@ -71,8 +83,10 @@ def run(configuration: str, output: Path) -> None:
                 'LSMinimumSystemVersion': '15.0', 'NSHighResolutionCapable': True}
         (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
         stderr = output.with_suffix('.stderr.log')
+        arguments = [] if scenario == 'plane' else ['--args', '--volume-session']
+        if scenario == 'volume-scheduled': arguments.append('--scheduled-interaction')
         try:
-            subprocess.run(['/usr/bin/open', '-W', '-n', '--stdout', str(output), '--stderr', str(stderr), str(app)],
+            subprocess.run(['/usr/bin/open', '-W', '-n', '--stdout', str(output), '--stderr', str(stderr), str(app)] + arguments,
                            check=True, timeout=45)
         except subprocess.TimeoutExpired:
             # Terminate only the executable in this invocation's private app.
@@ -85,18 +99,19 @@ def run(configuration: str, output: Path) -> None:
         if not output.exists() or not output.read_text().strip():
             raise ValueError('AppKit probe emitted no completed result; inspect ' + str(stderr))
         record = json.loads(output.read_text())
-        failures = errors(record)
+        failures = errors(record, scenario)
         if failures: raise ValueError('; '.join(failures))
-        print(json.dumps({'status': 'pass', 'configuration': configuration, 'evidence': record}, sort_keys=True))
+        print(json.dumps({'status': 'pass', 'configuration': configuration, 'scenario': scenario, 'evidence': record}, sort_keys=True))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--configuration', choices=['debug', 'release'], default='release')
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--scenario', choices=SCENARIOS, default='plane')
     args = parser.parse_args()
     try:
-        run(args.configuration, args.output.resolve())
+        run(args.configuration, args.output.resolve(), args.scenario)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(json.dumps({'status': 'failed', 'error': str(error)}, sort_keys=True), file=sys.stderr)
         sys.exit(1)

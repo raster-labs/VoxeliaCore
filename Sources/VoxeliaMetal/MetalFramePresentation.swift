@@ -45,11 +45,14 @@ extension MetalVolumeExecutor {
     target: MetalLayerPresentationTarget,
     targetDescriptor: RenderPresentationTargetDescriptor,
     history: (any MTLBuffer)? = nil,
-    permitsResidentScheduledFallback: Bool = false,
-    usesTargetScheduledFallback: Bool = false,
     evidence: RenderPresentationEvidence = .onGlass,
     onGlass: OnGlassSink? = nil
   ) async throws -> MetalFramePresentationDecision {
+    #if targetEnvironment(simulator)
+      // Simulator SDKs expose no drawable presentation timestamps. A caller
+      // must explicitly request scheduled evidence on that development surface.
+      guard evidence == .scheduled else { throw MetalContractError.presentedTimeUnavailable }
+    #endif
     var drawableLease: MetalPresentationDrawableLease?
     var committedPermit: RenderPresentationPermit?
     do {
@@ -85,9 +88,6 @@ extension MetalVolumeExecutor {
       try Task.checkCancellation()
       let presentation = try await unsafe present(
         frame: frame, lease: acquired, history: history,
-        permitsResidentScheduledFallback:
-          permitsResidentScheduledFallback
-          || (usesTargetScheduledFallback && acquired.permitsScheduledFallback),
         evidence: evidence, onGlass: onGlass)
       let presented: RenderPresentedObservation
       switch try await presentationAuthority.recordPresented(
