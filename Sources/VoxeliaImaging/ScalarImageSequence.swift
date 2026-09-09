@@ -41,6 +41,17 @@ public struct NativeScalarPlane: Hashable, Sendable {
     public func storedInteger(x: Int, y: Int, component: Int = 0) throws -> Int64 {
         try field.volume.storedInteger(x: x, y: y, z: zIndex, component: component)
     }
+
+    /// Native sample centres of this plane, retaining the source coordinate units.
+    /// This describes the existing view; it allocates no pixels or new resource.
+    public func samplingGrid() throws -> ScalarSamplingGrid {
+        let geometry = field.volume.geometry
+        return try ScalarSamplingGrid(frame: CartesianFrame3D(
+            origin: worldCenter(x: 0, y: 0),
+            xAxis: geometry.frame.xAxis, yAxis: geometry.frame.yAxis, zAxis: geometry.frame.zAxis),
+            columns: width, rows: height,
+            columnSpacing: geometry.spacing.x, rowSpacing: geometry.spacing.y)
+    }
 }
 
 /// A frame keeps its own geometry and calibration through its plane. Coordinate

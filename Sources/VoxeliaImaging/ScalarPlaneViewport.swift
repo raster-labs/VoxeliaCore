@@ -44,7 +44,10 @@ public enum ScalarPlaneQuarterTurn: UInt8, CaseIterable, Hashable, Sendable {
 /// rotation, magnification and translation; rotation does not refit the field.
 /// Translation is in output pixels. All transforms act about the grid centres.
 ///
-/// The output grid samples the full viewport with isotropic physical spacing.
+/// By default the output grid has isotropic spacing in reference coordinates.
+/// An explicit display pixel aspect instead controls screen proportions while
+/// the output grid stays in the original sampling coordinates. This changes
+/// neither source spacing nor the units or meaning of the source geometry.
 /// Coordinates outside either rectangle remain meaningful extrapolations;
 /// clipping and source support are separate from this invertible geometry.
 /// The reference depth axis is preserved even when a reflection changes frame
@@ -52,6 +55,9 @@ public enum ScalarPlaneQuarterTurn: UInt8, CaseIterable, Hashable, Sendable {
 public struct ScalarPlaneViewport: Hashable, Sendable {
     public let grid: ScalarSamplingGrid
     public let contentIdentity: VoxeliaDigest
+    /// Explicit displayed pixel height / width. Nil preserves reference spacing.
+    /// The ratio is dimensionless and grants no physical measurement authority.
+    public let displayPixelAspectRatio: Double?
     private let mapping: ScalarPlaneViewportMapping
 
     public var referenceGrid: ScalarSamplingGrid { mapping.reference }
@@ -60,12 +66,14 @@ public struct ScalarPlaneViewport: Hashable, Sendable {
         referenceGrid: ScalarSamplingGrid, columns: Int, rows: Int,
         magnification: Double = 1, translation: FinitePoint2D = .zero,
         quarterTurn: ScalarPlaneQuarterTurn = .zero,
-        reflectColumns: Bool = false, reflectRows: Bool = false
+        reflectColumns: Bool = false, reflectRows: Bool = false,
+        displayPixelAspectRatio: Double? = nil
     ) throws {
         let mapping = try ScalarPlaneViewportMapping(
             reference: referenceGrid, columns: columns, rows: rows,
             magnification: magnification, translation: translation,
-            quarterTurn: quarterTurn, reflectColumns: reflectColumns, reflectRows: reflectRows)
+            quarterTurn: quarterTurn, reflectColumns: reflectColumns, reflectRows: reflectRows,
+            displayPixelAspectRatio: displayPixelAspectRatio)
         let grid = try mapping.makeGrid()
         var encoder = CanonicalDigestEncoder(
             domain: try VoxeliaDigestDomain("voxelia.imaging.plane-viewport.v1"))
@@ -77,6 +85,11 @@ public struct ScalarPlaneViewport: Hashable, Sendable {
         encoder.append(quarterTurn.rawValue)
         encoder.append(UInt8(reflectColumns ? 1 : 0))
         encoder.append(UInt8(reflectRows ? 1 : 0))
+        if let displayPixelAspectRatio {
+            encoder.append("display-pixel-aspect")
+            try encoder.append(displayPixelAspectRatio)
+        }
+        self.displayPixelAspectRatio = displayPixelAspectRatio
         self.grid = grid
         self.mapping = mapping
         contentIdentity = encoder.finalize()
@@ -100,13 +113,16 @@ private struct ScalarPlaneViewportMapping: Hashable, Sendable {
     let columnSign: Double
     let rowSign: Double
     let pixelsPerUnit: Double
+    let displayColumnSpacing: Double
+    let displayRowSpacing: Double
     let referenceCenter: FinitePoint2D
     let viewportCenter: FinitePoint2D
 
     init(
         reference: ScalarSamplingGrid, columns: Int, rows: Int,
         magnification: Double, translation: FinitePoint2D,
-        quarterTurn: ScalarPlaneQuarterTurn, reflectColumns: Bool, reflectRows: Bool
+        quarterTurn: ScalarPlaneQuarterTurn, reflectColumns: Bool, reflectRows: Bool,
+        displayPixelAspectRatio: Double?
     ) throws {
         guard columns > 0, rows > 0, magnification.isFinite, magnification > 0,
               let width = Double(exactly: columns), let height = Double(exactly: rows),
@@ -114,8 +130,16 @@ private struct ScalarPlaneViewportMapping: Hashable, Sendable {
               let referenceHeight = Double(exactly: reference.rows) else {
             throw ImagingContractError.invalidSamplingGrid
         }
-        let physicalWidth = referenceWidth * reference.columnSpacing
-        let physicalHeight = referenceHeight * reference.rowSpacing
+        if let displayPixelAspectRatio {
+            guard displayPixelAspectRatio.isFinite, displayPixelAspectRatio > 0,
+                  (1 / displayPixelAspectRatio).isFinite else {
+                throw ImagingContractError.invalidSamplingGrid
+            }
+        }
+        let displayColumnSpacing = displayPixelAspectRatio == nil ? reference.columnSpacing : 1
+        let displayRowSpacing = displayPixelAspectRatio ?? reference.rowSpacing
+        let physicalWidth = referenceWidth * displayColumnSpacing
+        let physicalHeight = referenceHeight * displayRowSpacing
         let fit = min(width / physicalWidth, height / physicalHeight)
         let pixelsPerUnit = fit * magnification
         guard physicalWidth.isFinite, physicalHeight.isFinite,
@@ -132,14 +156,16 @@ private struct ScalarPlaneViewportMapping: Hashable, Sendable {
         columnSign = reflectColumns ? -1 : 1
         rowSign = reflectRows ? -1 : 1
         self.pixelsPerUnit = pixelsPerUnit
+        self.displayColumnSpacing = displayColumnSpacing
+        self.displayRowSpacing = displayRowSpacing
         referenceCenter = try .init(x: (referenceWidth - 1) / 2, y: (referenceHeight - 1) / 2)
         viewportCenter = try .init(x: (width - 1) / 2, y: (height - 1) / 2)
     }
 
     func viewportPosition(for position: FinitePoint2D) throws -> FinitePoint2D {
         let physical = try FinitePoint2D(
-            x: (position.x - referenceCenter.x) * reference.columnSpacing * columnSign,
-            y: (position.y - referenceCenter.y) * reference.rowSpacing * rowSign)
+            x: (position.x - referenceCenter.x) * displayColumnSpacing * columnSign,
+            y: (position.y - referenceCenter.y) * displayRowSpacing * rowSign)
         let rotated = try quarterTurn.applying(to: physical)
         return try FinitePoint2D(
             x: rotated.x * pixelsPerUnit + viewportCenter.x + translation.x,
@@ -152,8 +178,8 @@ private struct ScalarPlaneViewportMapping: Hashable, Sendable {
             y: (position.y - viewportCenter.y - translation.y) / pixelsPerUnit)
         let rotated = try quarterTurn.inverse.applying(to: physical)
         return try FinitePoint2D(
-            x: rotated.x * columnSign / reference.columnSpacing + referenceCenter.x,
-            y: rotated.y * rowSign / reference.rowSpacing + referenceCenter.y)
+            x: rotated.x * columnSign / displayColumnSpacing + referenceCenter.x,
+            y: rotated.y * rowSign / displayRowSpacing + referenceCenter.y)
     }
 
     func makeGrid() throws -> ScalarSamplingGrid {
@@ -168,7 +194,13 @@ private struct ScalarPlaneViewportMapping: Hashable, Sendable {
             yAxis: axis(x: down.x * columnSign, y: down.y * rowSign),
             zAxis: reference.frame.zAxis)
         return try ScalarSamplingGrid(frame: frame, columns: columns, rows: rows,
-            columnSpacing: 1 / pixelsPerUnit, rowSpacing: 1 / pixelsPerUnit)
+            columnSpacing: (1 / pixelsPerUnit) * sourceScale(along: right),
+            rowSpacing: (1 / pixelsPerUnit) * sourceScale(along: down))
+    }
+
+    private func sourceScale(along axis: FinitePoint2D) -> Double {
+        axis.x == 0 ? reference.rowSpacing / displayRowSpacing
+            : reference.columnSpacing / displayColumnSpacing
     }
 
     private func axis(x: Double, y: Double) throws -> UnitVector3D {

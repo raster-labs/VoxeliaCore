@@ -879,3 +879,15 @@ continuous pixel/voxel geometry and nearest-plane navigation. Core remains gener
 Medical owns source binding and quantitative applicability. No renderer or shader
 changes are included. Independent geometric tests and full owner verification
 are required. The coordinate record preserves conceptual provenance.
+
+## Consolidation image-plane display geometry
+
+The full owner milestone authorizes explicit generic display pixel aspect in the
+shared viewport, separately from source sampling geometry, and native plane-grid
+extraction without pixel copies. Preserve absent-option coordinates and identities,
+quarter-turn/reflection semantics, the one sampler/backend path and all resource
+ownership. No physical units, medical orientation, source-format policy or default
+aspect is inferred. Use independent analytical vectors, retain prior checkers and
+records, and replay coordinate governance at 82b4b56a0f928f60c7cbb082e2714d626ae7bb8e.
+No shader, artifact, package graph or external dependency change is authorized by
+this geometry increment; full owner verification still applies.
