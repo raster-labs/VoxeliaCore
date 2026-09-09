@@ -305,117 +305,64 @@ public actor MetalVolumeExecutor {
       reservationIdentity,
       requestedBytes: requestedBytes
     )
-    var drawableLease: MetalPresentationDrawableLease?
-    var committedPermit: RenderPresentationPermit?
     do {
-      let frame = try unsafe renderPreparedForPresentation(
-        request: request,
-        prepared: prepared,
-        permit: resourcePermit
-      )
-      let completionPermit: ExecutionCompletionPermit
-      switch try await executionGate.completionDecision(for: scheduled.ticket) {
-      case .suppressed(let reason):
-        try await ledger.release(resourcePermit)
-        return .executionSuppressed(reason)
-      case .completed(let value):
-        completionPermit = value
-      }
-      let result = try RenderResult(
-        request: request,
-        output: .presentationCompleted,
-        accountedSamples: request.maximumAdmittedSamples
-      )
-      let completion = try CompletedRenderExecution(
-        permit: completionPermit,
-        result: result
-      )
-      switch try await executionGate.outputDecision(for: completionPermit) {
-      case .suppressed(let reason):
-        try await ledger.release(resourcePermit)
-        return .executionSuppressed(reason)
-      case .authorized:
-        break
-      }
-      let presentationPermit: RenderPresentationPermit
-      switch try await presentationAuthority.admit(
-        completion,
-        on: targetDescriptor.surfaceIdentity
-      ) {
-      case .suppressed(let reason):
-        try await ledger.release(resourcePermit)
-        return .presentationSuppressed(reason)
-      case .admitted(let value):
-        presentationPermit = value
-      }
-      let semanticLease = try RenderPresentationTargetLeaseDescriptor(
-        target: targetDescriptor,
-        permit: presentationPermit
-      )
-      let acquired = try await target.acquire(
-        semantic: semanticLease,
-        expectedDeviceRegistryID: device.registryID
-      )
-      drawableLease = acquired
-      switch try await presentationAuthority.commitForPresentation(presentationPermit) {
-      case .suppressed(let reason):
-        try await target.finish(drawableID: acquired.drawableID)
-        drawableLease = nil
-        try await ledger.release(resourcePermit)
-        return .presentationSuppressed(reason)
-      case .committed(let value):
-        committedPermit = value
-      }
-      try Task.checkCancellation()
-      let presentation = try await unsafe present(
-        frame: frame,
-        lease: acquired,
-        history: historyBuffer
-      )
+      let decision = try await unsafe performTransientPresentationWork(
+        scheduled: scheduled, request: request, prepared: prepared,
+        permit: resourcePermit, executionGate: executionGate,
+        presentationAuthority: presentationAuthority, target: target,
+        targetDescriptor: targetDescriptor, history: history, historyBuffer: historyBuffer)
+      try await ledger.release(resourcePermit)
+      return decision
+    } catch {
+      try? await ledger.release(resourcePermit)
+      throw error
+    }
+  }
+
+  /// Keep every transient Metal object within this scope before releasing the
+  /// enclosing ledger permit, on success, suppression and throwable unwind.
+  @unsafe
+  private func performTransientPresentationWork(
+    scheduled: ScheduledRenderRequest,
+    request: RenderRequest,
+    prepared: PreparedExecution,
+    permit: ResourceReservationPermit,
+    executionGate: LatestWinsExecutionGate,
+    presentationAuthority: RenderPresentationAuthority,
+    target: MetalLayerPresentationTarget,
+    targetDescriptor: RenderPresentationTargetDescriptor,
+    history: MetalPresentationHistory?,
+    historyBuffer: (any MTLBuffer)?
+  ) async throws -> MetalDirectPresentationDecision {
+    let frame = try unsafe renderPreparedForPresentation(
+      request: request, prepared: prepared, permit: permit)
+    let result = try RenderResult(
+      request: request, output: .presentationCompleted,
+      accountedSamples: request.maximumAdmittedSamples)
+    let decision = try await unsafe presentCompletedFrame(
+      ticket: scheduled.ticket, result: .volume(result), frame: frame,
+      executionGate: executionGate, presentationAuthority: presentationAuthority,
+      target: target, targetDescriptor: targetDescriptor, history: historyBuffer)
+    switch decision {
+    case .executionSuppressed(let reason): return .executionSuppressed(reason)
+    case .presentationSuppressed(let reason): return .presentationSuppressed(reason)
+    case .presented(let observation):
       if request.quality.presentationHistoryWeight > 0 {
         history?.markPresented(
           camera: request.scene.camera,
           contentIdentity: request.scene.presentationContentIdentity,
-          rayRaster: request.rayRaster
-        )
+          rayRaster: request.rayRaster)
       }
-      let presented: RenderPresentedObservation
-      switch try await presentationAuthority.recordPresented(
-        presentationPermit,
-        at: presentation.instant
-      ) {
-      case .suppressed:
-        throw MetalContractError.drawableLeaseMismatch
-      case .recorded(let value):
-        presented = value
-      }
-      committedPermit = nil
-      try await target.finish(drawableID: acquired.drawableID)
-      drawableLease = nil
-      try await ledger.release(resourcePermit)
       return .presented(
         MetalDirectPresentationObservation(
-          result: result,
-          presented: presented,
+          result: result, presented: observation.presented,
           cpuEncodingDuration: frame.cpuEncodingDuration,
           gpuRenderDuration: frame.gpuRenderDuration,
-          gpuPresentationDuration: presentation.gpuDuration,
-          requestedResourceBytes: resourcePermit.footprint.requestedBytes,
-          accountedResourceBytes: resourcePermit.footprint.accountedBytes,
+          gpuPresentationDuration: observation.gpuDuration,
+          requestedResourceBytes: permit.footprint.requestedBytes,
+          accountedResourceBytes: permit.footprint.accountedBytes,
           actualAllocatedBytes: frame.actualAllocatedBytes,
-          shaderManifest: shaderManifest
-        )
-      )
-    } catch {
-      if let committedPermit {
-        try? await presentationAuthority.abandonPresentationCommit(committedPermit)
-        await target.invalidate()
-      }
-      if let drawableLease {
-        try? await target.finish(drawableID: drawableLease.drawableID)
-      }
-      try? await ledger.release(resourcePermit)
-      throw error
+          shaderManifest: shaderManifest))
     }
   }
 
@@ -600,111 +547,30 @@ public actor MetalVolumeExecutor {
     onGlass: OnGlassSink? = nil
   ) async throws -> ResidentPresentationWorkDecision {
     let residentLease = try await residency.borrow(useToken)
-    var drawableLease: MetalPresentationDrawableLease?
-    var committedPermit: RenderPresentationPermit?
-    do {
-      let frame = try unsafe renderResidentForPresentation(
-        request: request,
-        prepared: prepared,
-        resident: residentLease,
-        permit: permit,
-        physicalLifetime: physicalLifetime,
-        blockRanges: blockRanges
-      )
-      let completionPermit: ExecutionCompletionPermit
-      switch try await executionGate.completionDecision(for: scheduled.ticket) {
-      case .suppressed(let reason):
-        return .executionSuppressed(reason)
-      case .completed(let value):
-        completionPermit = value
-      }
-      let result = try RenderResult(
-        request: request,
-        output: .presentationCompleted,
-        accountedSamples: request.maximumAdmittedSamples
-      )
-      let completion = try CompletedRenderExecution(
-        permit: completionPermit,
-        result: result
-      )
-      switch try await executionGate.outputDecision(for: completionPermit) {
-      case .suppressed(let reason):
-        return .executionSuppressed(reason)
-      case .authorized:
-        break
-      }
-      let presentationPermit: RenderPresentationPermit
-      switch try await presentationAuthority.admit(
-        completion,
-        on: targetDescriptor.surfaceIdentity
-      ) {
-      case .suppressed(let reason):
-        return .presentationSuppressed(reason)
-      case .admitted(let value):
-        presentationPermit = value
-      }
-      let semanticLease = try RenderPresentationTargetLeaseDescriptor(
-        target: targetDescriptor,
-        permit: presentationPermit
-      )
-      let acquired = try await target.acquire(
-        semantic: semanticLease,
-        expectedDeviceRegistryID: device.registryID
-      )
-      drawableLease = acquired
-      switch try await presentationAuthority.commitForPresentation(presentationPermit) {
-      case .suppressed(let reason):
-        try await target.finish(drawableID: acquired.drawableID)
-        drawableLease = nil
-        return .presentationSuppressed(reason)
-      case .committed(let value):
-        committedPermit = value
-      }
-      try Task.checkCancellation()
-      let presentation = try await unsafe present(
-        frame: frame,
-        lease: acquired,
-        history: historyBuffer,
-        permitsResidentScheduledFallback:
-          scheduled.ticket.generation.rawValue > 1
-          || acquired.permitsScheduledFallback,
-        evidence: evidence,
-        onGlass: onGlass
-      )
-      let presented: RenderPresentedObservation
-      switch try await presentationAuthority.recordPresented(
-        presentationPermit,
-        at: presentation.instant,
-        evidence: presentation.evidence
-      ) {
-      case .suppressed:
-        throw MetalContractError.drawableLeaseMismatch
-      case .recorded(let value):
-        presented = value
-      }
-      committedPermit = nil
-      try await target.finish(drawableID: acquired.drawableID)
-      drawableLease = nil
+    let frame = try unsafe renderResidentForPresentation(
+      request: request, prepared: prepared, resident: residentLease,
+      permit: permit, physicalLifetime: physicalLifetime, blockRanges: blockRanges)
+    let result = try RenderResult(
+      request: request, output: .presentationCompleted,
+      accountedSamples: request.maximumAdmittedSamples)
+    let decision = try await unsafe presentCompletedFrame(
+      ticket: scheduled.ticket, result: .volume(result), frame: frame,
+      executionGate: executionGate, presentationAuthority: presentationAuthority,
+      target: target, targetDescriptor: targetDescriptor, history: historyBuffer,
+      permitsResidentScheduledFallback: scheduled.ticket.generation.rawValue > 1,
+      usesTargetScheduledFallback: true, evidence: evidence, onGlass: onGlass)
+    switch decision {
+    case .executionSuppressed(let reason): return .executionSuppressed(reason)
+    case .presentationSuppressed(let reason): return .presentationSuppressed(reason)
+    case .presented(let observation):
       return .presented(
         ResidentPresentationFacts(
-          result: result,
-          presented: presented,
+          result: result, presented: observation.presented,
           cpuEncodingDuration: frame.cpuEncodingDuration,
           gpuRenderDuration: frame.gpuRenderDuration,
-          gpuPresentationDuration: presentation.gpuDuration,
+          gpuPresentationDuration: observation.gpuDuration,
           transientActualAllocatedBytes: frame.actualAllocatedBytes,
-          residentActualAllocatedBytes: residentLease.actualAllocatedBytes
-        )
-      )
-    } catch {
-      if let committedPermit {
-        try? await presentationAuthority.abandonPresentationCommit(committedPermit)
-        await target.invalidate()
-      }
-      if let drawableLease {
-        try? await target.finish(drawableID: drawableLease.drawableID)
-      }
-      throw error
+          residentActualAllocatedBytes: residentLease.actualAllocatedBytes))
     }
   }
 
@@ -744,7 +610,7 @@ public actor MetalVolumeExecutor {
     let outputByteCount: Int
   }
 
-  private final class PreparedPresentationFrame: @unchecked Sendable {
+  final class PreparedPresentationFrame: @unchecked Sendable {
     let outputBuffer: any MTLBuffer
     let countBuffer: any MTLBuffer
     let vectorBuffer: any MTLBuffer
@@ -1091,7 +957,7 @@ public actor MetalVolumeExecutor {
     case presentationSuppressed(RenderPresentationSuppressionReason)
   }
 
-  private struct PresentedFrame {
+  struct PresentedFrame {
     let instant: RenderPresentedInstant
     let evidence: RenderPresentationEvidence
     let gpuDuration: RenderPolicyDuration
@@ -1810,7 +1676,7 @@ public actor MetalVolumeExecutor {
   }
 
   @unsafe
-  private func present(
+  func present(
     frame: PreparedPresentationFrame,
     lease: MetalPresentationDrawableLease,
     history: (any MTLBuffer)? = nil,
