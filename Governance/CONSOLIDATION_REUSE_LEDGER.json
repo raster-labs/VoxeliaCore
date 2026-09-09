@@ -55,6 +55,16 @@
       "destination": "VoxeliaSpatial.FinitePoint2D and VoxeliaImaging.ScalarPlaneViewport",
       "implementation": "Independently derived invertible physical-plane mapping and output sampling lattice. Source spacing remains physical; quarter turns are exact signed axis permutations. No legacy source copied.",
       "tests": "Analytic anisotropic footprint, odd/even/singleton centres, sixteen transform combinations, oblique world equations, calibrated-grid reuse, support exclusion, identity and arithmetic admission."
+    },
+    {
+      "id": "C07-C14-reference-planes",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "fbb1b932bf6bc8e576904cd5a3dfd5e31732165a",
+      "sourcePath": "Packages/OneRender/Sources/OneRender/ReferenceOrientation.swift",
+      "concept": "Frame the complete source in a supplied orientation and construct a bounded virtual plane stack.",
+      "destination": "VoxeliaImaging.VoxelGridProjection and ScalarVolumePlaneStack",
+      "implementation": "Independently derived affine centre/absolute-half-extent projection; separate voxel support and sample-centre bounds, explicit spacing/count limits, no anatomy, legacy code or inherited caps.",
+      "tests": "Analytical anisotropic and oblique bounds, reflected/translated frames, singleton axes, exact acquired centres, count/arithmetic refusals, policy identity and common viewport composition."
     }
   ]
 }

@@ -859,3 +859,15 @@ Do not copy legacy implementations. Record item-level conceptual reuse and
 independent analytical tests. Historical governance/checkers stay unchanged;
 successor checks must report current scope truthfully. No release or clinical
 claim follows from this implementation instruction.
+
+## Consolidation complete-source plane framing
+
+The same full owner milestone adds generic affine voxel-box projection and a
+virtual plane stack from Core 8bd2c9b7dcaac5d8f73902d5219b15a4b66e650e.
+Core separates sample-centre bounds from physical voxel support and owns checked
+geometry/count derivation. Callers supply axes, spacing maxima and count limits;
+Medical owns anatomical selection and source applicability. No anatomical axis,
+product cap, sampler, renderer, shader, resource owner or external dependency is
+added. Preserve existing sources, tests and historical checkers byte-for-byte;
+append conceptual reuse and replay the exact predecessor. Local verification
+is not product cutover, performance, clinical, patient-use or release authority.
