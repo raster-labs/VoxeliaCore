@@ -45,6 +45,16 @@
       "destination": "VoxeliaImaging.ScalarGridSampling",
       "implementation": "Independently authored grid/depth contracts and bounded reduction using the existing shared Core sampler. No legacy source copied.",
       "tests": "Independent source-plane and oblique affine equations, negative calibration extrema, fractional support/coverage, deterministic identities, cancellation and checked work/payload admission."
+    },
+    {
+      "id": "C07-C14-viewport",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "acc1296bcfb5f5764eaada1efd9268a36b0a8a07",
+      "sourcePath": "Apps/OneImage-macOS/Sources/OneImageMac/MPRVolumeView+Geometry.swift",
+      "concept": "Pixel-centre coordinates and fit/reflection/quarter-turn/zoom/pan order shared by sampled presentation and pointer conversion.",
+      "destination": "VoxeliaSpatial.FinitePoint2D and VoxeliaImaging.ScalarPlaneViewport",
+      "implementation": "Independently derived invertible physical-plane mapping and output sampling lattice. Source spacing remains physical; quarter turns are exact signed axis permutations. No legacy source copied.",
+      "tests": "Analytic anisotropic footprint, odd/even/singleton centres, sixteen transform combinations, oblique world equations, calibrated-grid reuse, support exclusion, identity and arithmetic admission."
     }
   ]
 }

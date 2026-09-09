@@ -18,10 +18,11 @@ import consolidation_frame_presentation_check as frame_presentation
 import consolidation_plane_presentation_check as plane_presentation
 import consolidation_presentation_evidence_check as actual_presentation
 import consolidation_context_check as context
+import consolidation_viewport_check as viewport
 
 BASE = "6ffe80d4441744770f9b2b00bf285f953fef278d"
 ROOT = Path(__file__).resolve().parents[1]
-CHANGES = {
+CHANGES = viewport.ADDITIONS | {
     'Sources/VoxeliaMetal/MetalRenderContext.swift',
     'Sources/VoxeliaMetal/MetalPresentationObservers.swift',
     'Tests/VoxeliaCoreFoundationTests/MetalRenderContextTests.swift',
@@ -150,7 +151,7 @@ CHANGES = {
     "Tools/consolidation_check.py",
     "Tools/Tests/test_consolidation_check.py",
 }
-NEW_FILES = {
+NEW_FILES = viewport.ADDITIONS | {
     'Sources/VoxeliaMetal/MetalRenderContext.swift',
     'Sources/VoxeliaMetal/MetalPresentationObservers.swift',
     'Tests/VoxeliaCoreFoundationTests/MetalRenderContextTests.swift',
@@ -435,7 +436,7 @@ def current_base_and_predecessor_errors(root: Path) -> list[str]:
 
 
 def evaluate(root: Path, replay: bool = False) -> list[str]:
-    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root) + plane.contract_errors(root) + plane.quantization_errors(root) + plane.pipeline_errors(root) + plane.color_errors(root) + plane.execution_errors(root) + context.evaluate(root)
+    errors = inventory_errors(root) + image_contract_errors(root) + grid_contract_errors(root) + native32_contract_errors(root) + plane.contract_errors(root) + plane.quantization_errors(root) + plane.pipeline_errors(root) + plane.color_errors(root) + plane.execution_errors(root) + context.evaluate(root) + viewport.evaluate(root)
     # These continue to check current preserved owner, shader and source facts.
     # The predecessor's historical diff inventory/script entrypoints are
     # replayed at its exact baseline, never weakened to accept this successor.
@@ -513,6 +514,15 @@ def evaluate(root: Path, replay: bool = False) -> list[str]:
                     if run(clone, sys.executable, "-m", "unittest", "discover", "-s", "Tools/Tests",
                            "-p", "test_consolidation_presentation_evidence_check.py").returncode:
                         errors.append("exact actual presentation predecessor mutations did not pass")
+                if run(clone, "git", "checkout", "--quiet", "--detach", viewport.ENTRY).returncode:
+                    errors.append("viewport predecessor revision unavailable")
+                else:
+                    replay_context = "import sys; sys.path.insert(0, 'Tools'); import consolidation_context_check as c; errors=c.evaluate(c.ROOT); print(errors); sys.exit(bool(errors))"
+                    if run(clone, sys.executable, "-c", replay_context).returncode:
+                        errors.append("exact shared context predecessor checker did not pass")
+                    if run(clone, sys.executable, "-m", "unittest", "discover", "-s", "Tools/Tests",
+                           "-p", "test_consolidation_context_check.py").returncode:
+                        errors.append("exact shared context predecessor mutations did not pass")
     return errors
 
 
