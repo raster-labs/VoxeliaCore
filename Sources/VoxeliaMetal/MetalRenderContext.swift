@@ -148,6 +148,29 @@ public final class MetalRenderContext {
     return handle
   }
 
+  /// Explicit offscreen execution using this context's source, executor and
+  /// ledger. This does not acquire a drawable or establish presentation evidence.
+  /// The executor bounds transient allocations and releases them before return;
+  /// returned readback storage belongs to the caller, not to the context ledger.
+  /// Closing the context joins this operation before releasing resident sources.
+  public func executeScalarPlaneFloat32(
+    request: ScalarPlaneRenderRequest,
+    residentField: MetalResidentScalarFieldHandle,
+    maximumSampleCount: UInt64,
+    reservationIdentity: ResourceReservationIdentity
+  ) async throws -> MetalScalarPlaneExecutionObservation {
+    try Task.checkCancellation()
+    try beginSourceOperation()
+    defer { finishSourceOperation() }
+    let result = try await executor.executeScalarPlaneFloat32(
+      request: request, residentField: residentField, residency: residency,
+      maximumSampleCount: maximumSampleCount, ledger: ledger,
+      reservationIdentity: reservationIdentity)
+    try Task.checkCancellation()
+    try requireOpen()
+    return result
+  }
+
   /// Eviction is an explicit source-owner operation; views with old handles
   /// subsequently refuse rather than rebinding themselves to another source.
   public func clear(_ handle: MetalResidentVolumeHandle) async throws -> MetalVolumeEvictionObservation {

@@ -891,3 +891,17 @@ aspect is inferred. Use independent analytical vectors, retain prior checkers an
 records, and replay coordinate governance at 82b4b56a0f928f60c7cbb082e2714d626ae7bb8e.
 No shader, artifact, package graph or external dependency change is authorized by
 this geometry increment; full owner verification still applies.
+
+
+## Consolidation shared-context plane readback
+
+The full owner milestone authorizes explicit offscreen plane execution through
+Core's existing Metal context from 0d8c72c11902eeb1f96f60459754b62d32095e3d.
+Reuse its executor, resident source and ledger; join work before source closure.
+This is an explicit caller operation, never a rendering fallback or evidence of
+surface presentation. Returned bounded readback storage belongs to the caller;
+context reservation facts describe transient execution and resident resources.
+No source conversion, shader, artifact, platform, package graph, medical meaning
+or pixel arithmetic changes are included. Preserve preceding contracts and
+records, add independent synthetic results/refusal witnesses and replay the
+exact predecessor checks. Full owner verification is required before adoption.
