@@ -75,6 +75,15 @@
       "destination": "VoxeliaSpatial.PlanarPatchIntersection",
       "implementation": "Independently derived source plane equation in target coordinates and four linear interval constraints. No legacy code, corner-walk implementation, medical names, units or tolerance defaults copied.",
       "tests": "Analytic orthogonal and oblique clipping, reciprocal source-target results, translated/reflected frames, angular and length limits, bounded misses, point contacts and arithmetic refusal."
+    },
+    {
+      "id": "C07-generic-vector-angle",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "7fd7e875",
+      "concept": "An unsigned angle between directions supports application-independent geometry and Medical angle measurements.",
+      "destination": "VoxeliaSpatial.FiniteVector3D.angleRadians",
+      "implementation": "Independently authored atan2 of cross magnitude and dot product after existing scale-safe normalization; no legacy implementation copied and no medical units or selection policy.",
+      "tests": "Analytical perpendicular/parallel/opposite cases, reciprocal symmetry, extreme scales, near-collinear resolution and zero-direction refusal."
     }
   ]
 }

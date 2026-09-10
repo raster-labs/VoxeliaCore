@@ -931,3 +931,13 @@ all existing Sources, Tests, graph, shaders and historical checkers/records.
 Record conceptual legacy lessons in the reuse ledger and replay the exact
 predecessor. Full owner verification is required before Medical/product adoption;
 local numerical tests do not establish product parity or release qualification.
+
+## Consolidation generic vector angle
+
+The full owner milestone authorizes additive unsigned vector-angle mathematics
+from Core 5622551f165f93ef8cf4b8f3046064058ee33790. Reuse checked scale-safe normalization,
+cross and dot products; preserve zero-direction refusal and supply radians only.
+Medical owns measurement applicability and degree units. No renderer, medical
+meaning, UI, shader or package dependency changes are included. Preserve prior
+source, tests and records; append conceptual reuse and replay the exact
+predecessor. Full owner verification precedes downstream adoption.
