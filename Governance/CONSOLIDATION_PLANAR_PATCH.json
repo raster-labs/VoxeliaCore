@@ -1,0 +1,185 @@
+{
+  "baseCommit": "7fe568f4af7204418189854ffb33c0622768ddaf",
+  "callerSuppliedTolerances": true,
+  "sourceCopiedFromLegacy": false,
+  "shaderChanged": false,
+  "rendererAdded": false,
+  "inputProfileExpanded": false,
+  "activeSelectionMade": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "sourceSHA256": {
+    "Sources/VoxeliaSpatial/PlanarPatchIntersection.swift": "2d61f41c2d9955106ff4d71ed8ab73ada5d08c03f2d80643a1acbcc8aa0d6b5e",
+    "Tests/VoxeliaCoreFoundationTests/PlanarPatchIntersectionTests.swift": "4051a8c297d03bfe47cea4ceeada703e1ff604ff75e879a17a1a535d23fcdf84"
+  },
+  "verification": {
+    "status": "ownerVerifyPassed",
+    "command": "make verify",
+    "fullVerifyLog": "/tmp/voxelia-core-planar-patch-full-verify.log",
+    "fullVerifyLogSHA256": "55dfb0ea1f990d279bd3fd3ecce50d6e4a8501f0f9d3db657396520e18b74fdb",
+    "ordinaryTests": 396,
+    "ordinarySuites": 71,
+    "isolatedTests": 6,
+    "checkerRegressionTests": 4,
+    "gates": {
+      "lint": {
+        "acceptanceClaim": false,
+        "command": "Core imaging consolidation lint with preserved predecessor records",
+        "components": [],
+        "executed": true,
+        "executedAtUtc": "2026-09-10T02:10:11.841015Z",
+        "exitCode": 0,
+        "gate": "lint",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "7fe568f4af7204418189854ffb33c0622768ddaf",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      },
+      "conformance": {
+        "acceptanceClaim": false,
+        "command": "Core imaging consolidation conformance with exact predecessor replay and boundary mutation tests",
+        "components": [],
+        "executed": true,
+        "executedAtUtc": "2026-09-10T02:11:47.467178Z",
+        "exitCode": 0,
+        "gate": "conformance",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "7fe568f4af7204418189854ffb33c0622768ddaf",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      },
+      "build": {
+        "acceptanceClaim": false,
+        "command": "Xcode 26.2 swift build --package-path <repository>",
+        "components": [],
+        "executed": true,
+        "executedAtUtc": "2026-09-10T02:11:47.889344Z",
+        "exitCode": 0,
+        "gate": "build",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "7fe568f4af7204418189854ffb33c0622768ddaf",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      },
+      "test": {
+        "acceptanceClaim": false,
+        "command": "Full Swift suite under /Applications/Xcode-26.2.app/Contents/Developer with all AppKit witnesses isolated, including the packaged plane probe; D87 child-task regression replayed as exact optimized-Release xUnit under /Applications/Xcode-26.2.app/Contents/Developer and /Applications/Xcode.app/Contents/Developer",
+        "components": [],
+        "executed": true,
+        "executedAtUtc": "2026-09-10T02:14:08.809352Z",
+        "exitCode": 0,
+        "gate": "test",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "7fe568f4af7204418189854ffb33c0622768ddaf",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      },
+      "platform-probes": {
+        "acceptanceClaim": false,
+        "command": "Xcode 26.2 ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2 swift builds",
+        "components": [
+          "macos",
+          "ios",
+          "tvos",
+          "visionos"
+        ],
+        "executed": true,
+        "executedAtUtc": "2026-09-10T02:14:27.835637Z",
+        "exitCode": 0,
+        "gate": "platform-probes",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "7fe568f4af7204418189854ffb33c0622768ddaf",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      },
+      "metal-artifact-replay": {
+        "acceptanceClaim": false,
+        "command": "Xcode 26.2 deterministic Metal 3.2 artifact replay for four ARM64 platforms",
+        "components": [
+          "macos",
+          "ios",
+          "tvos",
+          "visionos"
+        ],
+        "executed": true,
+        "executedAtUtc": "2026-09-10T02:14:29.227553Z",
+        "exitCode": 0,
+        "gate": "metal-artifact-replay",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "7fe568f4af7204418189854ffb33c0622768ddaf",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      },
+      "verify": {
+        "acceptanceClaim": false,
+        "command": "Scripts/lint.sh; Scripts/conformance.sh; Scripts/build.sh; Scripts/test.sh; Scripts/platform-probes.sh; Scripts/metal-artifact-replay.sh",
+        "components": [
+          "lint",
+          "conformance",
+          "build",
+          "test",
+          "platform-probes",
+          "metal-artifact-replay"
+        ],
+        "executed": true,
+        "executedAtUtc": "2026-09-10T02:14:29.286826Z",
+        "exitCode": 0,
+        "gate": "verify",
+        "phase": "PH-09",
+        "recordType": "local_gate_result",
+        "repository": "Raster-Lab/VoxeliaCore",
+        "result": "passed",
+        "schemaVersion": "1.0.0",
+        "sourceState": {
+          "commit": "7fe568f4af7204418189854ffb33c0622768ddaf",
+          "workingTreeClean": false
+        },
+        "truthState": "executed_passed"
+      }
+    },
+    "failedRuns": [
+      {
+        "path": "/tmp/voxelia-core-planar-patch-tests.log",
+        "sha256": "30d178450daa734a77c7225969010cf0a0405710caf5c2031f7547b5ce6f656d",
+        "reason": "Added explicit try to every throwing clipping condition before the six focused tests and full verification passed."
+      }
+    ]
+  },
+  "scope": "Generic finite rectangular patch intersection with caller units, stability and boundary tolerances; no source identity or domain policy"
+}

@@ -65,6 +65,16 @@
       "destination": "VoxeliaImaging.VoxelGridProjection and ScalarVolumePlaneStack",
       "implementation": "Independently derived affine centre/absolute-half-extent projection; separate voxel support and sample-centre bounds, explicit spacing/count limits, no anatomy, legacy code or inherited caps.",
       "tests": "Analytical anisotropic and oblique bounds, reflected/translated frames, singleton axes, exact acquired centres, count/arithmetic refusals, policy identity and common viewport composition."
+    },
+    {
+      "id": "C07-bounded-plane-intersection",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "70d8c6659db70ae9d431a726d8c9e1633c7d31e1",
+      "sourcePath": "Packages/OneRender/Sources/OneRender/CrossReferenceGeometry.swift",
+      "concept": "Bound localizer intersections to both source and target extents and refuse unstable plane angles or point contacts.",
+      "destination": "VoxeliaSpatial.PlanarPatchIntersection",
+      "implementation": "Independently derived source plane equation in target coordinates and four linear interval constraints. No legacy code, corner-walk implementation, medical names, units or tolerance defaults copied.",
+      "tests": "Analytic orthogonal and oblique clipping, reciprocal source-target results, translated/reflected frames, angular and length limits, bounded misses, point contacts and arithmetic refusal."
     }
   ]
 }

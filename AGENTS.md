@@ -919,3 +919,15 @@ conversion, external dependency, medical behavior or public contract is added.
 Preserve predecessor records and checks; replay them at the exact predecessor.
 Full owner verification is required before product adoption. Native local
 evidence is not general latency, visual parity, clinical or release qualification.
+
+## Consolidation bounded planar geometry
+
+The full owner milestone authorizes additive generic rectangle intersection from
+Core 7fe568f4af7204418189854ffb33c0622768ddaf. Independently derive a bounded
+plane equation and interval clipping in VoxeliaSpatial. Callers supply common
+units and angular/length/boundary tolerances; Core supplies no medical convention,
+source-format interpretation, registration claim, renderer or UI policy. Preserve
+all existing Sources, Tests, graph, shaders and historical checkers/records.
+Record conceptual legacy lessons in the reuse ledger and replay the exact
+predecessor. Full owner verification is required before Medical/product adoption;
+local numerical tests do not establish product parity or release qualification.
