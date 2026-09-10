@@ -54,4 +54,5 @@ public enum MetalContractError: Error, Equatable, Sendable {
   case renderContextDuplicateSession
   case renderContextSessionLimit
   case renderContextOwnsSources
+  case deviceRegionNotRepresentable
 }

@@ -279,7 +279,9 @@ kernel void voxeliaVolumeRaycast(
     const float stepLength = vectors[8].x;
     const float referenceLength = vectors[8].y;
     const bool physicalGradientHeadlight = vectors[8].z >= 0.5f;
-    const bool hasStoredValueExclusion = vectors[8].w >= 0.5f;
+    const uint sampleOptions = uint(vectors[8].w);
+    const bool hasStoredValueExclusion = (sampleOptions & 1u) != 0u;
+    const bool hasRegion = (sampleOptions & 2u) != 0u;
     // Tenth row: consumer-supplied headlight policy. A non-positive ramp keeps
     // the historical hard shading; the stencil radius is never below one.
     const float gradientConfidenceRamp = vectors[9].x;
@@ -321,6 +323,13 @@ kernel void voxeliaVolumeRaycast(
             dot(displacement, volumeYAxis) / volumeSpacing.y,
             dot(displacement, volumeZAxis) / volumeSpacing.z
         );
+        // Preserve the complete-ray sample lattice and original interpolation
+        // support. Cropping only decides whether this reconstruction position
+        // contributes; it does not create a new field or move the sample phase.
+        if (hasRegion && (any(index < vectors[10].xyz) || any(index > vectors[11].xyz))) {
+            travelled += sampleLength;
+            continue;
+        }
         if (skipEnabled && all(index >= float3(0.0f)) && all(index < float3(dimensions))) {
             const uint3 block = uint3(index) / blockEdge;
             const float2 range = blockRanges[

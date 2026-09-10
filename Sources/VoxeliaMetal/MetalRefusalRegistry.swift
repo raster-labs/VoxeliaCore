@@ -57,6 +57,7 @@ public enum MetalRefusalRegistry {
     row("043", .operational, "renderContextDuplicateSession"),
     row("044", .operational, "renderContextSessionLimit"),
     row("045", .operational, "renderContextOwnsSources"),
+    row("046", .operational, "deviceRegionNotRepresentable"),
   ]
 
   public static func identity(for error: MetalContractError) -> VoxeliaRefusalIdentity {
@@ -106,6 +107,7 @@ public enum MetalRefusalRegistry {
     case .renderContextDuplicateSession: all[42]
     case .renderContextSessionLimit: all[43]
     case .renderContextOwnsSources: all[44]
+    case .deviceRegionNotRepresentable: all[45]
     }
   }
 

@@ -1059,14 +1059,15 @@ public actor MetalVolumeExecutor {
         Float(request.quality.sampleStepLength),
         Float(request.quality.referenceSampleLength),
         Self.packedLighting(request.scene),
-        volume.storedValueExclusion.lowerBound == nil ? 0 : 1
+        (volume.storedValueExclusion.lowerBound == nil ? 0 : 1)
+          + (request.scene.region == nil ? 0 : 2)
       ),
       Self.presentationPolicyRow(
         Self.headlightPolicyRow(request.scene.headlightPolicy, quality: request.quality),
         quality: request.quality,
         history: history
       ),
-    ]
+    ] + (try MetalVoxelRegion.rows(request.scene.region))
     guard
       let x = UInt32(exactly: dimensions.x),
       let y = UInt32(exactly: dimensions.y),
@@ -1163,7 +1164,8 @@ public actor MetalVolumeExecutor {
         Float(request.quality.sampleStepLength),
         Float(request.quality.referenceSampleLength),
         Self.packedLighting(request.scene),
-        volume.storedValueExclusion.lowerBound == nil ? 0 : 1
+        (volume.storedValueExclusion.lowerBound == nil ? 0 : 1)
+          + (request.scene.region == nil ? 0 : 2)
       ),
       try Self.presentationPolicyRow(
         Self.headlightPolicyRow(request.scene.headlightPolicy, quality: request.quality),
@@ -1171,7 +1173,7 @@ public actor MetalVolumeExecutor {
         history: history,
         directive: directive
       ),
-    ]
+    ] + (try MetalVoxelRegion.rows(request.scene.region))
     guard
       let reconstructionRadius = UInt32(
         exactly: request.quality.presentationReconstructionRadius
@@ -1281,7 +1283,7 @@ public actor MetalVolumeExecutor {
       presentationRows: presentationRows,
       samplesPerRay: sampleCount,
       controlRowCount: controlRowCount,
-      vectorRowCount: Self.vectorRowCount,
+      vectorRowCount: Self.vectorRowCount + (try MetalVoxelRegion.rows(request.scene.region)).count,
       countRowCount: Self.presentationCountRowCount,
       outputByteCount: try checkedByteCount(
         count: request.rayRaster.pixelCount,

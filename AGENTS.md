@@ -997,3 +997,28 @@ an explicit standalone secondary Swift toolchain to supply its matching Testing
 modules/runtime. Default Xcode selection is unchanged. Record the actual compiler
 and SDK combination, independently test the driver and preserve failed attempts.
 Do not report the missing compiler version as verified or alter test assertions.
+
+## Consolidation non-destructive voxel-region rendering
+
+The full owner milestone authorizes a successor from
+68a355e4f8aff10af2002a6683def703d833a8ed for generic continuous-voxel region
+selection, camera projection and existing CPU/Metal execution. Regions select
+sample positions without rewriting source values, interpolation neighbours,
+calibration, gradients or the full-ray sample lattice. Bind the region to scene,
+presentation and interaction identity; preserve absent-option behavior and
+allocation shape. Admit two parameter rows only for a selected region and account
+for them in resident preflight. Reject bounds that collapse in device precision.
+Preserve all binding slots and the four resident transient allocation owners.
+
+VoxeliaInteraction adds one acyclic dependency on VoxeliaImaging to carry the
+same immutable region; the twelve products and zero external dependencies remain.
+No medical meaning, DICOM profile, gesture recognition, UI or new backend is added.
+Rebuild and replay all five governed shader artifacts. Preserve historical
+records/checkers and replay the exact predecessor. Extend only the existing
+complete Metal refusal enumeration for the new device-region refusal. Independent
+geometry, CPU/GPU, identity, admission and product-native checks are required;
+this owner increment alone does not establish crop UI, parity or qualification.
+
+The new Metal refusal also increments the two aggregate closure counts by one.
+Preserve all other assertions and witness bodies; the successor checker binds
+these exact count-only changes against the predecessor.

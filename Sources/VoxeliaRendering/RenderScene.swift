@@ -97,6 +97,8 @@ public struct RenderHeadlightPolicy: Hashable, Sendable {
 public struct RenderScene: Hashable, Sendable {
     public let volume: NativeScalarVolume
     public let camera: ParallelRenderCamera
+    /// Optional non-destructive selection in the volume's continuous voxel coordinates.
+    public let region: VoxelRegion3D?
     public let transferFunction: RenderTransferFunction
     public let background: RenderLinearRGBA
     public let lighting: RenderVolumeLighting
@@ -115,8 +117,11 @@ public struct RenderScene: Hashable, Sendable {
         volume: NativeScalarVolume,
         camera: ParallelRenderCamera,
         transferFunction: RenderTransferFunction,
-        background: RenderLinearRGBA
+        background: RenderLinearRGBA,
+        region: VoxelRegion3D? = nil
     ) throws {
+        try region?.requireDimensions(volume.layout.dimensions)
+        self.region = region
         self.volume = volume
         self.camera = camera
         self.transferFunction = transferFunction
@@ -124,7 +129,8 @@ public struct RenderScene: Hashable, Sendable {
         lighting = .none
         headlightPolicy = nil
         var encoder = CanonicalDigestEncoder(
-            domain: try VoxeliaDigestDomain("voxelia.rendering.scene.v1")
+            domain: try VoxeliaDigestDomain(region == nil
+                ? "voxelia.rendering.scene.v1" : "voxelia.rendering.scene-region.v1")
         )
         encoder.append(volume.contentIdentity)
         encoder.append(camera.contentIdentity)
@@ -133,13 +139,15 @@ public struct RenderScene: Hashable, Sendable {
         try encoder.append(background.green)
         try encoder.append(background.blue)
         try encoder.append(background.opacity)
+        if let region { encoder.append(region.contentIdentity) }
         contentIdentity = encoder.finalize()
         presentationContentIdentity = try Self.presentationIdentity(
             volume: volume,
             transferFunction: transferFunction,
             background: background,
             lighting: lighting,
-            headlightPolicy: headlightPolicy
+            headlightPolicy: headlightPolicy,
+            region: region
         )
     }
 
@@ -148,8 +156,11 @@ public struct RenderScene: Hashable, Sendable {
         camera: ParallelRenderCamera,
         transferFunction: RenderTransferFunction,
         background: RenderLinearRGBA,
-        lighting: RenderVolumeLighting
+        lighting: RenderVolumeLighting,
+        region: VoxelRegion3D? = nil
     ) throws {
+        try region?.requireDimensions(volume.layout.dimensions)
+        self.region = region
         self.volume = volume
         self.camera = camera
         self.transferFunction = transferFunction
@@ -157,7 +168,8 @@ public struct RenderScene: Hashable, Sendable {
         self.lighting = lighting
         headlightPolicy = nil
         var encoder = CanonicalDigestEncoder(
-            domain: try VoxeliaDigestDomain("voxelia.rendering.scene.v2")
+            domain: try VoxeliaDigestDomain(region == nil
+                ? "voxelia.rendering.scene.v2" : "voxelia.rendering.scene-region.v2")
         )
         encoder.append(volume.contentIdentity)
         encoder.append(camera.contentIdentity)
@@ -167,13 +179,15 @@ public struct RenderScene: Hashable, Sendable {
         try encoder.append(background.blue)
         try encoder.append(background.opacity)
         encoder.append(lighting.rawValue)
+        if let region { encoder.append(region.contentIdentity) }
         contentIdentity = encoder.finalize()
         presentationContentIdentity = try Self.presentationIdentity(
             volume: volume,
             transferFunction: transferFunction,
             background: background,
             lighting: lighting,
-            headlightPolicy: headlightPolicy
+            headlightPolicy: headlightPolicy,
+            region: region
         )
     }
 
@@ -185,11 +199,14 @@ public struct RenderScene: Hashable, Sendable {
         transferFunction: RenderTransferFunction,
         background: RenderLinearRGBA,
         lighting: RenderVolumeLighting,
-        headlightPolicy: RenderHeadlightPolicy
+        headlightPolicy: RenderHeadlightPolicy,
+        region: VoxelRegion3D? = nil
     ) throws {
         guard lighting == .physicalGradientHeadlight else {
             throw RenderingContractError.invalidHeadlightPolicy
         }
+        try region?.requireDimensions(volume.layout.dimensions)
+        self.region = region
         self.volume = volume
         self.camera = camera
         self.transferFunction = transferFunction
@@ -197,7 +214,8 @@ public struct RenderScene: Hashable, Sendable {
         self.lighting = lighting
         self.headlightPolicy = headlightPolicy
         var encoder = CanonicalDigestEncoder(
-            domain: try VoxeliaDigestDomain("voxelia.rendering.scene.v3")
+            domain: try VoxeliaDigestDomain(region == nil
+                ? "voxelia.rendering.scene.v3" : "voxelia.rendering.scene-region.v3")
         )
         encoder.append(volume.contentIdentity)
         encoder.append(camera.contentIdentity)
@@ -208,13 +226,15 @@ public struct RenderScene: Hashable, Sendable {
         try encoder.append(background.opacity)
         encoder.append(lighting.rawValue)
         encoder.append(headlightPolicy.contentIdentity)
+        if let region { encoder.append(region.contentIdentity) }
         contentIdentity = encoder.finalize()
         presentationContentIdentity = try Self.presentationIdentity(
             volume: volume,
             transferFunction: transferFunction,
             background: background,
             lighting: lighting,
-            headlightPolicy: headlightPolicy
+            headlightPolicy: headlightPolicy,
+            region: region
         )
     }
 
@@ -223,7 +243,8 @@ public struct RenderScene: Hashable, Sendable {
         transferFunction: RenderTransferFunction,
         background: RenderLinearRGBA,
         lighting: RenderVolumeLighting,
-        headlightPolicy: RenderHeadlightPolicy?
+        headlightPolicy: RenderHeadlightPolicy?,
+        region: VoxelRegion3D?
     ) throws -> VoxeliaDigest {
         var encoder = CanonicalDigestEncoder(
             domain: try VoxeliaDigestDomain(headlightPolicy?.gradientFieldFilter != nil
@@ -250,6 +271,10 @@ public struct RenderScene: Hashable, Sendable {
                 encoder.append(headlightPolicy.previewGradientStencilRadius != nil)
                 encoder.append(headlightPolicy.gradientFieldFilter.rawValue)
             }
+        }
+        if let region {
+            encoder.append("voxel-region.v1")
+            encoder.append(region.contentIdentity)
         }
         return encoder.finalize()
     }

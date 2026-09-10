@@ -122,6 +122,7 @@ struct PH08MetalDeviceTests {
       .renderContextDuplicateSession,
       .renderContextSessionLimit,
       .renderContextOwnsSources,
+      .deviceRegionNotRepresentable,
     ]
     #expect(MetalRefusalRegistry.all.count == errors.count)
     #expect(Set(MetalRefusalRegistry.all.map(\.code)).count == errors.count)
@@ -134,7 +135,7 @@ struct PH08MetalDeviceTests {
       "VOX-MTL-026", "VOX-MTL-027",
       "VOX-MTL-028", "VOX-MTL-029", "VOX-MTL-030", "VOX-MTL-031", "VOX-MTL-032",
       "VOX-MTL-033", "VOX-MTL-034", "VOX-MTL-035", "VOX-MTL-036",
-      "VOX-MTL-037", "VOX-MTL-038", "VOX-MTL-039", "VOX-MTL-040", "VOX-MTL-041", "VOX-MTL-042", "VOX-MTL-043", "VOX-MTL-044", "VOX-MTL-045",
+      "VOX-MTL-037", "VOX-MTL-038", "VOX-MTL-039", "VOX-MTL-040", "VOX-MTL-041", "VOX-MTL-042", "VOX-MTL-043", "VOX-MTL-044", "VOX-MTL-045", "VOX-MTL-046",
     ])
   }
 

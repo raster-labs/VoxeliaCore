@@ -127,6 +127,16 @@
       "destination": "VoxeliaRendering.ParallelRenderCamera.resizedPreservingVerticalExtent",
       "implementation": "Independently derived common spacing scale and centred origin on the existing Core camera. Preserve supplied axes, handedness and depth; no product policy or legacy camera representation copied.",
       "tests": "Independent square-pixel aspect-change oracle, explicit anisotropy/reflection, oblique odd/even/singleton round trips, exact no-op identity and arithmetic refusals."
+    },
+    {
+      "id": "C30-voxel-region",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "10acbf387c3b408cf8814ac3165e556d97666d48",
+      "sourcePath": "Apps/OneImage-macOS/Sources/OneImageMac/VRCropWidgetGeometry.swift; Packages/OneRender/Sources/OneRender/VolumeRaycaster.swift",
+      "concept": "Non-destructive region selection and projection of voxel-axis faces through a parallel camera.",
+      "destination": "VoxeliaImaging.VoxelRegion3D, VoxeliaRendering, VoxeliaInteraction and existing VoxeliaCPU/VoxeliaMetal paths",
+      "implementation": "Independent continuous-voxel closed support bounds, dot-product raster projection and least-squares input mapping. Retain the full sample lattice and original field; no legacy source, camera tuple, normalized-centre approximation or medical policy copied.",
+      "tests": "Independent support and projection equations, singleton/reflected/anisotropic geometry, partial opacity composition, original/full-support equality, actual GPU/CPU parity, scene/interaction identities, parameter accounting and device precision refusal."
     }
   ]
 }
