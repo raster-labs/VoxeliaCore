@@ -953,3 +953,15 @@ and governance; do not copy product or legacy implementations. Record conceptual
 reuse, independent analytical fixtures and exact predecessor replay. Full owner
 verification is required before adoption. Local evidence does not qualify visual
 equivalence, interaction cadence, clinical use or a release.
+
+## Consolidation complete voxel camera fitting
+
+The full owner milestone authorizes additive camera fitting from Core 61df07c7c1f6da15253e3742b3e54b9badbafbbe.
+Reuse VoxelGridProjection physical support for initial raster fit, orbit depth
+refitting and maximum depth. Callers own padding, axis choices and applicability.
+No corner-walk implementation, source pixels, medical convention, shader, graph
+or second camera/backend is introduced. Preserve predecessor sources, tests and
+records; append conceptual reuse and replay their exact historical checks.
+Independent analytic and corner-containment fixtures and full owner verification
+are required before downstream adoption. Local evidence is not general parity
+or release qualification.

@@ -97,6 +97,16 @@
       "destination": "VoxeliaRendering.ParallelRenderCamera",
       "implementation": "Independently derived checked Spatial vector composition and axis rotations on the existing Core camera. No private vector implementation, millimetre labels, gesture limits or product zoom constants copied.",
       "tests": "Analytic raster centres and offsets, quarter-turn axes, repeated orthonormality, exact zero-operation identity and arithmetic refusals."
+    },
+    {
+      "id": "C30-volume-camera-framing",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "92639e25",
+      "sourcePath": "Packages/OneVoxeliaRender/Sources/OneVoxeliaRender/OneVoxeliaCameraFraming.swift",
+      "concept": "Fit complete voxel support and re-fit ray depth after orbit while preserving pan and scale.",
+      "destination": "VoxeliaRendering.ParallelVolumeCameraFraming",
+      "implementation": "Independent composition of existing Core affine voxel projection and camera contracts. No product corner enumeration, tuple arithmetic, default padding or axis convention copied.",
+      "tests": "Analytical anisotropy, singleton physical support, raster aspect, reflected orientation, independent oblique corner containment, repeated orbit/pan and arithmetic refusal."
     }
   ]
 }
