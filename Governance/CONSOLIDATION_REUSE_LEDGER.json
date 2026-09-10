@@ -117,6 +117,16 @@
       "destination": "VoxeliaRendering.ParallelRenderCamera.resampled",
       "implementation": "Independently derived axis interval ratios and half-pixel origin offsets on the existing Core camera. No product thresholds, units, axis policy, tuple camera, shader or backend copied.",
       "tests": "Independent analytic physical corners and outer rays; integer aspect mismatch, anisotropic spacing, singleton and reflected frames, no-op identity, round trips, overflow and underflow refusal."
+    },
+    {
+      "id": "C30-camera-viewport",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "9c30f489",
+      "sourcePath": "Packages/OneVoxeliaRender/Sources/OneVoxeliaRender/OneVoxeliaCameraPose.swift",
+      "concept": "A resized viewing window preserves vertical framing and pixel aspect, while a density-only change preserves the physical image footprint.",
+      "destination": "VoxeliaRendering.ParallelRenderCamera.resizedPreservingVerticalExtent",
+      "implementation": "Independently derived common spacing scale and centred origin on the existing Core camera. Preserve supplied axes, handedness and depth; no product policy or legacy camera representation copied.",
+      "tests": "Independent square-pixel aspect-change oracle, explicit anisotropy/reflection, oblique odd/even/singleton round trips, exact no-op identity and arithmetic refusals."
     }
   ]
 }

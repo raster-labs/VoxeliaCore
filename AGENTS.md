@@ -979,3 +979,21 @@ backend or second camera model is added. Preserve prior sources, tests, graph
 and historical records/checkers; append conceptual reuse and replay the exact
 predecessor. Independent analytic fixtures and full owner verification precede
 downstream adoption. Local checks are not product parity or release authority.
+
+
+## Consolidation camera viewport resizing
+
+The full owner milestone authorizes additive viewport resizing from 440df3538e6a369411a04087c5823507d3d780e2.
+Preserve the central finite ray, vertical pixel-support extent, pixel aspect,
+axes and handedness when a caller changes the viewing area. Keep density-only
+resampling explicit and separate. Preserve all previous sources, tests, graph,
+shaders and records; append conceptual reuse and replay the exact predecessor.
+Independent geometry and full owner verification are required before adoption.
+No medical meaning, UI default, backend or qualification claim is added.
+
+The host removed the secondary Xcode during this increment. Preserve both
+optimized lifetime witness executions and distinct scratch directories; allow
+an explicit standalone secondary Swift toolchain to supply its matching Testing
+modules/runtime. Default Xcode selection is unchanged. Record the actual compiler
+and SDK combination, independently test the driver and preserve failed attempts.
+Do not report the missing compiler version as verified or alter test assertions.
