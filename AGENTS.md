@@ -1118,3 +1118,18 @@ Append conceptual reuse and replay the predecessor; bind all five rebuilt
 shader artifacts. Full owner verification precedes downstream adoption. These
 synthetic reference, attachment and scheduled tests do not establish product
 2D segmentation, on-glass mask, broader profile, performance or release gates.
+
+
+## Consolidation projected visibility complement
+
+The full owner milestone authorizes an explicit generic visibility complement
+from 7c645e4f230bc606feb83893074db79e17b9154a. Complement plane/slab membership
+after its explicit any/all projection; leave appearance membership independent.
+Outside geometry follows explicit final admission. Preserve default canonical
+identities, packed source bytes, data identities, parameter row counts, sampling,
+resource ownership and the twelve-product graph. Core owns no medical selection
+meaning or DICOM interpretation. Use the existing CPU and Metal execution paths;
+rebuild and bind all five shader artifacts. Preserve historical checks and tests,
+append independent analytical and CPU/GPU witnesses, and replay the predecessor.
+Full owner verification must precede downstream adoption. This increment alone
+does not establish product hide/isolate, performance or release qualification.

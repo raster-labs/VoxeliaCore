@@ -432,7 +432,7 @@ kernel void voxeliaVolumeRaycast(
             maskStride = location.stride;
             if (maskRows[0].x >= 0.0f) {
                 const bool visible = maskInside
-                    ? voxeliaMaskBit(maskBytes, uint(maskRows[0].x), maskStride, maskVoxel)
+                    ? (voxeliaMaskBit(maskBytes, uint(maskRows[0].x), maskStride, maskVoxel) != (maskRows[5].w > 0.5f))
                     : maskRows[0].y > 0.5f;
                 if (!visible) { travelled += sampleLength; continue; }
             }
@@ -978,8 +978,14 @@ kernel void voxeliaScalarPlane(
         const device float4 *grid = vectors + 6u + stages;
         const device float4 *maskRows = grid + 4u;
         const uint4 control = counts[3u + stages];
-        const bool visible = maskRows[0].x < 0.0f || voxeliaPlaneMaskMembership(maskBytes, maskRows, grid,
-            control, pixel, uint(maskRows[0].x), maskRows[0].y > 0.5f);
+        bool visible = true;
+        if (maskRows[0].x >= 0.0f) {
+            const bool inverted = maskRows[5].w > 0.5f;
+            const bool outside = (maskRows[0].y > 0.5f) != inverted;
+            const bool included = voxeliaPlaneMaskMembership(maskBytes, maskRows, grid,
+                control, pixel, uint(maskRows[0].x), outside);
+            visible = included != inverted;
+        }
         if (!visible) {
             alpha = 0.0f;
             color = float3(0.0f);

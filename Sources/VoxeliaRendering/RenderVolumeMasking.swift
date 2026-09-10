@@ -63,12 +63,18 @@ public struct RenderVolumeMasking: Hashable, Sendable {
     public let data: RenderVolumeMaskData
     public let visibilityMaskIndex: Int?
     public let visibleOutsideMask: Bool
+    /// Complements visibility membership after depth reduction for plane/slab
+    /// requests. Appearance membership and outside-geometry admission are unchanged.
+    public let invertsVisibility: Bool
     public let appearances: [RenderMaskAppearance]
     public let contentIdentity: VoxeliaDigest
 
     public init(data: RenderVolumeMaskData, visibilityMaskIndex: Int?, visibleOutsideMask: Bool,
+                invertsVisibility: Bool = false,
                 appearances: [RenderMaskAppearance], maximumAppearanceCount: Int) throws {
-        guard maximumAppearanceCount >= 0 else { throw RenderingContractError.invalidVolumeMasking }
+        guard maximumAppearanceCount >= 0, !invertsVisibility || visibilityMaskIndex != nil else {
+            throw RenderingContractError.invalidVolumeMasking
+        }
         guard appearances.count <= maximumAppearanceCount else { throw RenderingContractError.volumeMaskBudgetExceeded }
         if let index = visibilityMaskIndex, !data.masks.indices.contains(index) {
             throw RenderingContractError.invalidVolumeMasking
@@ -79,8 +85,11 @@ public struct RenderVolumeMasking: Hashable, Sendable {
         self.data = data
         self.visibilityMaskIndex = visibilityMaskIndex
         self.visibleOutsideMask = visibleOutsideMask
+        self.invertsVisibility = invertsVisibility
         self.appearances = appearances
-        var encoder = CanonicalDigestEncoder(domain: try VoxeliaDigestDomain("voxelia.rendering.volume-masking.v1"))
+        // Default requests retain the original canonical encoding exactly.
+        let domain = invertsVisibility ? "voxelia.rendering.volume-masking.inverted.v1" : "voxelia.rendering.volume-masking.v1"
+        var encoder = CanonicalDigestEncoder(domain: try VoxeliaDigestDomain(domain))
         encoder.append(data.contentIdentity)
         encoder.append(visibilityMaskIndex != nil)
         if let index = visibilityMaskIndex { encoder.append(UInt64(index)) }
@@ -112,7 +121,10 @@ public struct RenderVolumeMaskingSampler: Sendable {
 
     public func allows(_ point: FinitePoint3D) throws -> Bool {
         guard let index = masking.visibilityMaskIndex else { return true }
-        return try samplers[index].contains(atWorldPoint: point) ?? masking.visibleOutsideMask
+        guard let included = try samplers[index].contains(atWorldPoint: point) else {
+            return masking.visibleOutsideMask
+        }
+        return masking.invertsVisibility ? !included : included
     }
 
     public func appearance(at point: FinitePoint3D) throws -> RenderLinearRGBA? {

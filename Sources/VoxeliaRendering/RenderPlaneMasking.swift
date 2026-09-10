@@ -89,8 +89,12 @@ public struct RenderPlaneMaskingSampler: Sendable {
 
     public func allows(column: Int, row: Int) throws -> Bool {
         guard let index = masking.selection.visibilityMaskIndex else { return true }
-        return try membership(index: index, column: column, row: row,
-            outside: masking.selection.visibleOutsideMask)
+        let inverted = masking.selection.invertsVisibility
+        // Outside policy is expressed as final admission, so convert it to
+        // membership before reduction and complement the reduced result once.
+        let outside = inverted ? !masking.selection.visibleOutsideMask : masking.selection.visibleOutsideMask
+        let included = try membership(index: index, column: column, row: row, outside: outside)
+        return inverted ? !included : included
     }
 
     public func appearance(column: Int, row: Int) throws -> RenderLinearRGBA? {

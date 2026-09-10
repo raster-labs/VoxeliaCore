@@ -177,6 +177,16 @@
       "destination": "VoxeliaRendering explicit plane-mask planning; existing VoxeliaCPU and VoxeliaMetal plane execution",
       "implementation": "Independently authored explicit any/all depth reduction and linear-light tint, reusing packed mask lookup and shared source leases. No legacy code, source applicability, medical policy or DICOM model copied.",
       "tests": "Analytical scalar coverage/exclusion and ordered tint; 48 CPU/GPU cases; independent mask geometry; encoded zero-opacity ties and actual sRGB attachment; work/payload overflow and unrepresentable depth; typed residency reuse/refusal/close. Full owner gates remain mandatory."
+    },
+    {
+      "id": "C32-projected-visibility-complement",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "3b1f47bf000e1234fee575165f57a61c1242cda5",
+      "sourcePath": "Packages/OneRender/Sources/OneRender/VolumeSegmentationSelection.swift",
+      "concept": "Non-destructive hide and isolate require complementary sample visibility; categorical depth projection and appearance are separate operations.",
+      "destination": "VoxeliaRendering generic visibility predicate; existing CPU/Metal plane and volume execution",
+      "implementation": "Independently authored post-projection Boolean complement with explicit outside admission. Existing immutable packed fields and residency remain shared. No legacy source or medical selection policy copied.",
+      "tests": "Exhaustive three-bit projection truth tables, independent outside/half-open oracles, original canonical identity, unchanged packed data and parameter footprint, GPU/CPU plane and volume comparison and resident reuse/cleanup."
     }
   ]
 }

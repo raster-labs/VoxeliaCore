@@ -26,7 +26,7 @@ enum MetalVolumeMasking {
         result.append(try row(frame.xAxis.x, frame.xAxis.y, frame.xAxis.z, geometry.spacing.x))
         result.append(try row(frame.yAxis.x, frame.yAxis.y, frame.yAxis.z, geometry.spacing.y))
         result.append(try row(frame.zAxis.x, frame.zAxis.y, frame.zAxis.z, geometry.spacing.z))
-        result.append(SIMD4(Float(size.x), Float(size.y), Float(size.z), 0))
+        result.append(SIMD4(Float(size.x), Float(size.y), Float(size.z), masking.invertsVisibility ? 1 : 0))
         for appearance in masking.appearances {
             try Task.checkCancellation()
             result.append(SIMD4(Float(appearance.maskIndex), 0, 0, 0))
