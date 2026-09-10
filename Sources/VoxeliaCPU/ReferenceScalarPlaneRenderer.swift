@@ -27,6 +27,7 @@ public enum ReferenceScalarPlaneRenderer {
       budget: ScalarGridSamplingBudget(
         maximumOutputBytes: admission.samplePayloadBytes,
         maximumSampleCount: admission.sampleCount))
+    let masking = try request.masking.map { try RenderPlaneMaskingSampler(masking: $0, grid: request.sampling.grid) }
     var output = [UInt8](repeating: 0, count: admission.outputBytes)
     let background = request.background
     let intensityOnly: Bool
@@ -36,9 +37,9 @@ public enum ReferenceScalarPlaneRenderer {
     }
     for (index, sample) in samples.samples.enumerated() {
       try Task.checkCancellation()
-      let alpha: Double
-      let color: (red: Double, green: Double, blue: Double)
-      let opaqueDisplayRGB: (red: Double, green: Double, blue: Double)?
+      var alpha: Double
+      var color: (red: Double, green: Double, blue: Double)
+      var opaqueDisplayRGB: (red: Double, green: Double, blue: Double)?
       if let sample {
         let mapped = try request.mapping.apply(to: sample.value)
         guard mapped.red.isFinite, mapped.green.isFinite, mapped.blue.isFinite,
@@ -63,6 +64,20 @@ public enum ReferenceScalarPlaneRenderer {
         color = (0, 0, 0)
         alpha = 0
         opaqueDisplayRGB = nil
+      }
+      if alpha > 0, let masking {
+        let column = index % request.viewport.columns, row = index / request.viewport.columns
+        if try !masking.allows(column: column, row: row) {
+          alpha = 0
+          color = (0, 0, 0)
+          opaqueDisplayRGB = nil
+        } else if let overlay = try masking.appearance(column: column, row: row), overlay.opacity > 0 {
+          let remaining = 1 - overlay.opacity
+          color = (color.red * remaining + overlay.red * overlay.opacity,
+            color.green * remaining + overlay.green * overlay.opacity,
+            color.blue * remaining + overlay.blue * overlay.opacity)
+          opaqueDisplayRGB = nil
+        }
       }
       let backgroundWeight = background.opacity * (1 - alpha)
       let red = color.red * alpha + background.red * backgroundWeight

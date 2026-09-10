@@ -179,7 +179,7 @@ public final class MetalRenderContext {
     request: ScalarPlaneRenderRequest,
     residentField: MetalResidentScalarFieldHandle,
     maximumSampleCount: UInt64,
-    reservationIdentity: ResourceReservationIdentity
+    reservationIdentity: ResourceReservationIdentity, residentMaskData: MetalResidentMaskDataHandle? = nil
   ) async throws -> MetalScalarPlaneExecutionObservation {
     try Task.checkCancellation()
     try beginSourceOperation()
@@ -187,7 +187,7 @@ public final class MetalRenderContext {
     let result = try await executor.executeScalarPlaneFloat32(
       request: request, residentField: residentField, residency: residency,
       maximumSampleCount: maximumSampleCount, ledger: ledger,
-      reservationIdentity: reservationIdentity)
+      reservationIdentity: reservationIdentity, residentMaskData: residentMaskData)
     try Task.checkCancellation()
     try requireOpen()
     return result

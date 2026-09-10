@@ -240,10 +240,10 @@ struct MetalScalarPlanePresentationTests {
       outputProfile: profile ?? request.outputProfile, outputIntent: intent ?? request.outputIntent, rounding: request.rounding)
   }
 
-  private func attachmentPixels(_ request: ScalarPlaneRenderRequest) async throws -> [UInt8] {
+  func attachmentPixels(_ request: ScalarPlaneRenderRequest) async throws -> [UInt8] {
     let executor = try MetalVolumeExecutor()
     let ledger = try ledger()
-    let plan = try MetalScalarPlanePlan(request: request, maximumSampleCount: UInt64(request.viewport.pixelCount))
+    let plan = try MetalScalarPlanePlan(request: request, maximumSampleCount: UInt64(request.viewport.pixelCount) + UInt64(try request.masking?.maximumSampleCount(pixelCount: request.viewport.pixelCount) ?? 0))
     let bytes = try await executor.modeledScalarPlaneBytes(plan, includingSource: true, ledger: ledger)
     let permit = try await ledger.reserve(.init(opaqueIdentity: opaque("numeric")), requestedBytes: bytes)
     do {

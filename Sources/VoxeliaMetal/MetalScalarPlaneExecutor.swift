@@ -29,6 +29,7 @@ public struct MetalScalarPlaneExecutionObservation: Sendable {
   /// Nil for an explicitly transient upload. Resource byte fields above cover
   /// this call's allocations; an already retained source is reported separately.
   public let residentField: MetalResidentScalarFieldHandle?
+  public let residentMaskData: MetalResidentMaskDataHandle?
   public let residentSourceAllocatedBytes: UInt64
 }
 
@@ -68,29 +69,34 @@ extension MetalVolumeExecutor {
     residency: MetalVolumeResidency,
     maximumSampleCount: UInt64,
     ledger: BoundedResourceLedger,
-    reservationIdentity: ResourceReservationIdentity
+    reservationIdentity: ResourceReservationIdentity,
+    residentMaskData: MetalResidentMaskDataHandle? = nil
   ) async throws -> MetalScalarPlaneExecutionObservation {
     let plan = try scalarPlanePlan(request: request, maximumSampleCount: maximumSampleCount)
     let use = try await residency.acquire(
       residentField, expectedSourceIdentity: plan.source.identity,
       expectedDeviceRegistryID: deviceRegistryID, expectedLedgerIdentity: ledger.ledgerIdentity)
     var ownsUse = true
+    var maskUse: MetalResidentMaskDataUseToken?
     var resourcePermit: ResourceReservationPermit?
     do {
+      maskUse = try await acquirePlaneMaskUse(request.masking, handle: residentMaskData, residency: residency, ledger: ledger)
       try Task.checkCancellation()
-      let bytes = try modeledScalarPlaneBytes(plan, includingSource: false, ledger: ledger)
+      let bytes = try modeledScalarPlaneBytes(plan, includingSource: false, includingMasks: false, ledger: ledger)
       let permit = try await ledger.reserve(reservationIdentity, requestedBytes: bytes)
       resourcePermit = permit
       let observation = try await executeBorrowedScalarPlane(
         request: request, plan: plan,
-        use: use, residency: residency, permit: permit)
+        use: use, maskUse: maskUse, residency: residency, permit: permit)
       try await ledger.release(permit)
       resourcePermit = nil
+      if let token = maskUse { try await residency.release(token); maskUse = nil }
       ownsUse = false
       try await residency.release(use)
       return observation
     } catch {
       if let resourcePermit { try? await ledger.release(resourcePermit) }
+      if let maskUse { try? await residency.release(maskUse) }
       if ownsUse { try? await residency.release(use) }
       throw error
     }
@@ -100,12 +106,14 @@ extension MetalVolumeExecutor {
   /// owner releases its use token, including an optimized-Release error unwind.
   private func executeBorrowedScalarPlane(
     request: ScalarPlaneRenderRequest, plan: MetalScalarPlanePlan,
-    use: MetalResidentScalarFieldUseToken, residency: MetalVolumeResidency,
+    use: MetalResidentScalarFieldUseToken, maskUse: MetalResidentMaskDataUseToken?, residency: MetalVolumeResidency,
     permit: ResourceReservationPermit
   ) async throws -> MetalScalarPlaneExecutionObservation {
     let lease = try await residency.borrow(use)
+    let maskLease: MetalResidentMaskDataLease?
+    if let maskUse { maskLease = try await residency.borrow(maskUse) } else { maskLease = nil }
     return try unsafe executeScalarPlane(
-      request: request, plan: plan, permit: permit, resident: lease)
+      request: request, plan: plan, permit: permit, resident: lease, residentMask: maskLease)
   }
 
   private func scalarPlanePlan(
@@ -124,10 +132,11 @@ extension MetalVolumeExecutor {
 
   func modeledScalarPlaneBytes(
     _ plan: MetalScalarPlanePlan,
-    includingSource: Bool, ledger: BoundedResourceLedger
+    includingSource: Bool, includingMasks: Bool = true, ledger: BoundedResourceLedger
   ) throws -> UInt64 {
     var requested: UInt64 = 0
-    for length in plan.lengths.dropFirst(includingSource ? 0 : 1) {
+    for (index, length) in plan.lengths.enumerated() {
+      if index == 0 && !includingSource || index == 5 && !includingMasks { continue }
       guard length <= device.maxBufferLength else { throw MetalContractError.resourceSizeOverflow }
       let size = device.heapBufferSizeAndAlign(length: length, options: .storageModeShared).size
       guard size > 0, let bytes = UInt64(exactly: size) else {
@@ -145,10 +154,11 @@ extension MetalVolumeExecutor {
   @unsafe
   private func executeScalarPlane(
     request: ScalarPlaneRenderRequest, plan: MetalScalarPlanePlan,
-    permit: ResourceReservationPermit, resident: MetalResidentScalarFieldLease? = nil
+    permit: ResourceReservationPermit, resident: MetalResidentScalarFieldLease? = nil,
+    residentMask: MetalResidentMaskDataLease? = nil
   ) throws -> MetalScalarPlaneExecutionObservation {
     let frame = try unsafe renderScalarPlaneFloat32(
-      request: request, plan: plan, permit: permit, resident: resident)
+      request: request, plan: plan, permit: permit, resident: resident, residentMask: residentMask)
     let bytes = try binary64Bytes(
       unsafe outputPixels(buffer: frame.outputBuffer, count: request.viewport.pixelCount))
     try Task.checkCancellation()
@@ -163,8 +173,8 @@ extension MetalVolumeExecutor {
       requestedResourceBytes: permit.footprint.requestedBytes,
       accountedResourceBytes: permit.footprint.accountedBytes,
       actualAllocatedBytes: frame.actualAllocatedBytes, shaderManifest: shaderManifest,
-      residentField: resident?.useToken.handle,
-      residentSourceAllocatedBytes: resident?.actualAllocatedBytes ?? 0)
+      residentField: resident?.useToken.handle, residentMaskData: residentMask?.useToken.handle,
+      residentSourceAllocatedBytes: (resident?.actualAllocatedBytes ?? 0) + (residentMask?.actualAllocatedBytes ?? 0))
   }
 
   /// One compute implementation for explicit readback and direct presentation.
@@ -173,7 +183,7 @@ extension MetalVolumeExecutor {
   func renderScalarPlaneFloat32(
     request: ScalarPlaneRenderRequest, plan: MetalScalarPlanePlan,
     permit: ResourceReservationPermit, resident: MetalResidentScalarFieldLease? = nil,
-    physicalLifetime: MetalPhysicalAllocationLifetimeProbe? = nil
+    physicalLifetime: MetalPhysicalAllocationLifetimeProbe? = nil, residentMask: MetalResidentMaskDataLease? = nil
   ) throws -> PreparedPresentationFrame {
     try Task.checkCancellation()
     let started = DispatchTime.now().uptimeNanoseconds
@@ -193,7 +203,16 @@ extension MetalVolumeExecutor {
       let tables = device.makeBuffer(length: plan.lengths[3], options: .storageModeShared),
       let output = device.makeBuffer(length: plan.lengths[4], options: .storageModeShared)
     else { throw MetalContractError.resourceAllocationFailed }
-    let frameBuffers = [vectors, counts, tables, output]
+    let mask: (any MTLBuffer)?
+    if let residentMask { mask = residentMask.buffer.buffer }
+    else if let masking = request.masking {
+      guard let buffer = device.makeBuffer(length: masking.selection.data.packedByteCount, options: .storageModeShared)
+      else { throw MetalContractError.resourceAllocationFailed }
+      try unsafe MetalVolumeMaskSource(data: masking.selection.data).fill(buffer)
+      mask = buffer
+    } else { mask = nil }
+    let transientMasks = residentMask == nil ? mask.map { [$0] } ?? [] : []
+    let frameBuffers = [vectors, counts, tables, output] + transientMasks
     let actual = try allocatedBytes(resident == nil ? [source] + frameBuffers : frameBuffers)
     guard actual <= permit.footprint.accountedBytes else {
       throw MetalContractError.resourceAllocationFailed
@@ -211,6 +230,7 @@ extension MetalVolumeExecutor {
     encoder.setBuffer(tables, offset: 0, index: 3)
     encoder.setBuffer(output, offset: 0, index: 4)
     encoder.setBuffer(counts, offset: plan.errorRow * 16, index: 5)
+    encoder.setBuffer(mask ?? counts, offset: 0, index: 6)
     let width = max(1, min(scalarPlanePipeline.threadExecutionWidth, request.viewport.columns))
     let height = max(
       1,
@@ -243,13 +263,13 @@ extension MetalVolumeExecutor {
     } else {
       encoding = .linearWithSpatialDither // Unused by explicit offscreen readback.
     }
-    let retained = resident == nil ? [source, tables] : [tables]
+    let retained = (resident == nil ? [source, tables] : [tables]) + transientMasks
     return try PreparedPresentationFrame(
       outputBuffer: output, countBuffer: counts, vectorBuffer: vectors,
       cpuEncodingDuration: .init(nanoseconds: max(1, committed - started)),
       gpuRenderDuration: duration, actualAllocatedBytes: actual,
       retainedBuffers: retained, physicalLifetime: physicalLifetime,
-      trackedAllocationCount: physicalLifetime == nil ? 0 : (resident == nil ? 5 : 4),
+      trackedAllocationCount: physicalLifetime == nil ? 0 : (resident == nil ? 5 : 4) + transientMasks.count,
       displayEncoding: encoding)
   }
 }
@@ -285,9 +305,11 @@ struct MetalScalarPlanePlan {
     }
     let (work, overflow) = UInt64(request.viewport.pixelCount).multipliedReportingOverflow(
       by: UInt64(sampling.depth.sampleCount))
-    guard !overflow else { throw ScalarPlaneContractError.workOverflow }
-    guard work <= maximumSampleCount else { throw ScalarPlaneContractError.sampleBudgetExceeded }
-    samples = work
+    let maskWork = try request.masking?.maximumSampleCount(pixelCount: request.viewport.pixelCount) ?? 0
+    let (totalWork, totalOverflow) = work.addingReportingOverflow(UInt64(maskWork))
+    guard !overflow, !totalOverflow else { throw ScalarPlaneContractError.workOverflow }
+    guard totalWork <= maximumSampleCount else { throw ScalarPlaneContractError.sampleBudgetExceeded }
+    samples = totalWork
     let transform = try sampling.field.volume.geometry.indexToWorld.inverted()
     let grid = sampling.grid
     let origin = try transform.transform(grid.frame.origin)
@@ -367,16 +389,23 @@ struct MetalScalarPlanePlan {
       controls.append(header)
       rows.append(vector)
     }
+    if let masking = request.masking {
+      rows += try MetalPlaneMasking.rows(masking, grid: grid)
+      controls[2].w |= 0x100
+      controls.append(SIMD4(UInt32(masking.depth.sampleCount), UInt32(masking.reduction.rawValue), 0, 0))
+    }
     errorRow = controls.count
     controls.append(.zero) // GPU error word has a disjoint row in the same allocation.
     vectors = rows
     counts = controls
     stages = descriptions
-    lengths = try [
+    var allocations = try [
       Self.product(voxels, 4), Self.product(rows.count, 16),
       Self.product(controls.count, 16), Self.product(max(1, tableCount), 16),
       Self.product(request.viewport.pixelCount, 16),
     ]
+    if let masking = request.masking { allocations.append(masking.selection.data.packedByteCount) }
+    lengths = allocations
   }
 
   @unsafe

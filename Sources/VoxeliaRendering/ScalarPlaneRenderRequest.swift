@@ -74,6 +74,7 @@ public struct ScalarPlaneRenderRequest: Sendable {
   public let outputProfile: RenderOutputProfile
   public let outputIntent: RenderOutputIntent
   public let rounding: ScalarPlaneOutputRounding
+  public let masking: RenderPlaneMasking?
   public let viewport: RenderViewport
   public let contentIdentity: VoxeliaDigest
 
@@ -82,12 +83,12 @@ public struct ScalarPlaneRenderRequest: Sendable {
     mappingColorEncoding: RenderColorEncoding, coverage: ScalarPlaneOutputCoverage,
     background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
     outputIntent: RenderOutputIntent,
-    rounding: ScalarPlaneOutputRounding = .nearestEven
+    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil
   ) throws {
     try self.init(
       sampling: sampling, displayPipeline: .init(mapping: displayMapping),
       mappingColorEncoding: mappingColorEncoding, coverage: coverage, background: background,
-      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding)
+      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking)
   }
 
   public init(
@@ -95,12 +96,12 @@ public struct ScalarPlaneRenderRequest: Sendable {
     mappingColorEncoding: RenderColorEncoding, coverage: ScalarPlaneOutputCoverage,
     background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
     outputIntent: RenderOutputIntent,
-    rounding: ScalarPlaneOutputRounding = .nearestEven
+    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil
   ) throws {
     try self.init(
       sampling: sampling, mapping: .intensity(displayPipeline),
       mappingColorEncoding: mappingColorEncoding, coverage: coverage, background: background,
-      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding)
+      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking)
   }
 
   public init(
@@ -108,7 +109,7 @@ public struct ScalarPlaneRenderRequest: Sendable {
     mappingColorEncoding: RenderColorEncoding, coverage: ScalarPlaneOutputCoverage,
     background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
     outputIntent: RenderOutputIntent,
-    rounding: ScalarPlaneOutputRounding = .nearestEven
+    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil
   ) throws {
     let range = mapping.outputRange
     guard range == .normalized else { throw ScalarPlaneContractError.mappingRangeMustBeNormalized }
@@ -120,6 +121,8 @@ public struct ScalarPlaneRenderRequest: Sendable {
     self.outputProfile = outputProfile
     self.outputIntent = outputIntent
     self.rounding = rounding
+    self.masking = masking
+    try masking?.validate(grid: sampling.grid)
     viewport = try RenderViewport(columns: sampling.grid.columns, rows: sampling.grid.rows)
     var encoder = CanonicalDigestEncoder(
       domain: try VoxeliaDigestDomain("voxelia.rendering.scalar-plane-request.v2"))
@@ -134,12 +137,17 @@ public struct ScalarPlaneRenderRequest: Sendable {
     encoder.append(outputProfile.componentEncoding.rawValue)
     encoder.append(outputIntent.rawValue)
     encoder.append(rounding.rawValue)
+    if let masking {
+      encoder.append(UInt32(0x504D_0001))
+      encoder.append(masking.contentIdentity)
+    }
     contentIdentity = encoder.finalize()
   }
 }
 
 /// Limits for one explicit CPU reference evaluation. Working bytes cover the
-/// simultaneous sample-result and encoded-output payloads, excluding already
+/// simultaneous sample-result, encoded-output and optional prepared mask-sampler
+/// payloads, excluding already
 /// owned source bytes, mapping tables and allocator bookkeeping. This is not a
 /// Metal resource admission or a whole-process memory envelope.
 public struct ScalarPlaneReferenceBudget: Hashable, Sendable {
@@ -183,18 +191,23 @@ public struct ScalarPlaneReferenceAdmission: Hashable, Sendable {
       by: MemoryLayout<ScalarSample?>.stride)
     let (bytes, byteOverflow) = pixels.multipliedReportingOverflow(
       by: request.outputProfile.bytesPerPixel)
-    let (working, workingOverflow) = sampleBytes.addingReportingOverflow(bytes)
-    guard !workOverflow, !sampleOverflow, !byteOverflow, !workingOverflow else {
+    let maskSamples = try request.masking?.maximumSampleCount(pixelCount: pixels) ?? 0
+    let (totalSamples, totalSampleOverflow) = samples.addingReportingOverflow(maskSamples)
+    let maskBytes = try request.masking?.samplerPayloadBytes ?? 0
+    let (baseWorking, baseWorkingOverflow) = sampleBytes.addingReportingOverflow(bytes)
+    let (working, workingOverflow) = baseWorking.addingReportingOverflow(maskBytes)
+    guard !workOverflow, !sampleOverflow, !byteOverflow, !workingOverflow,
+      !totalSampleOverflow, !baseWorkingOverflow else {
       throw ScalarPlaneContractError.workOverflow
     }
-    guard samples <= budget.maximumSampleCount else {
+    guard totalSamples <= budget.maximumSampleCount else {
       throw ScalarPlaneContractError.sampleBudgetExceeded
     }
     guard working <= budget.maximumWorkingBytes else {
       throw ScalarPlaneContractError.workingByteBudgetExceeded
     }
     requestIdentity = request.contentIdentity
-    sampleCount = samples
+    sampleCount = totalSamples
     samplePayloadBytes = sampleBytes
     outputBytes = bytes
     workingPayloadBytes = working

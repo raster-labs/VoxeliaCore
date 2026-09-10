@@ -167,6 +167,16 @@
       "destination": "VoxeliaRendering generic mask contracts; existing VoxeliaCPU and VoxeliaMetal rendering and shared residency",
       "implementation": "Independently authored packed-bit selection and ordered classification overrides through the existing volume march. One generic upload publication path serves scalar fields and mask data, preserving typed handles and lease accounting. No legacy source, medical meaning, DICOM interpretation or scalar rewrite.",
       "tests": "Analytical compositing, CPU/GPU comparison including source exclusion and displaced original mask geometry, exact nearest boundaries, caller budgets, typed resident refusals, reuse and physical/accounted cleanup. Existing full owner gates remain mandatory."
+    },
+    {
+      "id": "C32-shared-plane-mask-rendering",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "f8481ca67daf1477859cd936e358304e47b37a75",
+      "sourcePath": "Sources/VoxeliaRendering/RenderVolumeMasking.swift; Sources/VoxeliaMetal/MetalScalarPlaneExecutor.swift; Shaders/VoxeliaVolume.metal",
+      "concept": "Categorical masks share their original world geometry and residency across volume, plane and slab views; domain meaning remains upstream.",
+      "destination": "VoxeliaRendering explicit plane-mask planning; existing VoxeliaCPU and VoxeliaMetal plane execution",
+      "implementation": "Independently authored explicit any/all depth reduction and linear-light tint, reusing packed mask lookup and shared source leases. No legacy code, source applicability, medical policy or DICOM model copied.",
+      "tests": "Analytical scalar coverage/exclusion and ordered tint; 48 CPU/GPU cases; independent mask geometry; encoded zero-opacity ties and actual sRGB attachment; work/payload overflow and unrepresentable depth; typed residency reuse/refusal/close. Full owner gates remain mandatory."
     }
   ]
 }

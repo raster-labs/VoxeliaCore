@@ -1095,3 +1095,26 @@ compiler or legacy backend. Append conceptual reuse and replay the predecessor.
 Full owner verification precedes downstream adoption. Synthetic readback and
 scheduled-presentation evidence are not product, on-glass mask, performance,
 clinical or release qualification.
+
+
+## Consolidation shared plane masking
+
+The full owner milestone authorizes generic ordered mask tint and visibility
+through existing scalar plane execution from f8481ca67daf1477859cd936e358304e47b37a75.
+Reuse immutable packed mask identity, original world geometry, nearest sampling,
+the shared resource owner and existing CPU/Metal plane kernel and presentation.
+Mask depth and any/all reduction are explicit and independent of scalar
+projection. Tint straight linear RGB once, preserving scalar coverage and
+exclusion. Zero opacity preserves the encoded opaque fast path. Account scalar
+and mask work and prepared sampler payload before allocation. Retained mask
+handles must match the request, device and ledger; both uses join on every exit.
+Reject unrepresentable device depth ranges before resource admission.
+
+Core owns no segment meaning, source applicability, medical projection policy
+or DICOM interpretation. Preserve package graph, prior sampling and volume mask
+contracts, historical witnesses and records. The existing attachment helper may
+be made test-module visible with an exact additional mask-work allowance only.
+Append conceptual reuse and replay the predecessor; bind all five rebuilt
+shader artifacts. Full owner verification precedes downstream adoption. These
+synthetic reference, attachment and scheduled tests do not establish product
+2D segmentation, on-glass mask, broader profile, performance or release gates.

@@ -294,6 +294,28 @@ static bool voxeliaClippingContains(const float3 displacement, const device floa
 
 // Byte addressing preserves independent, overlapping binary fields without
 // interpolating categorical values or expanding the source to floats.
+struct VoxeliaMaskLocation {
+    bool inside;
+    uint voxel;
+    uint stride;
+};
+
+static VoxeliaMaskLocation voxeliaMaskLocation(const float3 displacement, const device float4 *maskRows) {
+    const float3 delta = displacement - maskRows[1].xyz;
+    const float3 maskIndex = float3(dot(delta, maskRows[2].xyz) / maskRows[2].w,
+        dot(delta, maskRows[3].xyz) / maskRows[3].w, dot(delta, maskRows[4].xyz) / maskRows[4].w);
+    const uint3 maskDimensions = uint3(maskRows[5].xyz);
+    const bool inside = all(isfinite(maskIndex)) && all(maskIndex >= float3(-0.5f))
+        && all(maskIndex < float3(maskDimensions) - 0.5f);
+    uint voxel = 0u;
+    if (inside) {
+        const float3 lower = floor(maskIndex);
+        const uint3 nearest = uint3(lower + select(float3(0.0f), float3(1.0f), maskIndex - lower >= 0.5f));
+        voxel = (nearest.z * maskDimensions.y + nearest.y) * maskDimensions.x + nearest.x;
+    }
+    return {inside, voxel, as_type<uint>(maskRows[0].w)};
+}
+
 static bool voxeliaMaskBit(const device uchar *bytes, const uint mask, const uint stride, const uint voxel) {
     return (bytes[mask * stride + voxel / 8u] & (1u << (voxel % 8u))) != 0u;
 }
@@ -404,18 +426,10 @@ kernel void voxeliaVolumeRaycast(
         uint maskVoxel = 0u;
         uint maskStride = 0u;
         if (hasMasking) {
-            const float3 delta = displacement - maskRows[1].xyz;
-            const float3 maskIndex = float3(dot(delta, maskRows[2].xyz) / maskRows[2].w,
-                dot(delta, maskRows[3].xyz) / maskRows[3].w, dot(delta, maskRows[4].xyz) / maskRows[4].w);
-            const uint3 maskDimensions = uint3(maskRows[5].xyz);
-            maskInside = all(isfinite(maskIndex)) && all(maskIndex >= float3(-0.5f))
-                && all(maskIndex < float3(maskDimensions) - 0.5f);
-            maskStride = as_type<uint>(maskRows[0].w);
-            if (maskInside) {
-                const float3 lower = floor(maskIndex);
-                const uint3 nearest = uint3(lower + select(float3(0.0f), float3(1.0f), maskIndex - lower >= 0.5f));
-                maskVoxel = (nearest.z * maskDimensions.y + nearest.y) * maskDimensions.x + nearest.x;
-            }
+            const VoxeliaMaskLocation location = voxeliaMaskLocation(displacement, maskRows);
+            maskInside = location.inside;
+            maskVoxel = location.voxel;
+            maskStride = location.stride;
             if (maskRows[0].x >= 0.0f) {
                 const bool visible = maskInside
                     ? voxeliaMaskBit(maskBytes, uint(maskRows[0].x), maskStride, maskVoxel)
@@ -884,6 +898,23 @@ static float3 planeEncodedRGB(float3 linear) {
                   12.92f * linear, linear <= float3(0.0031308f));
 }
 
+// Plane masking uses the same categorical world geometry and packed lookup as
+// volume masking. The caller supplies a separate depth grid and any/all rule.
+static bool voxeliaPlaneMaskMembership(const device uchar *bytes, const device float4 *rows,
+    const device float4 *grid, const uint4 control, const uint2 pixel, const uint mask, const bool outside) {
+    const float3 base = float(pixel.x) * grid[0].xyz + float(pixel.y) * grid[1].xyz;
+    for (uint index = 0u; index < control.x; ++index) {
+        const float fraction = control.x == 1u ? 0.0f : float(index) / float(control.x - 1u);
+        const float offset = index == 0u ? grid[3].x :
+            (index == control.x - 1u ? grid[3].y : grid[3].x + (grid[3].y - grid[3].x) * fraction);
+        const VoxeliaMaskLocation location = voxeliaMaskLocation(base + grid[2].xyz * offset, rows);
+        const bool included = location.inside ? voxeliaMaskBit(bytes, mask, location.stride, location.voxel) : outside;
+        if (control.y == 0u && included) return true;
+        if (control.y == 1u && !included) return false;
+    }
+    return control.y == 1u;
+}
+
 kernel void voxeliaScalarPlane(
     const device float *samples [[buffer(0)]],
     const device float4 *vectors [[buffer(1)]],
@@ -891,6 +922,7 @@ kernel void voxeliaScalarPlane(
     const device float4 *tables [[buffer(3)]],
     device float4 *output [[buffer(4)]],
     device atomic_uint *error [[buffer(5)]],
+    const device uchar *maskBytes [[buffer(6)]],
     uint2 pixel [[thread_position_in_grid]]
 ) {
     if (any(pixel >= counts[1].xy)) return;
@@ -940,6 +972,32 @@ kernel void voxeliaScalarPlane(
         if (counts[2].z != 0) color = planeLinearRGB(color);
         alpha = counts[2].y == 0 ? 1.0f : clamp(coverageSum / float(counts[1].z), 0.0f, 1.0f);
     }
+    bool tinted = false;
+    if (alpha > 0.0f && (counts[2].w & 0x100u) != 0u) {
+        const uint stages = counts[2].x * 2u;
+        const device float4 *grid = vectors + 6u + stages;
+        const device float4 *maskRows = grid + 4u;
+        const uint4 control = counts[3u + stages];
+        const bool visible = maskRows[0].x < 0.0f || voxeliaPlaneMaskMembership(maskBytes, maskRows, grid,
+            control, pixel, uint(maskRows[0].x), maskRows[0].y > 0.5f);
+        if (!visible) {
+            alpha = 0.0f;
+            color = float3(0.0f);
+        } else {
+            for (uint style = uint(maskRows[0].z); style > 0u; --style) {
+                const uint offset = 6u + (style - 1u) * 2u;
+                if (voxeliaPlaneMaskMembership(maskBytes, maskRows, grid, control, pixel,
+                    uint(maskRows[offset].x), false)) {
+                    const float4 overlay = maskRows[offset + 1u];
+                    if (overlay.w > 0.0f) {
+                        color = color * (1.0f - overlay.w) + overlay.xyz * overlay.w;
+                        tinted = true;
+                    }
+                    break;
+                }
+            }
+        }
+    }
     const float backgroundWeight = vectors[5].w * (1.0f - alpha);
     float4 result = float4(color * alpha + vectors[5].xyz * backgroundWeight, alpha + backgroundWeight);
     if (!all(isfinite(result)) || any(result < float4(0.0f)) || any(result > float4(1.0f))) {
@@ -947,11 +1005,12 @@ kernel void voxeliaScalarPlane(
     }
     // Explicit integer output: preserve already encoded opaque classification
     // at ties. Composited values cross the forward transfer exactly once.
-    if (counts[2].w != 0u) {
-        const float3 encoded = counts[2].z != 0u && alpha == 1.0f
+    const uint rounding = counts[2].w & 0xFFu;
+    if (rounding != 0u) {
+        const float3 encoded = counts[2].z != 0u && alpha == 1.0f && !tinted
             ? mappedColor : planeEncodedRGB(result.xyz);
         const float4 scaled = clamp(float4(encoded, result.w), 0.0f, 1.0f) * 255.0f;
-        const float4 codes = counts[2].w == 1u ? rint(scaled) : floor(scaled + 0.5f);
+        const float4 codes = rounding == 1u ? rint(scaled) : floor(scaled + 0.5f);
         result = codes / 255.0f;
     }
     output[pixel.x + pixel.y * counts[1].x] = result;

@@ -556,7 +556,7 @@ public final class MetalRenderSession {
     plane: ScalarPlaneRenderRequest,
     residentField: MetalResidentScalarFieldHandle,
     maximumSampleCount: UInt64,
-    presentationEvidence: RenderPresentationEvidence = .onGlass
+    presentationEvidence: RenderPresentationEvidence = .onGlass, residentMaskData: MetalResidentMaskDataHandle? = nil
   ) async throws -> MetalScalarPlaneDirectPresentationDecision {
     try beginOperation()
     defer { finishOperation() }
@@ -578,7 +578,7 @@ public final class MetalRenderSession {
         executionGate: executionGate, presentationAuthority: presentationAuthority,
         target: target, ledger: ledger,
         reservationIdentity: frameReservationIdentity(ticket: ticket, requestIdentity: plane.contentIdentity),
-        evidence: presentationEvidence, onGlass: onGlass)
+        evidence: presentationEvidence, onGlass: onGlass, residentMaskData: residentMaskData)
       switch result {
       case .presented: increment(&presentedFrameTotal)
       case .executionSuppressed, .presentationSuppressed: increment(&suppressedFrameTotal)
