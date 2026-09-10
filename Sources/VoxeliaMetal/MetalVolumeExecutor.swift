@@ -1061,6 +1061,7 @@ public actor MetalVolumeExecutor {
         Self.packedLighting(request.scene),
         (volume.storedValueExclusion.lowerBound == nil ? 0 : 1)
           + (request.scene.region == nil ? 0 : 2)
+          + (request.scene.clipping == nil ? 0 : 4)
       ),
       Self.presentationPolicyRow(
         Self.headlightPolicyRow(request.scene.headlightPolicy, quality: request.quality),
@@ -1068,6 +1069,7 @@ public actor MetalVolumeExecutor {
         history: history
       ),
     ] + (try MetalVoxelRegion.rows(request.scene.region))
+      + (try MetalVolumeClipping.rows(request.scene.clipping, origin: geometry.frame.origin))
     guard
       let x = UInt32(exactly: dimensions.x),
       let y = UInt32(exactly: dimensions.y),
@@ -1166,6 +1168,7 @@ public actor MetalVolumeExecutor {
         Self.packedLighting(request.scene),
         (volume.storedValueExclusion.lowerBound == nil ? 0 : 1)
           + (request.scene.region == nil ? 0 : 2)
+          + (request.scene.clipping == nil ? 0 : 4)
       ),
       try Self.presentationPolicyRow(
         Self.headlightPolicyRow(request.scene.headlightPolicy, quality: request.quality),
@@ -1174,6 +1177,7 @@ public actor MetalVolumeExecutor {
         directive: directive
       ),
     ] + (try MetalVoxelRegion.rows(request.scene.region))
+      + (try MetalVolumeClipping.rows(request.scene.clipping, origin: geometry.frame.origin))
     guard
       let reconstructionRadius = UInt32(
         exactly: request.quality.presentationReconstructionRadius
@@ -1283,7 +1287,8 @@ public actor MetalVolumeExecutor {
       presentationRows: presentationRows,
       samplesPerRay: sampleCount,
       controlRowCount: controlRowCount,
-      vectorRowCount: Self.vectorRowCount + (try MetalVoxelRegion.rows(request.scene.region)).count,
+      vectorRowCount: Self.vectorRowCount + (try MetalVoxelRegion.rows(request.scene.region)).count
+        + (try MetalVolumeClipping.rows(request.scene.clipping, origin: request.scene.volume.geometry.frame.origin)).count,
       countRowCount: Self.presentationCountRowCount,
       outputByteCount: try checkedByteCount(
         count: request.rayRaster.pixelCount,

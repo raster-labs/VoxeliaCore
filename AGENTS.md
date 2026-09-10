@@ -1022,3 +1022,27 @@ this owner increment alone does not establish crop UI, parity or qualification.
 The new Metal refusal also increments the two aggregate closure counts by one.
 Preserve all other assertions and witness bodies; the successor checker binds
 these exact count-only changes against the predecessor.
+
+
+## Consolidation world-space plane and polygon clipping
+
+The full owner milestone authorizes a successor from Core
+c904e2dbd9ee4f9edc53a5c78beaa11e266e5e30 for immutable bounded half-space and
+polygonal-prism sample selection. Generic spatial math and camera construction
+belong to Core; input recognition, simplification, undo history and source
+binding belong to the application. Medical meaning and DICOM interpretation
+remain outside the renderer. Preserve world placement after camera movement,
+closed boundaries, explicit keep/remove semantics and the complete-ray lattice.
+Do not alter source values, interpolation neighbours, gradients or calibration.
+
+Extend existing scene, presentation and interaction identities and both existing
+Metal parameter paths. Optional rows follow the established ten rows and optional
+two crop rows. Preflight accounts every row; binding slots and four resident
+transient buffer owners remain unchanged. Refuse device-precision collapse using
+VOX-MTL-047; only append its historical refusal enumeration and increment the two
+aggregate refusal counts. Rebuild and replay all five source-pinned artifacts.
+Preserve the package graph, earlier sources outside this reviewed inventory,
+records and checkers; append conceptual reuse and replay the exact predecessor.
+Independent geometry, numerical CPU/GPU and full owner checks precede adoption.
+This increment alone does not establish application cutting, full parity,
+performance, clinical, patient-use or release qualification.

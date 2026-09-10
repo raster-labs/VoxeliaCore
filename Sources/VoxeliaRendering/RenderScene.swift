@@ -99,6 +99,7 @@ public struct RenderScene: Hashable, Sendable {
     public let camera: ParallelRenderCamera
     /// Optional non-destructive selection in the volume's continuous voxel coordinates.
     public let region: VoxelRegion3D?
+    public let clipping: RenderVolumeClipping?
     public let transferFunction: RenderTransferFunction
     public let background: RenderLinearRGBA
     public let lighting: RenderVolumeLighting
@@ -118,10 +119,12 @@ public struct RenderScene: Hashable, Sendable {
         camera: ParallelRenderCamera,
         transferFunction: RenderTransferFunction,
         background: RenderLinearRGBA,
-        region: VoxelRegion3D? = nil
+        region: VoxelRegion3D? = nil,
+        clipping: RenderVolumeClipping? = nil
     ) throws {
         try region?.requireDimensions(volume.layout.dimensions)
         self.region = region
+        self.clipping = clipping
         self.volume = volume
         self.camera = camera
         self.transferFunction = transferFunction
@@ -129,8 +132,9 @@ public struct RenderScene: Hashable, Sendable {
         lighting = .none
         headlightPolicy = nil
         var encoder = CanonicalDigestEncoder(
-            domain: try VoxeliaDigestDomain(region == nil
+            domain: try VoxeliaDigestDomain(clipping == nil ? (region == nil
                 ? "voxelia.rendering.scene.v1" : "voxelia.rendering.scene-region.v1")
+                : "voxelia.rendering.scene-clipping.v1")
         )
         encoder.append(volume.contentIdentity)
         encoder.append(camera.contentIdentity)
@@ -140,6 +144,7 @@ public struct RenderScene: Hashable, Sendable {
         try encoder.append(background.blue)
         try encoder.append(background.opacity)
         if let region { encoder.append(region.contentIdentity) }
+        if let clipping { encoder.append(clipping.contentIdentity) }
         contentIdentity = encoder.finalize()
         presentationContentIdentity = try Self.presentationIdentity(
             volume: volume,
@@ -147,7 +152,8 @@ public struct RenderScene: Hashable, Sendable {
             background: background,
             lighting: lighting,
             headlightPolicy: headlightPolicy,
-            region: region
+            region: region,
+            clipping: clipping
         )
     }
 
@@ -157,10 +163,12 @@ public struct RenderScene: Hashable, Sendable {
         transferFunction: RenderTransferFunction,
         background: RenderLinearRGBA,
         lighting: RenderVolumeLighting,
-        region: VoxelRegion3D? = nil
+        region: VoxelRegion3D? = nil,
+        clipping: RenderVolumeClipping? = nil
     ) throws {
         try region?.requireDimensions(volume.layout.dimensions)
         self.region = region
+        self.clipping = clipping
         self.volume = volume
         self.camera = camera
         self.transferFunction = transferFunction
@@ -168,8 +176,9 @@ public struct RenderScene: Hashable, Sendable {
         self.lighting = lighting
         headlightPolicy = nil
         var encoder = CanonicalDigestEncoder(
-            domain: try VoxeliaDigestDomain(region == nil
+            domain: try VoxeliaDigestDomain(clipping == nil ? (region == nil
                 ? "voxelia.rendering.scene.v2" : "voxelia.rendering.scene-region.v2")
+                : "voxelia.rendering.scene-clipping.v2")
         )
         encoder.append(volume.contentIdentity)
         encoder.append(camera.contentIdentity)
@@ -180,6 +189,7 @@ public struct RenderScene: Hashable, Sendable {
         try encoder.append(background.opacity)
         encoder.append(lighting.rawValue)
         if let region { encoder.append(region.contentIdentity) }
+        if let clipping { encoder.append(clipping.contentIdentity) }
         contentIdentity = encoder.finalize()
         presentationContentIdentity = try Self.presentationIdentity(
             volume: volume,
@@ -187,7 +197,8 @@ public struct RenderScene: Hashable, Sendable {
             background: background,
             lighting: lighting,
             headlightPolicy: headlightPolicy,
-            region: region
+            region: region,
+            clipping: clipping
         )
     }
 
@@ -200,13 +211,15 @@ public struct RenderScene: Hashable, Sendable {
         background: RenderLinearRGBA,
         lighting: RenderVolumeLighting,
         headlightPolicy: RenderHeadlightPolicy,
-        region: VoxelRegion3D? = nil
+        region: VoxelRegion3D? = nil,
+        clipping: RenderVolumeClipping? = nil
     ) throws {
         guard lighting == .physicalGradientHeadlight else {
             throw RenderingContractError.invalidHeadlightPolicy
         }
         try region?.requireDimensions(volume.layout.dimensions)
         self.region = region
+        self.clipping = clipping
         self.volume = volume
         self.camera = camera
         self.transferFunction = transferFunction
@@ -214,8 +227,9 @@ public struct RenderScene: Hashable, Sendable {
         self.lighting = lighting
         self.headlightPolicy = headlightPolicy
         var encoder = CanonicalDigestEncoder(
-            domain: try VoxeliaDigestDomain(region == nil
+            domain: try VoxeliaDigestDomain(clipping == nil ? (region == nil
                 ? "voxelia.rendering.scene.v3" : "voxelia.rendering.scene-region.v3")
+                : "voxelia.rendering.scene-clipping.v3")
         )
         encoder.append(volume.contentIdentity)
         encoder.append(camera.contentIdentity)
@@ -227,6 +241,7 @@ public struct RenderScene: Hashable, Sendable {
         encoder.append(lighting.rawValue)
         encoder.append(headlightPolicy.contentIdentity)
         if let region { encoder.append(region.contentIdentity) }
+        if let clipping { encoder.append(clipping.contentIdentity) }
         contentIdentity = encoder.finalize()
         presentationContentIdentity = try Self.presentationIdentity(
             volume: volume,
@@ -234,7 +249,8 @@ public struct RenderScene: Hashable, Sendable {
             background: background,
             lighting: lighting,
             headlightPolicy: headlightPolicy,
-            region: region
+            region: region,
+            clipping: clipping
         )
     }
 
@@ -244,7 +260,8 @@ public struct RenderScene: Hashable, Sendable {
         background: RenderLinearRGBA,
         lighting: RenderVolumeLighting,
         headlightPolicy: RenderHeadlightPolicy?,
-        region: VoxelRegion3D?
+        region: VoxelRegion3D?,
+        clipping: RenderVolumeClipping?
     ) throws -> VoxeliaDigest {
         var encoder = CanonicalDigestEncoder(
             domain: try VoxeliaDigestDomain(headlightPolicy?.gradientFieldFilter != nil
@@ -275,6 +292,10 @@ public struct RenderScene: Hashable, Sendable {
         if let region {
             encoder.append("voxel-region.v1")
             encoder.append(region.contentIdentity)
+        }
+        if let clipping {
+            encoder.append("volume-clipping.v1")
+            encoder.append(clipping.contentIdentity)
         }
         return encoder.finalize()
     }

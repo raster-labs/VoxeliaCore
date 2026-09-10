@@ -72,7 +72,7 @@ struct PH09ConsolidatedAcceptanceTests {
       RenderingRefusalRegistry.all,
       MetalRefusalRegistry.all,
     ].flatMap { $0 }
-    #expect(rows.count == 197)
+    #expect(rows.count == 198)
     #expect(Set(rows.map(\.code)).count == rows.count)
   }
 

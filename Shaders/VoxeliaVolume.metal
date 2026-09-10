@@ -246,6 +246,52 @@ static float3 physicalGradient(
         + zAxis * ((zHigh.value - zLow.value) / (baseline * spacing.z));
 }
 
+// Closed polygon boundary, with the same explicit transverse edge tolerance
+// and half-open crossing rule as Core's independent Double reference geometry.
+static bool voxeliaClippingPolygonContains(
+    const float2 point, const device float4 *vertices, const uint count, const float tolerance
+) {
+    bool inside = false;
+    float2 previous = vertices[count - 1u].xy;
+    for (uint vertexIndex = 0u; vertexIndex < count; ++vertexIndex) {
+        const float2 current = vertices[vertexIndex].xy;
+        const float2 edge = current - previous;
+        const float scale = max(abs(edge.x), abs(edge.y));
+        const float2 unitScale = edge / scale;
+        const float2 delta = point - previous;
+        const float distance = abs(delta.x * unitScale.y - delta.y * unitScale.x) / length(unitScale);
+        if (distance <= tolerance && all(point >= min(previous, current))
+            && all(point <= max(previous, current))) { return true; }
+        if ((previous.y > point.y) != (current.y > point.y)) {
+            const float crossing = previous.x + ((point.y - previous.y) / edge.y) * edge.x;
+            if (point.x < crossing) { inside = !inside; }
+        }
+        previous = current;
+    }
+    return inside;
+}
+
+static bool voxeliaClippingContains(const float3 displacement, const device float4 *rows) {
+    const uint planeCount = uint(rows[0].x), prismCount = uint(rows[0].y);
+    uint offset = 1u;
+    for (uint plane = 0u; plane < planeCount; ++plane) {
+        const float4 point = rows[offset], normal = rows[offset + 1u];
+        const float distance = dot(displacement - point.xyz, normal.xyz);
+        if (normal.w > 0.5f ? distance < -point.w : distance > point.w) { return false; }
+        offset += 2u;
+    }
+    for (uint prism = 0u; prism < prismCount; ++prism) {
+        const float4 origin = rows[offset], xAxis = rows[offset + 1u], yAxis = rows[offset + 2u];
+        const float3 delta = displacement - origin.xyz;
+        const float2 point = float2(dot(delta, xAxis.xyz), dot(delta, yAxis.xyz));
+        const uint count = uint(origin.w);
+        const bool inside = voxeliaClippingPolygonContains(point, rows + offset + 3u, count, yAxis.w);
+        if (xAxis.w > 0.5f ? inside : !inside) { return false; }
+        offset += 3u + count;
+    }
+    return true;
+}
+
 kernel void voxeliaVolumeRaycast(
     const device float *samples [[buffer(0)]],
     const device float4 *controlRows [[buffer(1)]],
@@ -282,6 +328,7 @@ kernel void voxeliaVolumeRaycast(
     const uint sampleOptions = uint(vectors[8].w);
     const bool hasStoredValueExclusion = (sampleOptions & 1u) != 0u;
     const bool hasRegion = (sampleOptions & 2u) != 0u;
+    const bool hasClipping = (sampleOptions & 4u) != 0u;
     // Tenth row: consumer-supplied headlight policy. A non-positive ramp keeps
     // the historical hard shading; the stencil radius is never below one.
     const float gradientConfidenceRamp = vectors[9].x;
@@ -327,6 +374,10 @@ kernel void voxeliaVolumeRaycast(
         // support. Cropping only decides whether this reconstruction position
         // contributes; it does not create a new field or move the sample phase.
         if (hasRegion && (any(index < vectors[10].xyz) || any(index > vectors[11].xyz))) {
+            travelled += sampleLength;
+            continue;
+        }
+        if (hasClipping && !voxeliaClippingContains(displacement, vectors + 10u + (hasRegion ? 2u : 0u))) {
             travelled += sampleLength;
             continue;
         }

@@ -137,6 +137,16 @@
       "destination": "VoxeliaImaging.VoxelRegion3D, VoxeliaRendering, VoxeliaInteraction and existing VoxeliaCPU/VoxeliaMetal paths",
       "implementation": "Independent continuous-voxel closed support bounds, dot-product raster projection and least-squares input mapping. Retain the full sample lattice and original field; no legacy source, camera tuple, normalized-centre approximation or medical policy copied.",
       "tests": "Independent support and projection equations, singleton/reflected/anisotropic geometry, partial opacity composition, original/full-support equality, actual GPU/CPU parity, scene/interaction identities, parameter accounting and device precision refusal."
+    },
+    {
+      "id": "C30-volume-clipping",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "aa4fad8c",
+      "sourcePath": "Packages/OneRender/Sources/OneRender/VolumeRenderSelection.swift; Apps/OneImage-macOS/Sources/OneImageMac/MPRController+VolumeTools.swift",
+      "concept": "Closed half-space and extruded lasso selection remains fixed in world coordinates when the camera changes; cuts compose conjunctively with crop and use bounded budgets.",
+      "destination": "VoxeliaSpatial generic clipping geometry, VoxeliaRendering camera and scene contracts, VoxeliaInteraction state, existing VoxeliaCPU/VoxeliaMetal execution",
+      "implementation": "Independently authored checked half-space, simple polygon validation, even-odd membership and orthonormal camera projection. No legacy implementation or medical/input policy copied.",
+      "tests": "Analytical opacity and lattice preservation; winding, concavity, self-intersection and precision refusals; reflected/anisotropic camera geometry; actual GPU/CPU agreement with crop/exclusion/lighting and world-fixed camera rotation; exact optional-row accounting and identities."
     }
   ]
 }
