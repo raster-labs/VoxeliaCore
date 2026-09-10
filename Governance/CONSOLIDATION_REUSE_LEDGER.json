@@ -84,6 +84,19 @@
       "destination": "VoxeliaSpatial.FiniteVector3D.angleRadians",
       "implementation": "Independently authored atan2 of cross magnitude and dot product after existing scale-safe normalization; no legacy implementation copied and no medical units or selection policy.",
       "tests": "Analytical perpendicular/parallel/opposite cases, reciprocal symmetry, extreme scales, near-collinear resolution and zero-direction refusal."
+    },
+    {
+      "id": "C30-generic-camera-transform",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "44fa930f",
+      "sourcePaths": [
+        "Packages/OneVoxeliaRender/Sources/OneVoxeliaRender/OneVoxeliaCameraInteraction.swift",
+        "Packages/OneVoxeliaRender/Sources/OneVoxeliaRender/OneVoxeliaRequestFactory+Camera.swift"
+      ],
+      "concept": "A generic parallel camera owns centred raster framing and ordered rigid transformations while input limits remain with the consumer.",
+      "destination": "VoxeliaRendering.ParallelRenderCamera",
+      "implementation": "Independently derived checked Spatial vector composition and axis rotations on the existing Core camera. No private vector implementation, millimetre labels, gesture limits or product zoom constants copied.",
+      "tests": "Analytic raster centres and offsets, quarter-turn axes, repeated orthonormality, exact zero-operation identity and arithmetic refusals."
     }
   ]
 }

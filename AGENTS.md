@@ -941,3 +941,15 @@ Medical owns measurement applicability and degree units. No renderer, medical
 meaning, UI, shader or package dependency changes are included. Preserve prior
 source, tests and records; append conceptual reuse and replay the exact
 predecessor. Full owner verification precedes downstream adoption.
+
+## Consolidation generic camera transforms
+
+The full owner milestone authorizes additive framing and transforms on the
+existing ParallelRenderCamera from Core 57791bd7d05c06d83c324c017a807d2332b3239e.
+Core owns centred raster geometry, translation, scale and ordered midpoint orbit.
+Callers retain gesture recognition, batch limits, zoom ranges, axis conventions
+and source applicability. Preserve prior contracts, sources, tests, graph, shaders
+and governance; do not copy product or legacy implementations. Record conceptual
+reuse, independent analytical fixtures and exact predecessor replay. Full owner
+verification is required before adoption. Local evidence does not qualify visual
+equivalence, interaction cadence, clinical use or a release.
