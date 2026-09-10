@@ -115,6 +115,28 @@ public final class MetalRenderContext {
     return footprint
   }
 
+  public func preflightMaskData(_ data: RenderVolumeMaskData) async throws -> ResourceFootprint {
+    try beginSourceOperation()
+    defer { finishSourceOperation() }
+    let footprint = try await residency.preflightMaskData(data)
+    try requireOpen()
+    return footprint
+  }
+
+  public func publishMaskData(_ data: RenderVolumeMaskData) async throws -> MetalResidentMaskDataHandle {
+    try beginSourceOperation()
+    defer { finishSourceOperation() }
+    let handle = try await residency.publishMaskData(data)
+    try requireOpen()
+    return handle
+  }
+
+  public func clear(_ handle: MetalResidentMaskDataHandle) async throws -> MetalVolumeEvictionObservation {
+    try beginSourceOperation()
+    defer { finishSourceOperation() }
+    return try await residency.clear(handle)
+  }
+
   public func preflightScalarFieldFloat32(
     _ field: ScalarImageField, component: Int = 0, values: ScalarSamplingValues
   ) async throws -> ResourceFootprint {

@@ -56,4 +56,5 @@ public enum MetalContractError: Error, Equatable, Sendable {
   case renderContextOwnsSources
   case deviceClippingNotRepresentable
   case deviceRegionNotRepresentable
+  case deviceMaskingNotRepresentable
 }

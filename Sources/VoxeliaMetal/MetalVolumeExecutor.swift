@@ -395,7 +395,8 @@ public actor MetalVolumeExecutor {
     blockRanges: MetalResidentBlockRanges? = nil,
     evidence: RenderPresentationEvidence = .onGlass,
     onGlass: OnGlassSink? = nil,
-    historyDirective: RenderPresentationHistoryDirective = .blend
+    historyDirective: RenderPresentationHistoryDirective = .blend,
+    residentMaskData: MetalResidentMaskDataHandle? = nil
   ) async throws -> MetalResidentDirectPresentationDecision {
     try Task.checkCancellation()
     let request = scheduled.request
@@ -420,9 +421,18 @@ public actor MetalVolumeExecutor {
       expectedLedgerIdentity: ledger.ledgerIdentity
     )
     var transientPermit: ResourceReservationPermit?
+    var maskUseToken: MetalResidentMaskDataUseToken?
     var useReleased = false
     let physicalLifetime = MetalPhysicalAllocationLifetimeProbe()
     do {
+      if let masking = request.scene.masking {
+        guard let residentMaskData else { throw MetalContractError.residentVolumeMissing }
+        maskUseToken = try await residency.acquire(residentMaskData,
+          expectedDataIdentity: masking.data.contentIdentity,
+          expectedDeviceRegistryID: device.registryID, expectedLedgerIdentity: ledger.ledgerIdentity)
+      } else if residentMaskData != nil {
+        throw MetalContractError.residentVolumeContentMismatch
+      }
       let requestedBytes = try modeledResidentFrameResourceBytes(
         for: residentPresentationAllocationShape(request),
         perAllocationGranularityBytes: ledger.budget.allocationGranularityBytes
@@ -469,6 +479,7 @@ public actor MetalVolumeExecutor {
         request: request,
         prepared: prepared,
         useToken: useToken,
+        maskUseToken: maskUseToken,
         residency: residency,
         executionGate: executionGate,
         presentationAuthority: presentationAuthority,
@@ -498,6 +509,10 @@ public actor MetalVolumeExecutor {
       let accountedBytes = permit.footprint.accountedBytes
       try await ledger.release(permit)
       transientPermit = nil
+      if let token = maskUseToken {
+        try await residency.release(token)
+        maskUseToken = nil
+      }
       try await residency.release(useToken)
       useReleased = true
       switch decision {
@@ -534,6 +549,7 @@ public actor MetalVolumeExecutor {
       if physicalOwnershipEnded, let transientPermit {
         try? await ledger.release(transientPermit)
       }
+      if let maskUseToken { try? await residency.release(maskUseToken) }
       if !useReleased {
         try? await residency.release(useToken)
       }
@@ -550,6 +566,7 @@ public actor MetalVolumeExecutor {
     request: RenderRequest,
     prepared: PreparedResidentExecution,
     useToken: MetalResidentVolumeUseToken,
+    maskUseToken: MetalResidentMaskDataUseToken?,
     residency: MetalVolumeResidency,
     executionGate: LatestWinsExecutionGate,
     presentationAuthority: RenderPresentationAuthority,
@@ -563,9 +580,11 @@ public actor MetalVolumeExecutor {
     onGlass: OnGlassSink? = nil
   ) async throws -> ResidentPresentationWorkDecision {
     let residentLease = try await residency.borrow(useToken)
+    let maskLease: MetalResidentMaskDataLease?
+    if let maskUseToken { maskLease = try await residency.borrow(maskUseToken) } else { maskLease = nil }
     let frame = try unsafe renderResidentForPresentation(
       request: request, prepared: prepared, resident: residentLease,
-      permit: permit, physicalLifetime: physicalLifetime, blockRanges: blockRanges)
+      permit: permit, physicalLifetime: physicalLifetime, blockRanges: blockRanges, maskLease: maskLease)
     let result = try RenderResult(
       request: request, output: .presentationCompleted,
       accountedSamples: request.maximumAdmittedSamples)
@@ -585,7 +604,7 @@ public actor MetalVolumeExecutor {
           gpuRenderDuration: frame.gpuRenderDuration,
           gpuPresentationDuration: observation.gpuDuration,
           transientActualAllocatedBytes: frame.actualAllocatedBytes,
-          residentActualAllocatedBytes: residentLease.actualAllocatedBytes))
+          residentActualAllocatedBytes: residentLease.actualAllocatedBytes + (maskLease?.actualAllocatedBytes ?? 0)))
     }
   }
 
@@ -623,6 +642,7 @@ public actor MetalVolumeExecutor {
     let vectors: [SIMD4<Float>]
     let counts: [SIMD4<UInt32>]
     let outputByteCount: Int
+    let masking: RenderVolumeMasking?
   }
 
   final class PreparedPresentationFrame: @unchecked Sendable {
@@ -1046,7 +1066,7 @@ public actor MetalVolumeExecutor {
     }
     let geometry = volume.geometry
     let camera = request.scene.camera
-    let vectors: [SIMD4<Float>] = [
+    var vectors: [SIMD4<Float>] = [
       point(geometry.frame.origin),
       vector(geometry.frame.xAxis, w: geometry.spacing.x),
       vector(geometry.frame.yAxis, w: geometry.spacing.y),
@@ -1062,14 +1082,17 @@ public actor MetalVolumeExecutor {
         (volume.storedValueExclusion.lowerBound == nil ? 0 : 1)
           + (request.scene.region == nil ? 0 : 2)
           + (request.scene.clipping == nil ? 0 : 4)
+          + (request.scene.masking == nil ? 0 : 8)
       ),
       Self.presentationPolicyRow(
         Self.headlightPolicyRow(request.scene.headlightPolicy, quality: request.quality),
         quality: request.quality,
         history: history
       ),
-    ] + (try MetalVoxelRegion.rows(request.scene.region))
-      + (try MetalVolumeClipping.rows(request.scene.clipping, origin: geometry.frame.origin))
+    ]
+    vectors += try MetalVoxelRegion.rows(request.scene.region)
+    vectors += try MetalVolumeClipping.rows(request.scene.clipping, origin: geometry.frame.origin)
+    vectors += try MetalVolumeMasking.rows(request.scene.masking, origin: geometry.frame.origin)
     guard
       let x = UInt32(exactly: dimensions.x),
       let y = UInt32(exactly: dimensions.y),
@@ -1106,7 +1129,8 @@ public actor MetalVolumeExecutor {
         SIMD4(columns, rows, sampleCount, reconstructionRadius),
         SIMD4(columns, rows, request.quality.presentationHistoryWeight > 0 ? 1 : 0, 0),
       ],
-      outputByteCount: outputByteCount
+      outputByteCount: outputByteCount,
+      masking: request.scene.masking
     )
   }
 
@@ -1121,6 +1145,7 @@ public actor MetalVolumeExecutor {
     blockRanges: MetalResidentBlockRanges? = nil
   ) throws -> PreparedResidentExecution {
     let allocationShape = try residentPresentationAllocationShape(request)
+    let blockRanges = request.scene.masking?.appearances.isEmpty == false ? nil : blockRanges
     let spans: (below: Float, above: Float) = blockRanges == nil
       ? (below: 0, above: 0)
       : Self.zeroOpacitySpans(of: request.scene.transferFunction)
@@ -1153,7 +1178,7 @@ public actor MetalVolumeExecutor {
     volumeOriginRow.w = spans.below
     var cameraOriginRow = point(camera.nearPlaneOrigin)
     cameraOriginRow.w = spans.above
-    let vectors: [SIMD4<Float>] = [
+    var vectors: [SIMD4<Float>] = [
       volumeOriginRow,
       vector(geometry.frame.xAxis, w: geometry.spacing.x),
       vector(geometry.frame.yAxis, w: geometry.spacing.y),
@@ -1169,6 +1194,7 @@ public actor MetalVolumeExecutor {
         (volume.storedValueExclusion.lowerBound == nil ? 0 : 1)
           + (request.scene.region == nil ? 0 : 2)
           + (request.scene.clipping == nil ? 0 : 4)
+          + (request.scene.masking == nil ? 0 : 8)
       ),
       try Self.presentationPolicyRow(
         Self.headlightPolicyRow(request.scene.headlightPolicy, quality: request.quality),
@@ -1176,8 +1202,10 @@ public actor MetalVolumeExecutor {
         history: history,
         directive: directive
       ),
-    ] + (try MetalVoxelRegion.rows(request.scene.region))
-      + (try MetalVolumeClipping.rows(request.scene.clipping, origin: geometry.frame.origin))
+    ]
+    vectors += try MetalVoxelRegion.rows(request.scene.region)
+    vectors += try MetalVolumeClipping.rows(request.scene.clipping, origin: geometry.frame.origin)
+    vectors += try MetalVolumeMasking.rows(request.scene.masking, origin: geometry.frame.origin)
     guard
       let reconstructionRadius = UInt32(
         exactly: request.quality.presentationReconstructionRadius
@@ -1288,7 +1316,8 @@ public actor MetalVolumeExecutor {
       samplesPerRay: sampleCount,
       controlRowCount: controlRowCount,
       vectorRowCount: Self.vectorRowCount + (try MetalVoxelRegion.rows(request.scene.region)).count
-        + (try MetalVolumeClipping.rows(request.scene.clipping, origin: request.scene.volume.geometry.frame.origin)).count,
+        + (try MetalVolumeClipping.rows(request.scene.clipping, origin: request.scene.volume.geometry.frame.origin)).count
+        + (try MetalVolumeMasking.rows(request.scene.masking, origin: request.scene.volume.geometry.frame.origin)).count,
       countRowCount: Self.presentationCountRowCount,
       outputByteCount: try checkedByteCount(
         count: request.rayRaster.pixelCount,
@@ -1302,7 +1331,7 @@ public actor MetalVolumeExecutor {
     outputOptions: MTLResourceOptions,
     perAllocationGranularityBytes: UInt64? = nil
   ) throws -> UInt64 {
-    let allocations: [(length: Int, options: MTLResourceOptions)] = [
+    var allocations: [(length: Int, options: MTLResourceOptions)] = [
       (try checkedByteCount(
         count: prepared.samples.count,
         stride: MemoryLayout<Float>.stride
@@ -1321,6 +1350,9 @@ public actor MetalVolumeExecutor {
       ), .storageModeShared),
       (prepared.outputByteCount, outputOptions),
     ]
+    if let masking = prepared.masking {
+      allocations.append((masking.data.packedByteCount, .storageModeShared))
+    }
     var total: UInt64 = 0
     for allocation in allocations {
       let modeled = device.heapBufferSizeAndAlign(
@@ -1468,6 +1500,18 @@ public actor MetalVolumeExecutor {
   }
 
   @unsafe
+  private func makeMaskBuffer(_ masking: RenderVolumeMasking?) throws -> (any MTLBuffer)? {
+    guard let masking else { return nil }
+    let source = MetalVolumeMaskSource(data: masking.data)
+    try source.validateValues()
+    guard let buffer = device.makeBuffer(length: source.byteCount, options: .storageModeShared) else {
+      throw MetalContractError.resourceAllocationFailed
+    }
+    try unsafe source.fill(buffer)
+    return buffer
+  }
+
+  @unsafe
   private func executePrepared(
     request: RenderRequest,
     prepared: PreparedExecution,
@@ -1486,9 +1530,10 @@ public actor MetalVolumeExecutor {
     else {
       throw MetalContractError.resourceAllocationFailed
     }
+    let maskBuffer = try unsafe makeMaskBuffer(prepared.masking)
     let actualAllocated = try allocatedBytes([
       sampleBuffer, controlBuffer, vectorBuffer, countBuffer, outputBuffer,
-    ])
+    ] + (maskBuffer.map { [$0] } ?? []))
     guard let commandBuffer = commandQueue.makeCommandBuffer() else {
       throw MetalContractError.commandEncodingFailed
     }
@@ -1504,6 +1549,7 @@ public actor MetalVolumeExecutor {
     // A transient frame packs no block edge; the kernel never reads slot
     // five and the count buffer stands in for the binding.
     encoder.setBuffer(countBuffer, offset: 0, index: 5)
+    encoder.setBuffer(maskBuffer ?? countBuffer, offset: 0, index: 6)
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
     let threadHeight = max(
       1,
@@ -1581,9 +1627,10 @@ public actor MetalVolumeExecutor {
     else {
       throw MetalContractError.resourceAllocationFailed
     }
+    let maskBuffer = try unsafe makeMaskBuffer(prepared.masking)
     let actualAllocated = try allocatedBytes([
       sampleBuffer, controlBuffer, vectorBuffer, countBuffer, outputBuffer,
-    ])
+    ] + (maskBuffer.map { [$0] } ?? []))
     guard actualAllocated <= permit.footprint.accountedBytes else {
       throw MetalContractError.resourceAllocationFailed
     }
@@ -1601,6 +1648,7 @@ public actor MetalVolumeExecutor {
     // A transient frame packs no block edge; the kernel never reads slot
     // five and the count buffer stands in for the binding.
     encoder.setBuffer(countBuffer, offset: 0, index: 5)
+    encoder.setBuffer(maskBuffer ?? countBuffer, offset: 0, index: 6)
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
     let threadHeight = max(
       1,
@@ -1636,7 +1684,8 @@ public actor MetalVolumeExecutor {
     resident: MetalResidentVolumeLease,
     permit: ResourceReservationPermit,
     physicalLifetime: MetalPhysicalAllocationLifetimeProbe,
-    blockRanges: (any MTLBuffer)? = nil
+    blockRanges: (any MTLBuffer)? = nil,
+    maskLease: MetalResidentMaskDataLease? = nil
   ) throws -> PreparedPresentationFrame {
     let filter = request.scene.headlightPolicy?.gradientFieldFilter ?? .none
     guard filter == .none || resident.useToken.handle.gradientFieldFilter == filter else {
@@ -1679,6 +1728,7 @@ public actor MetalVolumeExecutor {
     // Without block ranges the packed edge is zero and the kernel never reads
     // slot five; the count buffer stands in so every binding is satisfied.
     encoder.setBuffer(blockRanges ?? countBuffer, offset: 0, index: 5)
+    encoder.setBuffer(maskLease?.buffer.buffer ?? countBuffer, offset: 0, index: 6)
     let rayColumns = Int(prepared.allocationShape.viewportColumns)
     let rayRows = Int(prepared.allocationShape.viewportRows)
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, rayColumns))

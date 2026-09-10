@@ -18,6 +18,7 @@ public struct InteractionRenderState: Hashable, Sendable {
     public let transferFunction: RenderTransferFunction
     public let region: VoxelRegion3D?
     public let clipping: RenderVolumeClipping?
+    public let masking: RenderVolumeMasking?
     public let contentIdentity: VoxeliaDigest
 
     public init(
@@ -25,13 +26,15 @@ public struct InteractionRenderState: Hashable, Sendable {
         viewport: RenderViewport,
         transferFunction: RenderTransferFunction,
         region: VoxelRegion3D? = nil,
-        clipping: RenderVolumeClipping? = nil
+        clipping: RenderVolumeClipping? = nil,
+        masking: RenderVolumeMasking? = nil
     ) throws {
         self.camera = camera
         self.viewport = viewport
         self.transferFunction = transferFunction
         self.region = region
         self.clipping = clipping
+        self.masking = masking
 
         var encoder = CanonicalDigestEncoder(
             domain: try VoxeliaDigestDomain(clipping == nil ? (region == nil
@@ -44,6 +47,10 @@ public struct InteractionRenderState: Hashable, Sendable {
         encoder.append(transferFunction.contentIdentity)
         if let region { encoder.append(region.contentIdentity) }
         if let clipping { encoder.append(clipping.contentIdentity) }
+        if let masking {
+            encoder.append("volume-masking.v1")
+            encoder.append(masking.contentIdentity)
+        }
         contentIdentity = encoder.finalize()
     }
 }

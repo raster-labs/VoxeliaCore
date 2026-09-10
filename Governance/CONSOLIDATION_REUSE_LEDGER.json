@@ -157,6 +157,16 @@
       "destination": "VoxeliaImaging categorical label fields, binary masks and explicit numerical plane sampling",
       "implementation": "Independently authored typed wrappers over existing Core layout, geometry and immutable storage. Generic full-width UInt32 label decoding, half-open nearest selection, packed-bit binary algebra with explicit padding validation and caller-bounded outputs. No legacy source, error code, clinical units or metadata model copied.",
       "tests": "Independent integer/byte-order vectors including identifiers beyond Float exactness, nil versus zero, support edges, reflected anisotropy, complete geometry mismatch, overlapping mask truth tables, source identity binding, budget and cancellation refusals."
+    },
+    {
+      "id": "C32-shared-volume-mask-rendering",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "919ca85e6877b1dce7b842276f560a5b7952ae41",
+      "sourcePath": "Packages/OneRender/Sources/OneRender/VolumeSegmentationSelection.swift; Packages/OneRenderV2/Sources/OneRenderV2/Scene/RenderBinaryMask.swift",
+      "concept": "Independent segmentation masks need nearest selection, explicit overlap appearance and resource reuse separate from camera or material edits.",
+      "destination": "VoxeliaRendering generic mask contracts; existing VoxeliaCPU and VoxeliaMetal rendering and shared residency",
+      "implementation": "Independently authored packed-bit selection and ordered classification overrides through the existing volume march. One generic upload publication path serves scalar fields and mask data, preserving typed handles and lease accounting. No legacy source, medical meaning, DICOM interpretation or scalar rewrite.",
+      "tests": "Analytical compositing, CPU/GPU comparison including source exclusion and displaced original mask geometry, exact nearest boundaries, caller budgets, typed resident refusals, reuse and physical/accounted cleanup. Existing full owner gates remain mandatory."
     }
   ]
 }

@@ -452,7 +452,8 @@ public final class MetalRenderSession {
     scene: RenderScene,
     mode: RenderPolicyMode,
     historyDirective: RenderPresentationHistoryDirective = .blend,
-    presentationEvidence: RenderPresentationEvidence? = nil
+    presentationEvidence: RenderPresentationEvidence? = nil,
+    residentMaskData: MetalResidentMaskDataHandle? = nil
   ) async throws -> MetalRenderSessionFrameDecision {
     try beginOperation()
     defer { finishOperation() }
@@ -497,7 +498,8 @@ public final class MetalRenderSession {
         blockRanges: blockRanges,
         evidence: evidence,
         onGlass: onGlass,
-        historyDirective: historyDirective
+        historyDirective: historyDirective,
+        residentMaskData: residentMaskData
       )
       switch decision {
       case .executionSuppressed(let reason):

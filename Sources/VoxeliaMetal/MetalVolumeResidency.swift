@@ -102,6 +102,7 @@ public struct MetalVolumeResidencySnapshot: Hashable, Sendable {
   public let state: MetalVolumeResidencyState
   public let residentVolumeCount: Int
   public let residentScalarFieldCount: Int
+  public let residentMaskDataCount: Int
   public let activeUseCount: Int
   public let requestedResidentBytes: UInt64
   public let accountedResidentBytes: UInt64
@@ -255,7 +256,7 @@ public actor MetalVolumeResidency {
   private var isEvictingAll = false
   private var publishingWaiters: [CheckedContinuation<Void, Never>] = []
   private var exactlyValidatedVolumeIdentity: VoxeliaDigest?
-  private var exactlyValidatedScalarFieldIdentity: VoxeliaDigest?
+  private var exactlyValidatedUploadIdentity: VoxeliaDigest?
   private var highWaterAccountedBytes: UInt64 = 0
   private var highWaterActualBytes: UInt64 = 0
   private var lifetimePublicationCount: UInt64 = 0
@@ -392,16 +393,41 @@ public actor MetalVolumeResidency {
     try Task.checkCancellation()
     guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
     let source = try MetalScalarFieldSource(field: field, component: component, values: values)
-    let slot = MetalResidentResourceSlot.scalarField(source.identity)
+    let resource = try await publishImmutableField(source, slot: .scalarField(source.identity))
+    return try MetalResidentScalarFieldHandle(residencyIdentity: residencyIdentity,
+      sourceIdentity: source.identity, generation: resource.generation, deviceRegistryID: device.registryID)
+  }
+
+  public func publishMaskData(_ data: RenderVolumeMaskData) async throws -> MetalResidentMaskDataHandle {
+    let source = MetalVolumeMaskSource(data: data)
+    let resource = try await publishImmutableField(source, slot: .maskData(source.identity))
+    return try MetalResidentMaskDataHandle(residencyIdentity: residencyIdentity,
+      dataIdentity: source.identity, generation: resource.generation, deviceRegistryID: device.registryID)
+  }
+
+  private func immutableResourceIdentity(slot: MetalResidentResourceSlot,
+    input: VoxeliaDigest, generation: UInt64) throws -> MetalResidentResourceIdentity {
+    switch slot {
+    case .scalarField:
+      return try MetalResidentScalarFieldHandle(residencyIdentity: residencyIdentity,
+        sourceIdentity: input, generation: generation, deviceRegistryID: device.registryID).resourceIdentity
+    case .maskData:
+      return try MetalResidentMaskDataHandle(residencyIdentity: residencyIdentity,
+        dataIdentity: input, generation: generation, deviceRegistryID: device.registryID).resourceIdentity
+    case .volume: throw MetalContractError.residentVolumeAccountingMismatch
+    }
+  }
+
+  private func publishImmutableField(_ source: some MetalResidentUploadSource,
+    slot: MetalResidentResourceSlot) async throws -> MetalResidentResourceIdentity {
+    try Task.checkCancellation()
+    guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
     guard !isEvictingAll else { throw MetalContractError.residentVolumeEvicted }
     if let existing = entries[slot] {
       guard case .resident = existing.state, existing.buffer != nil else {
         throw MetalContractError.residentVolumeEvicted
       }
-      return try MetalResidentScalarFieldHandle(
-        residencyIdentity: residencyIdentity,
-        sourceIdentity: source.identity, generation: existing.handle.generation,
-        deviceRegistryID: device.registryID)
+      return existing.handle
     }
     guard !isPublishing, !isEvictingAll else { throw MetalContractError.residentVolumeDuplicate }
     isPublishing = true
@@ -410,9 +436,9 @@ public actor MetalVolumeResidency {
       guard source.byteCount <= device.maxBufferLength else {
         throw MetalContractError.resourceSizeOverflow
       }
-      if exactlyValidatedScalarFieldIdentity != source.identity {
+      if exactlyValidatedUploadIdentity != source.identity {
         try source.validateValues()
-        exactlyValidatedScalarFieldIdentity = source.identity
+        exactlyValidatedUploadIdentity = source.identity
       }
       let requestedBytes = try modeledResidentBytes(
         byteCount: source.byteCount,
@@ -431,15 +457,12 @@ public actor MetalVolumeResidency {
       guard let permit = unownedPermit else {
         throw MetalContractError.residentVolumeAccountingMismatch
       }
-      let handle = try MetalResidentScalarFieldHandle(
-        residencyIdentity: residencyIdentity,
-        sourceIdentity: source.identity, generation: generation, deviceRegistryID: device.registryID
-      )
-      let created = try unsafe makeScalarFieldBuffer(
+      let handle = try immutableResourceIdentity(slot: slot, input: source.identity, generation: generation)
+      let created = try unsafe makeImmutableFieldBuffer(
         source,
         maximumAccountedBytes: permit.footprint.accountedBytes)
       entries[slot] = Entry(
-        handle: handle.resourceIdentity, gradientFieldFilter: nil,
+        handle: handle, gradientFieldFilter: nil,
         buffer: created.buffer, permit: permit, actualAllocatedBytes: created.actualAllocatedBytes,
         state: .resident, activeUses: [], releaseStarted: false, releaseWaiters: [])
       unownedPermit = nil
@@ -464,7 +487,18 @@ public actor MetalVolumeResidency {
     try Task.checkCancellation()
     guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
     let source = try MetalScalarFieldSource(field: field, component: component, values: values)
-    let slot = MetalResidentResourceSlot.scalarField(source.identity)
+    return try await preflightImmutableField(source, slot: .scalarField(source.identity))
+  }
+
+  public func preflightMaskData(_ data: RenderVolumeMaskData) async throws -> ResourceFootprint {
+    let source = MetalVolumeMaskSource(data: data)
+    return try await preflightImmutableField(source, slot: .maskData(source.identity))
+  }
+
+  private func preflightImmutableField(_ source: some MetalResidentUploadSource,
+    slot: MetalResidentResourceSlot) async throws -> ResourceFootprint {
+    try Task.checkCancellation()
+    guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
     guard !isPublishing, !isEvictingAll, entries[slot] == nil else {
       throw MetalContractError.residentVolumeDuplicate
     }
@@ -472,7 +506,7 @@ public actor MetalVolumeResidency {
       throw MetalContractError.resourceSizeOverflow
     }
     try source.validateValues()
-    exactlyValidatedScalarFieldIdentity = source.identity
+    exactlyValidatedUploadIdentity = source.identity
     let requested = try modeledResidentBytes(
       byteCount: source.byteCount,
       granularity: ledger.budget.allocationGranularityBytes)
@@ -508,9 +542,24 @@ public actor MetalVolumeResidency {
     return observation
   }
 
+  public func clear(_ handle: MetalResidentMaskDataHandle) async throws
+    -> MetalVolumeEvictionObservation
+  {
+    guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
+    guard !isPublishing, !isEvictingAll else { throw MetalContractError.residentVolumeDuplicate }
+    guard
+      let observation = try await evictResource(
+        in: handle.resourceIdentity.slot,
+        reason: .explicitClear, expectedHandle: handle.resourceIdentity)
+    else {
+      throw missingOrEvicted(for: handle.resourceIdentity)
+    }
+    return observation
+  }
+
   @unsafe
-  private func makeScalarFieldBuffer(
-    _ source: MetalScalarFieldSource,
+  private func makeImmutableFieldBuffer(
+    _ source: some MetalResidentUploadSource,
     maximumAccountedBytes: UInt64
   ) throws -> CreatedResidentBuffer {
     guard let buffer = device.makeBuffer(length: source.byteCount, options: .storageModeShared)
@@ -643,8 +692,12 @@ public actor MetalVolumeResidency {
       ledgerIdentity: ledgerIdentity,
       state: state,
       residentVolumeCount: entry?.buffer == nil ? 0 : 1,
-      residentScalarFieldCount: entries.filter { $0.key != .volume && $0.value.buffer != nil }
-        .count,
+      residentScalarFieldCount: entries.filter {
+        if case .scalarField = $0.key { $0.value.buffer != nil } else { false }
+      }.count,
+      residentMaskDataCount: entries.filter {
+        if case .maskData = $0.key { $0.value.buffer != nil } else { false }
+      }.count,
       activeUseCount: entries.values.reduce(0) { $0 + $1.activeUses.count },
       requestedResidentBytes: totalRequestedBytes,
       accountedResidentBytes: totalAccountedBytes,
@@ -683,6 +736,19 @@ public actor MetalVolumeResidency {
   ) throws -> MetalResidentScalarFieldUseToken {
     let use = try acquireResource(
       handle.resourceIdentity, expectedInputIdentity: expectedSourceIdentity,
+      expectedDeviceRegistryID: expectedDeviceRegistryID,
+      expectedLedgerIdentity: expectedLedgerIdentity)
+    return .init(residencyIdentity: residencyIdentity, handle: handle, useIdentity: use)
+  }
+
+  func acquire(
+    _ handle: MetalResidentMaskDataHandle,
+    expectedDataIdentity: VoxeliaDigest,
+    expectedDeviceRegistryID: UInt64,
+    expectedLedgerIdentity: ResourceLedgerIdentity
+  ) throws -> MetalResidentMaskDataUseToken {
+    let use = try acquireResource(
+      handle.resourceIdentity, expectedInputIdentity: expectedDataIdentity,
       expectedDeviceRegistryID: expectedDeviceRegistryID,
       expectedLedgerIdentity: expectedLedgerIdentity)
     return .init(residencyIdentity: residencyIdentity, handle: handle, useIdentity: use)
@@ -736,6 +802,14 @@ public actor MetalVolumeResidency {
     return .init(useToken: useToken, buffer: buffer, actualAllocatedBytes: bytes)
   }
 
+  func borrow(_ useToken: MetalResidentMaskDataUseToken) throws -> MetalResidentMaskDataLease
+  {
+    let (buffer, bytes) = try borrowResource(
+      useToken.handle.resourceIdentity,
+      owner: useToken.residencyIdentity, useIdentity: useToken.useIdentity)
+    return .init(useToken: useToken, buffer: buffer, actualAllocatedBytes: bytes)
+  }
+
   private func borrowResource(
     _ handle: MetalResidentResourceIdentity,
     owner: MetalVolumeResidencyIdentity, useIdentity: UInt64
@@ -754,6 +828,12 @@ public actor MetalVolumeResidency {
   }
 
   func release(_ useToken: MetalResidentScalarFieldUseToken) async throws {
+    try await releaseResourceUse(
+      useToken.handle.resourceIdentity,
+      owner: useToken.residencyIdentity, useIdentity: useToken.useIdentity)
+  }
+
+  func release(_ useToken: MetalResidentMaskDataUseToken) async throws {
     try await releaseResourceUse(
       useToken.handle.resourceIdentity,
       owner: useToken.residencyIdentity, useIdentity: useToken.useIdentity)
@@ -800,9 +880,13 @@ public actor MetalVolumeResidency {
     // closed/serialized by the caller before taking this complete key snapshot.
     let slots = entries.keys.sorted { lhs, rhs in
       switch (lhs, rhs) {
-      case (.volume, .scalarField): true
-      case (.scalarField, .volume), (.volume, .volume): false
-      case (.scalarField(let a), .scalarField(let b)): a.bytes.lexicographicallyPrecedes(b.bytes)
+      case (.volume, .volume): false
+      case (.volume, _): true
+      case (_, .volume): false
+      case (.scalarField(let a), .scalarField(let b)), (.maskData(let a), .maskData(let b)):
+        a.bytes.lexicographicallyPrecedes(b.bytes)
+      case (.scalarField, .maskData): true
+      case (.maskData, .scalarField): false
       }
     }
     // Mark the complete captured set before awaiting any borrower. No later

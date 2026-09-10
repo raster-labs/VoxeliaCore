@@ -59,6 +59,7 @@ public enum MetalRefusalRegistry {
     row("045", .operational, "renderContextOwnsSources"),
     row("046", .operational, "deviceRegionNotRepresentable"),
     row("047", .operational, "deviceClippingNotRepresentable"),
+    row("048", .operational, "deviceMaskingNotRepresentable"),
   ]
 
   public static func identity(for error: MetalContractError) -> VoxeliaRefusalIdentity {
@@ -110,6 +111,7 @@ public enum MetalRefusalRegistry {
     case .renderContextOwnsSources: all[44]
     case .deviceRegionNotRepresentable: all[45]
     case .deviceClippingNotRepresentable: all[46]
+    case .deviceMaskingNotRepresentable: all[47]
     }
   }
 

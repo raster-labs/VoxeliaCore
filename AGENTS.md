@@ -1072,3 +1072,26 @@ append conceptual reuse and replay the exact predecessor. Independent integer,
 geometry, overlap, budget, cancellation and full owner verification are required.
 This increment does not establish segmentation rendering, DICOM SEG admission,
 product cutover, performance, clinical use or release qualification.
+
+
+## Consolidation shared volume masking
+
+The full owner milestone authorizes generic mask visibility and ordered RGBA
+appearance overrides from c4bc0933e0a14395009d4afcad57129610a43463. Reuse packed
+Imaging masks, complete original world geometry, the existing CPU/Metal march,
+shared resource owner, context and session. Mask data has independent immutable
+identity; camera and style changes do not republish source bytes. Preserve scalar
+interpolation, original gradients, exclusion coverage and full-ray sample phase.
+Nearest mask support is half-open with increasing-index ties; explicit caller
+order resolves overlapping styles. Appearance overrides disable material-based
+empty-space skipping. Require matching typed resident handles; join both source
+uses and all temporary allocations on success, refusal, cancellation and close.
+
+Core owns no segment meaning, medical units, source applicability or DICOM
+interpretation. Preserve the package graph, prior categorical sources, historical
+records/checkers and witnesses except exact appended refusal-count alignment.
+Rebuild and bind all five shader artifacts to the governed source; no runtime
+compiler or legacy backend. Append conceptual reuse and replay the predecessor.
+Full owner verification precedes downstream adoption. Synthetic readback and
+scheduled-presentation evidence are not product, on-glass mask, performance,
+clinical or release qualification.

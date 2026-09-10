@@ -292,6 +292,20 @@ static bool voxeliaClippingContains(const float3 displacement, const device floa
     return true;
 }
 
+// Byte addressing preserves independent, overlapping binary fields without
+// interpolating categorical values or expanding the source to floats.
+static bool voxeliaMaskBit(const device uchar *bytes, const uint mask, const uint stride, const uint voxel) {
+    return (bytes[mask * stride + voxel / 8u] & (1u << (voxel % 8u))) != 0u;
+}
+
+static uint voxeliaClippingRowCount(const device float4 *rows) {
+    uint offset = 1u + 2u * uint(rows[0].x);
+    for (uint prism = 0u; prism < uint(rows[0].y); ++prism) {
+        offset += 3u + uint(rows[offset].w);
+    }
+    return offset;
+}
+
 kernel void voxeliaVolumeRaycast(
     const device float *samples [[buffer(0)]],
     const device float4 *controlRows [[buffer(1)]],
@@ -299,6 +313,7 @@ kernel void voxeliaVolumeRaycast(
     const device uint4 *counts [[buffer(3)]],
     device float4 *output [[buffer(4)]],
     const device float2 *blockRanges [[buffer(5)]],
+    const device uchar *maskBytes [[buffer(6)]],
     uint2 position [[thread_position_in_grid]]
 ) {
     const uint3 dimensions = counts[0].xyz;
@@ -329,6 +344,10 @@ kernel void voxeliaVolumeRaycast(
     const bool hasStoredValueExclusion = (sampleOptions & 1u) != 0u;
     const bool hasRegion = (sampleOptions & 2u) != 0u;
     const bool hasClipping = (sampleOptions & 4u) != 0u;
+    const bool hasMasking = (sampleOptions & 8u) != 0u;
+    const uint clippingOffset = 10u + (hasRegion ? 2u : 0u);
+    const uint maskOffset = clippingOffset + (hasClipping ? voxeliaClippingRowCount(vectors + clippingOffset) : 0u);
+    const device float4 *maskRows = vectors + maskOffset;
     // Tenth row: consumer-supplied headlight policy. A non-positive ramp keeps
     // the historical hard shading; the stencil radius is never below one.
     const float gradientConfidenceRamp = vectors[9].x;
@@ -381,6 +400,29 @@ kernel void voxeliaVolumeRaycast(
             travelled += sampleLength;
             continue;
         }
+        bool maskInside = false;
+        uint maskVoxel = 0u;
+        uint maskStride = 0u;
+        if (hasMasking) {
+            const float3 delta = displacement - maskRows[1].xyz;
+            const float3 maskIndex = float3(dot(delta, maskRows[2].xyz) / maskRows[2].w,
+                dot(delta, maskRows[3].xyz) / maskRows[3].w, dot(delta, maskRows[4].xyz) / maskRows[4].w);
+            const uint3 maskDimensions = uint3(maskRows[5].xyz);
+            maskInside = all(isfinite(maskIndex)) && all(maskIndex >= float3(-0.5f))
+                && all(maskIndex < float3(maskDimensions) - 0.5f);
+            maskStride = as_type<uint>(maskRows[0].w);
+            if (maskInside) {
+                const float3 lower = floor(maskIndex);
+                const uint3 nearest = uint3(lower + select(float3(0.0f), float3(1.0f), maskIndex - lower >= 0.5f));
+                maskVoxel = (nearest.z * maskDimensions.y + nearest.y) * maskDimensions.x + nearest.x;
+            }
+            if (maskRows[0].x >= 0.0f) {
+                const bool visible = maskInside
+                    ? voxeliaMaskBit(maskBytes, uint(maskRows[0].x), maskStride, maskVoxel)
+                    : maskRows[0].y > 0.5f;
+                if (!visible) { travelled += sampleLength; continue; }
+            }
+        }
         if (skipEnabled && all(index >= float3(0.0f)) && all(index < float3(dimensions))) {
             const uint3 block = uint3(index) / blockEdge;
             const float2 range = blockRanges[
@@ -431,6 +473,15 @@ kernel void voxeliaVolumeRaycast(
         const VoxeliaTrilinearSample scalar = trilinear(samples, dimensions, index);
         if (scalar.inside && scalar.coverage > 0.0f) {
             float4 classified = classify(controlRows, controlCount, scalar.value);
+            if (hasMasking && maskInside) {
+                for (uint style = uint(maskRows[0].z); style > 0u; --style) {
+                    const uint offset = 6u + (style - 1u) * 2u;
+                    if (voxeliaMaskBit(maskBytes, uint(maskRows[offset].x), maskStride, maskVoxel)) {
+                        classified = maskRows[offset + 1u];
+                        break;
+                    }
+                }
+            }
             if (physicalGradientHeadlight && classified.w > 0.001f) {
                 bool gradientAvailable = false;
                 const float3 gradient = physicalGradient(

@@ -10,7 +10,7 @@ result_file="$result_directory/lint.json"
 mkdir -p "$result_directory"
 
 set +e
-python3 "$repository_root/Tools/consolidation_categorical_fields_check.py" lint >"$log_file" 2>&1
+python3 "$repository_root/Tools/consolidation_volume_masking_check.py" lint >"$log_file" 2>&1
 exit_code=$?
 set -e
 
