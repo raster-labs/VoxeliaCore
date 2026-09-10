@@ -965,3 +965,17 @@ records; append conceptual reuse and replay their exact historical checks.
 Independent analytic and corner-containment fixtures and full owner verification
 are required before downstream adoption. Local evidence is not general parity
 or release qualification.
+
+
+## Consolidation camera raster preservation
+
+The full owner milestone authorizes additive raster resampling on the existing
+ParallelRenderCamera from Core bcddd171e0f0fc30185aec7e48e07979ba032980.
+Callers explicitly choose pixel-support or outer-ray preservation; Core owns
+independent axis spacing and checked half-pixel offsets. Preserve handedness,
+finite depth and unchanged-raster identity. Refuse incompatible singleton axes
+for outer-ray preservation. No medical convention, unit, raster cap, shader,
+backend or second camera model is added. Preserve prior sources, tests, graph
+and historical records/checkers; append conceptual reuse and replay the exact
+predecessor. Independent analytic fixtures and full owner verification precede
+downstream adoption. Local checks are not product parity or release authority.

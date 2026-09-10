@@ -107,6 +107,16 @@
       "destination": "VoxeliaRendering.ParallelVolumeCameraFraming",
       "implementation": "Independent composition of existing Core affine voxel projection and camera contracts. No product corner enumeration, tuple arithmetic, default padding or axis convention copied.",
       "tests": "Analytical anisotropy, singleton physical support, raster aspect, reflected orientation, independent oblique corner containment, repeated orbit/pan and arithmetic refusal."
+    },
+    {
+      "id": "C30-camera-raster",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "9c30f489",
+      "sourcePath": "Packages/OneVoxeliaRender/Sources/OneVoxeliaRender/OneVoxeliaRenderQualityPolicy.swift",
+      "concept": "Change raster density while explicitly preserving either outer ray centres or complete pixel support.",
+      "destination": "VoxeliaRendering.ParallelRenderCamera.resampled",
+      "implementation": "Independently derived axis interval ratios and half-pixel origin offsets on the existing Core camera. No product thresholds, units, axis policy, tuple camera, shader or backend copied.",
+      "tests": "Independent analytic physical corners and outer rays; integer aspect mismatch, anisotropic spacing, singleton and reflected frames, no-op identity, round trips, overflow and underflow refusal."
     }
   ]
 }
