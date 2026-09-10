@@ -52,6 +52,10 @@ public enum ImagingRefusalRegistry {
         row("038", .safety, "invalidSamplingBudget"),
         row("039", .safety, "samplingWorkOverflow"),
         row("040", .safety, "samplingBudgetExceeded"),
+        row("041", .safety, "invalidCategoricalLayout"),
+        row("042", .safety, "invalidBinaryMaskPadding"),
+        row("043", .safety, "maskGeometryMismatch"),
+        row("044", .safety, "categoricalSelectionLimitExceeded"),
     ]
 
     public static func identity(for error: ImagingContractError) -> VoxeliaRefusalIdentity {
@@ -96,6 +100,10 @@ public enum ImagingRefusalRegistry {
         case .invalidSamplingBudget: all[37]
         case .samplingWorkOverflow: all[38]
         case .samplingBudgetExceeded: all[39]
+        case .invalidCategoricalLayout: all[40]
+        case .invalidBinaryMaskPadding: all[41]
+        case .maskGeometryMismatch: all[42]
+        case .categoricalSelectionLimitExceeded: all[43]
         }
     }
 

@@ -147,6 +147,16 @@
       "destination": "VoxeliaSpatial generic clipping geometry, VoxeliaRendering camera and scene contracts, VoxeliaInteraction state, existing VoxeliaCPU/VoxeliaMetal execution",
       "implementation": "Independently authored checked half-space, simple polygon validation, even-odd membership and orthonormal camera projection. No legacy implementation or medical/input policy copied.",
       "tests": "Analytical opacity and lattice preservation; winding, concavity, self-intersection and precision refusals; reflected/anisotropic camera geometry; actual GPU/CPU agreement with crop/exclusion/lighting and world-fixed camera rotation; exact optional-row accounting and identities."
+    },
+    {
+      "id": "C32-categorical-fields-and-masks",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "919ca85e6877b1dce7b842276f560a5b7952ae41",
+      "sourcePath": "Packages/OneRender/Sources/OneRender/VolumeSegmentationSelection.swift; Packages/OneSegment/Sources/OneSegment/SegmentationMask.swift; Packages/OneRenderV2/Sources/OneRenderV2/Scene/RenderBinaryMask.swift",
+      "concept": "Categorical identifiers require nearest sampling; masks carry complete geometry and must support overlap and non-destructive set operations. Medical labels and units are separate from generic voxel storage.",
+      "destination": "VoxeliaImaging categorical label fields, binary masks and explicit numerical plane sampling",
+      "implementation": "Independently authored typed wrappers over existing Core layout, geometry and immutable storage. Generic full-width UInt32 label decoding, half-open nearest selection, packed-bit binary algebra with explicit padding validation and caller-bounded outputs. No legacy source, error code, clinical units or metadata model copied.",
+      "tests": "Independent integer/byte-order vectors including identifiers beyond Float exactness, nil versus zero, support edges, reflected anisotropy, complete geometry mismatch, overlapping mask truth tables, source identity binding, budget and cancellation refusals."
     }
   ]
 }

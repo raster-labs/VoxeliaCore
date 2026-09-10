@@ -1,0 +1,69 @@
+{
+  "baseCommit": "76c2576f2e20e84cde295840259ebfdd3ae82205",
+  "packedMasks": true,
+  "completeGeometryBinding": true,
+  "sourceCopiedFromLegacy": false,
+  "sourceSamplesChanged": false,
+  "shaderChanged": false,
+  "rendererAdded": false,
+  "inputProfileExpanded": false,
+  "activeSegmentationMade": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/BinaryVoxelMask.swift": "9b72ec0f88a7db57e34143d1476a2d0d6ffd44e5f826003f7e4916c9e63071c6",
+    "Sources/VoxeliaImaging/CategoricalLabelVolume.swift": "178e55e8243529b982173da3c1379e6f774e29c6ef675046f9e3b007f8caabfb",
+    "Sources/VoxeliaImaging/CategoricalVolumeSampling.swift": "9025f4a6cb3b031ca39637a82167c5e1d6abe1ade145d25e68b1591c04330825",
+    "Sources/VoxeliaImaging/ImagingContractError.swift": "3bbc665afaae76a2b903de135d12fc383011e1365d1afd4ace086a4a967dc4e1",
+    "Sources/VoxeliaImaging/ImagingRefusalRegistry.swift": "704b50d2fd1e41fbc3223bc49cbdc292bc3173c2ea2d3a3eb0a30dbb487d5aec",
+    "Tests/VoxeliaCoreFoundationTests/CategoricalImagingTests.swift": "0b90cb1c034ed69f5abfe88bd93e6250f60955970e991c80ac35aefcd4931237",
+    "Tests/VoxeliaCoreFoundationTests/PA04InteractionTransactionTests.swift": "54aeadf30683557c85aa1e1ae645fa1348555c717a6c8c4ec7b169f026559767",
+    "Tests/VoxeliaCoreFoundationTests/PH02RefusalRegistryTests.swift": "9d0d8a1b442dafaaccd3868456b1b7cca3d84b1a9e641fdf7f1a109970ad81c2",
+    "Tests/VoxeliaCoreFoundationTests/PH09ConsolidatedAcceptanceTests.swift": "2772773c05eecf08f18e792e8449a359866e034b70a34f9ac137f872ec7e8bd9",
+    "Tests/VoxeliaCoreFoundationTests/ScalarVolumeExclusionSentinelTests.swift": "6ee3b41ed6db1fd53cdab55d67d7f3540d749f76768f0809826000299c7cb381",
+    "Tests/VoxeliaCoreFoundationTests/ScalarVolumeSupportExclusionTests.swift": "043055f58f58bbe101c3294993f35ff232f61c235be85052e54080830da8a704"
+  },
+  "verification": {
+    "status": "fullOwnerVerificationPassedDownstreamAdoptionPending",
+    "ordinaryTests": 450,
+    "ordinarySuites": 80,
+    "isolatedNativeTests": 4,
+    "isolatedReleaseLifetimeTests": 2,
+    "focusedTests": 8,
+    "checkerTests": 5,
+    "fullLog": "/tmp/voxelia-core-categorical-full-verify.log",
+    "fullLogSHA256": "b1ed793e220eab880a8d78ef35e90445edf8691de97df3c662aa1724b4b2a583",
+    "evidenceDirectory": "/tmp/voxelia-core-categorical-verification",
+    "verificationResult": {
+      "acceptanceClaim": false,
+      "command": "Scripts/lint.sh; Scripts/conformance.sh; Scripts/build.sh; Scripts/test.sh; Scripts/platform-probes.sh; Scripts/metal-artifact-replay.sh",
+      "components": [
+        "lint",
+        "conformance",
+        "build",
+        "test",
+        "platform-probes",
+        "metal-artifact-replay"
+      ],
+      "executed": true,
+      "executedAtUtc": "2026-09-10T13:47:01.721704Z",
+      "exitCode": 0,
+      "gate": "verify",
+      "phase": "PH-09",
+      "recordType": "local_gate_result",
+      "repository": "Raster-Lab/VoxeliaCore",
+      "result": "passed",
+      "schemaVersion": "1.0.0",
+      "sourceState": {
+        "commit": "76c2576f2e20e84cde295840259ebfdd3ae82205",
+        "workingTreeClean": false
+      },
+      "truthState": "executed_passed"
+    },
+    "failedAttempts": [
+      "/tmp/voxelia-core-categorical-focused-first.log"
+    ],
+    "checkerCorrection": "A presence-only budget token check missed removal of one of two operation sites. Require both combination and inversion admission sites; five checker tests then pass."
+  },
+  "pending": "Medical source/segment semantics, Adapter translation, registered overlays and CPU/Metal compositing remain outside this Core foundation increment."
+}

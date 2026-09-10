@@ -1046,3 +1046,29 @@ records and checkers; append conceptual reuse and replay the exact predecessor.
 Independent geometry, numerical CPU/GPU and full owner checks precede adoption.
 This increment alone does not establish application cutting, full parity,
 performance, clinical, patient-use or release qualification.
+
+
+## Consolidation categorical fields and independent masks
+
+The full owner milestone authorizes additive categorical storage/sampling and
+binary mask algebra from Core 76c2576f2e20e84cde295840259ebfdd3ae82205.
+Reuse ImmutableByteStorage, ContiguousVolumeLayout, VoxelCenterGeometry,
+VoxelCoordinateProjection and existing sampling-plane geometry. Labels are
+unsigned full-width integer identifiers, with no scalar interpolation,
+calibration or special meaning assigned to zero. Nearest sampling uses half-open
+voxel support and increasing-index ties; missing output stays distinct from zero.
+Independent binary masks retain overlaps and use one packed bit per voxel, with
+zero unused high bits in the final byte. Algebra requires identical complete
+geometry, never only voxel counts or dimensions. Output payload and label-count
+budgets and cancellation precede allocation or bounded growth.
+
+Core owns no anatomical labels, physical volume units, patient/frame matching,
+source-format interpretation, segmentation workflow or UI. Medical and Adapter
+will supply those boundaries before product adoption. This foundation adds no
+renderer, GPU allocation, shader, package edge or production mask activation.
+Preserve preceding source/tests except the four appended Imaging refusals and
+exact enumeration/aggregate count alignment. Keep all earlier governance/checkers;
+append conceptual reuse and replay the exact predecessor. Independent integer,
+geometry, overlap, budget, cancellation and full owner verification are required.
+This increment does not establish segmentation rendering, DICOM SEG admission,
+product cutover, performance, clinical use or release qualification.
