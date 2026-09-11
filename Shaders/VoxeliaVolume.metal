@@ -880,13 +880,19 @@ static float planeDisplayStage(
     return header.y == 0 ? value : parameters.z + parameters.w - value;
 }
 
+static uint planeDisplayStageCount(const device uint4 *counts) {
+    return (counts[2].w & 0x200u) != 0u ? 3u : 2u;
+}
+
 static float planeDisplayPipeline(
     float value, uint channel, const device uint4 *counts,
     const device float4 *vectors, const device float4 *tables
 ) {
-    const uint stage = channel * 2;
+    const uint stageCount = planeDisplayStageCount(counts);
+    const uint stage = channel * stageCount;
     const float mapped = planeDisplayStage(value, counts[3 + stage], vectors[6 + stage], tables);
-    return planeDisplayStage(mapped, counts[4 + stage], vectors[7 + stage], tables);
+    const float output = planeDisplayStage(mapped, counts[4 + stage], vectors[7 + stage], tables);
+    return stageCount == 3u ? planeDisplayStage(output, counts[5 + stage], vectors[8 + stage], tables) : output;
 }
 
 static float3 planeLinearRGB(float3 encoded) {
@@ -1011,7 +1017,7 @@ kernel void voxeliaScalarPlane(
             if (isExcludedSample(value)) continue;
             sample = {value, 1.0f, true};
         } else {
-            const device float4 *low = vectors + 6u + counts[2].x * 2u;
+            const device float4 *low = vectors + 6u + counts[2].x * planeDisplayStageCount(counts);
             const VoxeliaPlaneCoordinate precise = planePrecisePosition(vectors, low, pixel, index, counts[1].z);
             if (!all(isfinite(precise.high)) || !all(isfinite(precise.low))) {
                 planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return;
@@ -1047,7 +1053,7 @@ kernel void voxeliaScalarPlane(
     }
     bool tinted = false;
     if (alpha > 0.0f && (counts[2].w & 0x100u) != 0u) {
-        const uint stages = counts[2].x * 2u;
+        const uint stages = counts[2].x * planeDisplayStageCount(counts);
         const device float4 *grid = vectors + 6u + stages + (counts[0].w == 0u ? 0u : 5u);
         const device float4 *maskRows = grid + 4u;
         const uint4 control = counts[3u + stages];

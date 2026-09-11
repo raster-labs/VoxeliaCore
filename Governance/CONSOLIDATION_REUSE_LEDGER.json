@@ -227,6 +227,16 @@
       "destination": "VoxeliaMetal shared scalar plane kernel",
       "implementation": "Independently authored paired Float32 residual parameters, ordered compensated sums and FMA product residuals. Reuses the existing trilinear cell algorithm without a second backend or copied legacy source.",
       "tests": "Independent alternating scalar grid and triangular-wave oracle across column/row/depth, CPU comparisons at unchanged strict tolerance, closed support boundary and balanced resource accounting."
+    },
+    {
+      "id": "C12-ordered-output-response",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "359a2a26",
+      "sourcePath": "Apps/OneImage-macOS/Sources/OneImageMac/MPRDisplayOptions.swift",
+      "concept": "A selected display response follows normalized scalar presentation without altering source sampling or quantitative values.",
+      "destination": "VoxeliaRendering.ScalarDisplayPipeline and shared VoxeliaMetal scalar plane executor",
+      "implementation": "Independently authored generic third response stage; existing two-stage requests retain layout and identity. No legacy palette formulas or names move into Core.",
+      "tests": "Independent non-normalized classification and nonlinear lookup/response, mixed RGB channels, native mask/coordinate offsets, coverage, exact old identity and balanced ledger."
     }
   ]
 }

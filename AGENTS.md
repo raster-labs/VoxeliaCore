@@ -1232,3 +1232,21 @@ slab and support-boundary witnesses. Replay the exact predecessor and rebuild an
 bind all five shader artifacts. Complete full owner verification and platform
 builds before downstream adoption. Real-input probes remain private and outside
 Core; this increment alone does not close M7-M9 or either legacy exit.
+
+
+## Consolidation ordered scalar output response
+
+The full original milestone authorizes a generic optional final scalar response
+from Core 53ddb5576f9e41765b0760d169e04800150d330a. It follows classification and any output lookup without
+quantization, source/value changes or implicit range conversion. Preserve the
+identities and two-stage CPU/GPU behavior of requests without the new response.
+RGB channels may independently omit it; one explicit packet flag selects three
+stages only when needed. Account all rows and lookup payload through existing
+admission, including compensated-coordinate and mask offsets. Core owns generic
+composition and execution; Medical owns named clinical palettes and applicability.
+
+Retain every preceding test, unrelated source, graph and historical checker.
+Append independent nonlinear stage-order, mixed-channel, mask/coverage and ledger
+witnesses. Rebuild and bind all five artifacts; replay the exact predecessor and
+complete full owner verification before downstream adoption. This introduces no
+medical defaults, alternate renderer, product cutover or qualification claim.

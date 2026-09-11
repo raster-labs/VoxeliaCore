@@ -17,34 +17,57 @@ import VoxeliaCore
 public struct ScalarDisplayPipeline: Hashable, Sendable {
   public let mapping: ScalarDisplayMapping
   public let postLookup: ScalarLookupDisplayMapping?
+  /// Optional final response, evaluated after classification and output lookup.
+  /// Its input is the preceding stage's declared output, without quantization.
+  public let outputMapping: ScalarDisplayMapping?
   public let outputRange: ScalarOutputRange
   public let contentIdentity: VoxeliaDigest
 
   public init(
-    mapping: ScalarDisplayMapping, postLookup: ScalarLookupDisplayMapping? = nil
+    mapping: ScalarDisplayMapping, postLookup: ScalarLookupDisplayMapping? = nil,
+    outputMapping: ScalarDisplayMapping? = nil
   ) throws {
     self.mapping = mapping
     self.postLookup = postLookup
+    self.outputMapping = outputMapping
+    let precedingRange: ScalarOutputRange
+    let precedingIdentity: VoxeliaDigest
     if let postLookup {
-      outputRange = postLookup.outputRange
+      precedingRange = postLookup.outputRange
       var encoder = CanonicalDigestEncoder(
         domain: try VoxeliaDigestDomain("voxelia.rendering.scalar-display-pipeline.v1"))
       encoder.append(mapping.contentIdentity)
       encoder.append(postLookup.contentIdentity)
-      contentIdentity = encoder.finalize()
+      precedingIdentity = encoder.finalize()
     } else {
       switch mapping {
+      case .window(let value): precedingRange = value.outputRange
+      case .lookupTable(let value): precedingRange = value.outputRange
+      case .transferFunction(let value): precedingRange = value.outputRange
+      }
+      // A one-stage pipeline is exactly the existing mapping, including identity.
+      precedingIdentity = mapping.contentIdentity
+    }
+    if let outputMapping {
+      switch outputMapping {
       case .window(let value): outputRange = value.outputRange
       case .lookupTable(let value): outputRange = value.outputRange
       case .transferFunction(let value): outputRange = value.outputRange
       }
-      // A one-stage pipeline is exactly the existing mapping, including identity.
-      contentIdentity = mapping.contentIdentity
+      var encoder = CanonicalDigestEncoder(
+        domain: try VoxeliaDigestDomain("voxelia.rendering.scalar-display-pipeline.v2"))
+      encoder.append(precedingIdentity)
+      encoder.append(outputMapping.contentIdentity)
+      contentIdentity = encoder.finalize()
+    } else {
+      outputRange = precedingRange
+      contentIdentity = precedingIdentity
     }
   }
 
   public func apply(to input: Double) throws -> Double {
     let mapped = try mapping.apply(to: input)
-    return try postLookup?.apply(to: mapped) ?? mapped
+    let output = try postLookup?.apply(to: mapped) ?? mapped
+    return try outputMapping?.apply(to: output) ?? output
   }
 }

@@ -347,10 +347,13 @@ struct MetalScalarPlanePlan {
         request.mappingColorEncoding == .linearSRGB ? 0 : 1,
         request.outputProfile == .displayPremultipliedRGBA8 ? UInt32(request.rounding.rawValue) + 1 : 0),
     ]
+    let hasOutputMapping = pipelines.contains { $0.outputMapping != nil }
+    if hasOutputMapping { controls[2].w |= 0x200 }
     var descriptions = [ScalarDisplayMapping?]()
     for pipeline in pipelines {
       descriptions.append(pipeline.mapping)
       descriptions.append(pipeline.postLookup.map { .lookupTable($0) })
+      if hasOutputMapping { descriptions.append(pipeline.outputMapping) }
     }
     var tableCount = 0
     for stage in descriptions {
