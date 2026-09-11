@@ -1368,3 +1368,26 @@ The native probe harness also disables SwiftPM build-manifest caching so new
 local dependency source files enter its build plan. Preserve the original
 compile failures and every existing native witness; no assertion, test filter,
 source contract, runtime behavior or evidence threshold is relaxed.
+
+
+## Consolidation source ray profiles
+
+The original full milestone authorizes generic explicit ray analysis from Core
+cd5b73296d84683c7311e6e5e3f6f3773adecdc6. Use the existing grid, endpoint-inclusive depth,
+world sampler and centred descriptive accumulator. Preserve unavailable depth
+slots and partial interpolation coverage. First increasing-depth index wins
+equal sampled extrema; do not claim continuous or visible-surface localization.
+Equal-weight descriptive means remain distinct from coverage-weighted projection.
+
+Preflight all result payload and sample work before allocation, even for rays
+outside support. Check cancellation during traversal and before publication.
+Bind source, component, grid position, depth, interpolation and explicit value
+domain; budgets cannot change successful identity or results. Medical owns
+source applicability and units; product owns controls, export and navigation.
+Add no renderer, display mapping, medical/DICOM rule or source mutation.
+
+Preserve every earlier source/test, graph, shader and historical checker. Append
+conceptual reuse and independent analytic, coverage, geometry, value-domain,
+budget, identity and cancellation witnesses. Replay the exact predecessor and
+complete full owner verification before downstream adoption. This increment
+does not establish product ray tools, broader parity, qualification or legacy exit.

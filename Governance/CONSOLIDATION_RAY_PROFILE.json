@@ -1,0 +1,108 @@
+{
+  "baseCommit": "cd5b73296d84683c7311e6e5e3f6f3773adecdc6",
+  "sharedWorldSampler": true,
+  "explicitGridAndDepth": true,
+  "preservesUnavailableDepthSlots": true,
+  "firstDepthIndexExtremumTies": true,
+  "separateInterpolationCoverage": true,
+  "equalWeightDescriptiveStatistics": true,
+  "boundedOutputAndWork": true,
+  "cancellationBeforePublication": true,
+  "preservesSourceSamples": true,
+  "shaderArtifactsUnchanged": true,
+  "sourceCopiedFromLegacy": false,
+  "sourceSamplesChanged": false,
+  "rendererAdded": false,
+  "inputProfileExpanded": false,
+  "productAdopted": false,
+  "medicalApplicabilityEstablished": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "performanceQualification": false,
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/ScalarRayProfile.swift": "4ad7be0174a37a162ad4a3add162edf7fe49e47a38712cb0fc9f8705c251598d",
+    "Sources/VoxeliaImaging/ScalarRayProfileContracts.swift": "833171fcd9937a5629818feb546500e00d916975eea3a4852b046cf40001f300",
+    "Tests/VoxeliaCoreFoundationTests/ScalarRayProfileTests.swift": "836fd316c3f4dede2589620ccb5de455dd2dd1bde7cb366addd6096cebc14120"
+  },
+  "verification": {
+    "status": "fullOwnerVerificationPassedDownstreamAdoptionPending",
+    "date": "2026-09-11T20:50:14.071052+00:00",
+    "ordinaryTestFunctionsReported": 536,
+    "ordinarySuites": 98,
+    "existingSkippedFunctions": 4,
+    "newSkips": 0,
+    "newSyntheticTestFunctions": 9,
+    "isolatedNativeTestsPassed": 4,
+    "isolatedOptimizedReleaseLifetimeTestsPassed": 2,
+    "focusedOptimizedReleaseTestsPassed": 22,
+    "focusedOptimizedReleaseSuites": 3,
+    "deterministicProfileRepetitions": 100,
+    "platformBuildsPassed": [
+      "macos",
+      "ios",
+      "ios-simulator",
+      "tvos",
+      "visionos"
+    ],
+    "shaderArtifactReplaysPassed": 5,
+    "successorCheckerTestsPassed": 4,
+    "localGates": {
+      "lint": {
+        "path": "/tmp/voxelia-core-ray-profile-final-verification/lint.json",
+        "sha256": "9123c3de93547e87f8d2031a6418d2b8da56c9b8cdc43c4415adee6400abca8d"
+      },
+      "conformance": {
+        "path": "/tmp/voxelia-core-ray-profile-final-verification/conformance.json",
+        "sha256": "ffd5648baf9902e126e7fd9db25cf0ccec30fb8c6ded71ae932e8cbc036fd45a"
+      },
+      "build": {
+        "path": "/tmp/voxelia-core-ray-profile-final-verification/build.json",
+        "sha256": "6c2c7608308a3debebe23b408cb082132bde39c3b6010f43be0ac47924cb9f4a"
+      },
+      "test": {
+        "path": "/tmp/voxelia-core-ray-profile-final-verification/test.json",
+        "sha256": "6846a696b5df1471e7e2d2ee6d4bcfdef9e5d33a0aeaaf25c29e22aac893e4b3"
+      },
+      "platform-probes": {
+        "path": "/tmp/voxelia-core-ray-profile-final-verification/platform-probes.json",
+        "sha256": "c07e6d8a40ed77bb7e65a8db26549326a9b3b2477ed36d61c6324915cb92d787"
+      },
+      "metal-artifact-replay": {
+        "path": "/tmp/voxelia-core-ray-profile-final-verification/metal-artifact-replay.json",
+        "sha256": "81feb28c631fbddda1905e202779c558ae9cd87d90054ecf934f81656f137fba"
+      },
+      "verify": {
+        "path": "/tmp/voxelia-core-ray-profile-final-verification/verify.json",
+        "sha256": "b4718388fa30069685de2acff0b43e899b6a3e9efa3b36ed26a82c61f7296ce7"
+      }
+    },
+    "fullRun": {
+      "path": "/tmp/voxelia-core-ray-profile-full-verify.log",
+      "sha256": "4ab87596fccbd98852475209733ff2af7b2966ae7831f6a674c8ed8078611506"
+    },
+    "optimizedRegression": {
+      "path": "/tmp/voxelia-core-ray-profile-release.log",
+      "sha256": "c60c521a1538e813cde63d1c62bfa9742942e62266c298088e78e6028cc8d329"
+    },
+    "focusedRegression": {
+      "path": "/tmp/voxelia-core-ray-profile-focused-2.log",
+      "sha256": "ae0dc943ac9610d116e36d3a6489ce8404942edb67be6fa715f28c471a462674"
+    },
+    "initialTestCompilationFailure": {
+      "log": {
+        "path": "/tmp/voxelia-core-ray-profile-focused.log",
+        "sha256": "7983897d079a3a041cbbbc09bfe9dce02b360a941f07fe56773d43c70d30d613"
+      },
+      "cause": "Swift could not type-check the nested fixture-generation expression in reasonable time; independent ramp values are now built by explicit integer loops. Production sources were unchanged."
+    },
+    "existingNumericalSourcesChanged": false,
+    "rendererOrShaderSourcesChanged": false,
+    "limitations": [
+      "Profiles describe discrete reconstructed source samples; extrema are not continuous maxima or a composited visible surface.",
+      "Descriptive means are equal-weight and do not replace coverage-weighted AIP projection.",
+      "Medical source applicability, units and navigation binding, product controls/CSV export, runtime cutover and broader qualification remain pending.",
+      "This increment does not qualify legacy decommissioning, clinical use, performance, memory or release readiness."
+    ]
+  },
+  "pending": "Medical source-bound ray plans, units and projection applicability; facade, native ray controls, export and extremum navigation; original M0-M9 qualification and both legacy exits."
+}

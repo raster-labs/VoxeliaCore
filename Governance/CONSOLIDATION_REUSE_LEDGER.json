@@ -287,6 +287,16 @@
       "destination": "VoxeliaSpatial geometric predicates, VoxeliaImaging selection, existing VoxeliaMetal tables",
       "implementation": "Independently authored outward interval certificates and dyadic fallback over original represented frame operands; continuous coordinates only bound a verified search hint.",
       "tests": "Python rational Gaussian elimination, all-axis midpoint/support neighbours, wide arithmetic, calibrated/excluded/pipeline values and repeated GPU source-address output."
+    },
+    {
+      "id": "C34-ray-profile",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "e1bd14a901226b645be9cca57b22892bef88ee47",
+      "sourcePath": "Apps/OneImage-macOS/Sources/OneImageMac/MPRController+Tools.swift",
+      "concept": "Inspect ordered numerical samples along a projected ray and locate its sampled extrema.",
+      "destination": "VoxeliaImaging generic profile; Medical owns source binding and units; application owns export/navigation.",
+      "implementation": "Independently authored bounded profile using the existing grid, depth, world sampler and centred statistics. Preserve unavailable positions and coverage; no copied algorithm, modality inference or display-value analysis.",
+      "tests": "Independent analytic ramp, oblique coordinates, reflected order, exclusion/partial coverage, calibration, first ties, overflow/admission, identity, cancellation and repeated results."
     }
   ]
 }
