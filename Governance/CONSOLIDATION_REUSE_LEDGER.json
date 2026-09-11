@@ -277,6 +277,16 @@
       "destination": "VoxeliaImaging ScalarVolumeSampler and existing VoxeliaMetal nearest geometry parameters",
       "implementation": "Reuse VoxelCoordinateProjection, retain scalar and shader algorithms; conservative unit-basis cofactor dependency analysis for bounded nearest tables.",
       "tests": "Independent integer-rational coordinates and nearest selection on three axes/four translations, closed support neighbours, rotated/reflected source fields, and independent nearest/linear GPU ramps."
+    },
+    {
+      "id": "C14-world-nearest-boundary",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "fa54aea7111d8ef01a4e6da9521175bea2f9d0b5",
+      "sourcePath": "Sources/VoxeliaImaging/ScalarVolumeSampler.swift; Sources/VoxeliaMetal/MetalPlaneNearestCoordinates.swift",
+      "concept": "Retain exact boundary side before categorical nearest selection; use one geometric query across CPU and Metal.",
+      "destination": "VoxeliaSpatial geometric predicates, VoxeliaImaging selection, existing VoxeliaMetal tables",
+      "implementation": "Independently authored outward interval certificates and dyadic fallback over original represented frame operands; continuous coordinates only bound a verified search hint.",
+      "tests": "Python rational Gaussian elimination, all-axis midpoint/support neighbours, wide arithmetic, calibrated/excluded/pipeline values and repeated GPU source-address output."
     }
   ]
 }

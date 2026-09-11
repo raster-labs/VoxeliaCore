@@ -1341,3 +1341,30 @@ replay the exact predecessor. Full owner verification precedes downstream
 adoption. Real-input numerical/visual, performance, determinism, broader parity
 and legacy exits remain separate required gates; general exact geometry is not
 established by these synthetic witnesses.
+
+
+## Consolidation exact world-nearest boundaries
+
+The full original milestone authorizes world-nearest boundary order from Core
+fa54aea7111d8ef01a4e6da9521175bea2f9d0b5. Compare represented world/source operands against
+half-voxel boundaries before rounded inverse coordinates can erase their side.
+Spatial owns an internal outward-interval predicate with exact dyadic fallback;
+Imaging owns closed support and increasing-index tie selection. A continuous
+coordinate is only a verified search hint; bounded binary search handles an
+uncertain hint. Metal consumes the same geometry query through its existing
+admitted address tables, source values and kernel. No second rendering path,
+snapping epsilon, inferred medical meaning or DICOM interpretation is added.
+
+Preserve every earlier test and historical checker. Append rational-elimination
+synthetic references, arithmetic extremes, source-value semantics, GPU outputs,
+resource admission and repeat witnesses. Replay the exact predecessor and all
+unchanged shader artifacts. Full owner verification precedes downstream adoption.
+Exact order applies to represented binary64 operands in the admitted frame; it
+does not establish original decimal source geometry, completeness of geometry
+admission, real-input equivalence, visual/performance qualification or legacy
+exit. Keep those original milestone gates open until independently verified.
+
+The native probe harness also disables SwiftPM build-manifest caching so new
+local dependency source files enter its build plan. Preserve the original
+compile failures and every existing native witness; no assertion, test filter,
+source contract, runtime behavior or evidence threshold is relaxed.

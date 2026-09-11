@@ -68,6 +68,7 @@ public struct ScalarVolumeSampler: Sendable {
     public let volume: NativeScalarVolume
     public let component: Int
     private let coordinates: VoxelCoordinateProjection
+    private let worldNearest: NearestWorldVoxelProjection
 
     public init(volume: NativeScalarVolume, component: Int = 0) throws {
         guard component >= 0, component < volume.layout.componentCount else {
@@ -81,6 +82,7 @@ public struct ScalarVolumeSampler: Sendable {
         }
         self.volume = volume
         self.component = component
+        worldNearest = NearestWorldVoxelProjection(geometry: volume.geometry)
         do {
             coordinates = try VoxelCoordinateProjection(geometry: volume.geometry)
         } catch {
@@ -88,6 +90,9 @@ public struct ScalarVolumeSampler: Sendable {
         }
     }
 
+    /// Returns a rounded continuous coordinate. For world-space nearest selection,
+    /// sample the world point directly: rounding this coordinate may erase which
+    /// side of a voxel boundary the original point occupied.
     public func voxelIndex(ofWorldPoint point: FinitePoint3D) throws -> ScalarSamplingPosition {
         let index = try coordinates.indexPosition(of: point)
         return try ScalarSamplingPosition(x: index.x, y: index.y, z: index.z)
@@ -101,6 +106,10 @@ public struct ScalarVolumeSampler: Sendable {
             z: Self.bracket(index.z, count: dimensions.z)?.nearest)
     }
 
+    package func nearestVoxelIndices(atWorldPoint point: FinitePoint3D) -> ScalarNearestVoxelIndices {
+        worldNearest.indices(at: point, hint: try? coordinates.indexPosition(of: point))
+    }
+
     /// Uses the closed physical voxel support [-0.5, count - 0.5]. Outside
     /// points return nil. The half-voxel rim extends the nearest edge centre.
     /// A value pipeline transforms included corners before interpolation;
@@ -111,7 +120,12 @@ public struct ScalarVolumeSampler: Sendable {
         interpolation: ScalarInterpolation,
         values: ScalarSamplingValues
     ) throws -> ScalarSample? {
-        try sample(at: voxelIndex(ofWorldPoint: point), interpolation: interpolation, values: values)
+        if interpolation == .nearest {
+            let indices = nearestVoxelIndices(atWorldPoint: point)
+            guard let x = indices.x, let y = indices.y, let z = indices.z else { return nil }
+            return try sampleVoxel(x: x, y: y, z: z, values: values)
+        }
+        return try sample(at: voxelIndex(ofWorldPoint: point), interpolation: interpolation, values: values)
     }
 
     /// Scalar interpolation only: labels require their own typed selection

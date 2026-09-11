@@ -74,7 +74,8 @@ def run(configuration: str, output: Path, scenario: str = "plane") -> None:
     env = os.environ.copy()
     env.setdefault('DEVELOPER_DIR', '/Applications/Xcode-26.2.app/Contents/Developer')
     package = ROOT / 'Tests/Probes/MetalPlanePresentation'
-    build = ['swift', 'build', '--package-path', str(package), '--configuration', configuration]
+    build = ['swift', 'build', '--package-path', str(package), '--configuration', configuration,
+             '--disable-build-manifest-caching']
     with output.with_suffix('.build.log').open('w') as log:
         subprocess.run(build, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
     binary_dir = Path(subprocess.check_output(build + ['--show-bin-path'], env=env, text=True).strip())

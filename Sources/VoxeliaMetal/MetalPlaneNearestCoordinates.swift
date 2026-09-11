@@ -63,7 +63,7 @@ struct MetalPlaneNearestCoordinates {
     for column in [0, grid.columns - 1] {
       for row in [0, grid.rows - 1] {
         for offset in [depth.firstOffset, depth.lastOffset] {
-          _ = try sampler.voxelIndex(ofWorldPoint: grid.point(column: column, row: row, depthOffset: offset))
+          _ = sampler.nearestVoxelIndices(atWorldPoint: try grid.point(column: column, row: row, depthOffset: offset))
         }
       }
     }
@@ -113,7 +113,7 @@ struct MetalPlaneNearestCoordinates {
 
   private func indices(column: Int, row: Int, sample: Int) throws -> ScalarNearestVoxelIndices {
     let point = try grid.point(column: column, row: row, depthOffset: depth.offset(at: sample))
-    return try sampler.nearestVoxelIndices(at: sampler.voxelIndex(ofWorldPoint: point))
+    return sampler.nearestVoxelIndices(atWorldPoint: point)
   }
 
   /// Bound the unit-basis inverse's structural support without computing a
