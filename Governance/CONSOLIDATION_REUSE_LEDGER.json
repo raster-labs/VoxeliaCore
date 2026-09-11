@@ -297,6 +297,16 @@
       "destination": "VoxeliaImaging generic profile; Medical owns source binding and units; application owns export/navigation.",
       "implementation": "Independently authored bounded profile using the existing grid, depth, world sampler and centred statistics. Preserve unavailable positions and coverage; no copied algorithm, modality inference or display-value analysis.",
       "tests": "Independent analytic ramp, oblique coordinates, reflected order, exclusion/partial coverage, calibration, first ties, overflow/admission, identity, cancellation and repeated results."
+    },
+    {
+      "id": "C14-spatial-rotation",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "e9170901527a700464769102edfbd5e9b671217b",
+      "sourcePath": "Sources/VoxeliaRendering/ParallelCameraTransform.swift",
+      "concept": "One checked generic axis-angle kernel for camera orbit and oriented sampling geometry.",
+      "destination": "VoxeliaSpatial; existing parallel camera delegates, Medical owns source/convention and projection applicability.",
+      "implementation": "Relocate the existing Core Rodrigues kernel, add finite-angle validation and frame-axis rotation preserving origin and handedness. No legacy source, renderer, default, sampler or source-format interpretation is introduced.",
+      "tests": "Exact camera output tuples captured before extraction; independent quaternion matrix, cardinal direction, inverse/length, both frame handednesses, origin, repeat and refusal witnesses."
     }
   ]
 }

@@ -110,11 +110,7 @@ extension ParallelRenderCamera {
     }
 
     private static func rotated(_ vector: FiniteVector3D, axis: UnitVector3D, angle: Double) throws -> FiniteVector3D {
-        let sinePart = try axis.vector.cross(vector).scaled(by: sin(angle))
-        let cosinePart = try vector.scaled(by: cos(angle))
-        let axialPart = try axis.vector.scaled(by: axis.vector.dot(vector) * (1 - cos(angle)))
-        return try FiniteVector3D(x: cosinePart.x + sinePart.x + axialPart.x,
-            y: cosinePart.y + sinePart.y + axialPart.y, z: cosinePart.z + sinePart.z + axialPart.z)
+        try vector.rotated(around: axis, angleRadians: angle)
     }
 
     private static func checkedTransform<T>(_ body: () throws -> T) throws -> T {

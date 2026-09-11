@@ -1391,3 +1391,22 @@ conceptual reuse and independent analytic, coverage, geometry, value-domain,
 budget, identity and cancellation witnesses. Replay the exact predecessor and
 complete full owner verification before downstream adoption. This increment
 does not establish product ray tools, broader parity, qualification or legacy exit.
+
+
+## Consolidation shared spatial rotation
+
+The original full M0-M9 milestone authorizes shared axis-angle geometry from
+Core e9170901527a700464769102edfbd5e9b671217b. Relocate the existing private camera rotation
+kernel into VoxeliaSpatial; the camera delegates without changing other camera
+code. Add explicit-radian vector and frame-axis rotation with checked finite
+arithmetic, unchanged origin and preserved handedness. No anatomical convention,
+source framing, angle clamp, cardinal snapping, gesture, cadence, active state,
+sampler, renderer or source-format rule belongs in this generic operation.
+
+Preserve all other sources, every historical test/checker, the dependency graph
+and shader artifacts. Record the existing Core implementation provenance and
+pre-extraction camera output references; independently validate quaternion and
+analytic geometry, refusals and repeats. Replay the exact predecessor and run
+full owner verification and platform/artifact gates before downstream adoption.
+Medical projection policy, product orbit/cine integration, broader qualification
+and both legacy engine exits remain required under the unchanged milestone.
