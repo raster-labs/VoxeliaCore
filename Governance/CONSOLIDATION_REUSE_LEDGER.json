@@ -247,6 +247,16 @@
       "destination": "VoxeliaMetal plane scalar interpolation and mean",
       "implementation": "Independently authored relative arithmetic with original finite weighted fallback; no legacy code or named response data copied.",
       "tests": "Generic offset and steep response, source coverage and finite extremes at unchanged component tolerance."
+    },
+    {
+      "id": "C14-plane-nearest-precision",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "03a07f79787be70da9f01c5ba8363dbe60ab44df",
+      "sourcePath": "Sources/VoxeliaImaging/ScalarVolumeSampler.swift; Sources/VoxeliaMetal/MetalPlaneCoordinatePrecision.swift",
+      "concept": "Preserve the side of a half-index boundary before categorical nearest selection.",
+      "destination": "VoxeliaMetal shared scalar plane executor",
+      "implementation": "Independently authored residual boundary comparison with existing compensated affine coordinates; no epsilon or second renderer.",
+      "tests": "Analytic one-ULP neighbours and exact ties, support rims, all axes, affine terms, transformed source, exclusion and ledger release."
     }
   ]
 }

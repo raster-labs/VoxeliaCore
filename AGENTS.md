@@ -1275,3 +1275,24 @@ Scale numerator operands and denominator by an exact power of two for window
 widths whose reciprocal would be subnormal. This preserves linear, linear-exact
 and sigmoid ratios without a clamp, inferred range or domain-specific rule.
 Validate large-window constant, excluded and opposite-value mean output explicitly.
+
+
+## Consolidation nearest plane coordinate precision
+
+The full original milestone authorizes nearest plane boundary precision from
+Core 03a07f79787be70da9f01c5ba8363dbe60ab44df. Reuse the existing paired Float32 affine
+coordinates for both scalar plane interpolation modes. Compare the small residual
+against the half-index boundary before integer selection. Exact represented ties
+choose the larger index; preserve closed half-voxel support, source exclusions,
+scalar calibration and coverage. Charge five residual rows for nearest as for
+linear and advance the independent mask packet offset accordingly.
+
+Preserve the linear reconstruction, volume renderer, mask coordinate arithmetic,
+public contracts, source values and every earlier test and historical checker.
+Add independent analytic witnesses for one-binary64-ULP neighbours of half-index
+and support boundaries, all axes, column/row/slab construction, source transforms,
+exclusion and repeated output. Retain predecessor failures; replay its exact
+checks, rebuild all five shader artifacts and complete full owner verification
+before adoption. Compensated arithmetic does not establish binary64 equivalence,
+all transformed near-tie cases, mask precision, product parity or either legacy
+exit. No epsilon snapping, medical correction or second renderer is introduced.
