@@ -67,7 +67,7 @@ public struct ScalarNearestVoxelIndices: Hashable, Sendable {
 public struct ScalarVolumeSampler: Sendable {
     public let volume: NativeScalarVolume
     public let component: Int
-    private let worldToIndex: AffineTransform3D
+    private let coordinates: VoxelCoordinateProjection
 
     public init(volume: NativeScalarVolume, component: Int = 0) throws {
         guard component >= 0, component < volume.layout.componentCount else {
@@ -82,14 +82,14 @@ public struct ScalarVolumeSampler: Sendable {
         self.volume = volume
         self.component = component
         do {
-            worldToIndex = try volume.geometry.indexToWorld.inverted()
+            coordinates = try VoxelCoordinateProjection(geometry: volume.geometry)
         } catch {
             throw ImagingContractError.samplingTransformUnavailable
         }
     }
 
     public func voxelIndex(ofWorldPoint point: FinitePoint3D) throws -> ScalarSamplingPosition {
-        let index = try worldToIndex.transform(point)
+        let index = try coordinates.indexPosition(of: point)
         return try ScalarSamplingPosition(x: index.x, y: index.y, z: index.z)
     }
 

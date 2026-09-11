@@ -25,7 +25,12 @@ struct MetalPlaneNearestCoordinates {
     sampler = try ScalarVolumeSampler(volume: request.field.volume, component: request.component)
     grid = request.grid
     depth = request.depth
-    let inverse = try request.field.volume.geometry.indexToWorld.inverted().rowMajor
+    let frame = request.field.volume.geometry.frame
+    let basis = [
+      [frame.xAxis.x, frame.yAxis.x, frame.zAxis.x],
+      [frame.xAxis.y, frame.yAxis.y, frame.zAxis.y],
+      [frame.xAxis.z, frame.yAxis.z, frame.zAxis.z],
+    ]
     let directions = [grid.frame.xAxis, grid.frame.yAxis, grid.frame.zAxis]
     let lengths = [1, grid.columns, grid.rows, depth.sampleCount]
     var independent = [Int]()
@@ -34,7 +39,7 @@ struct MetalPlaneNearestCoordinates {
         let direction = directions[input]
         let components = [direction.x, direction.y, direction.z]
         return lengths[input + 1] > 1 && (0..<3).contains {
-          inverse[axis * 4 + $0] != 0 && components[$0] != 0
+          Self.inverseMayDepend(basis, indexAxis: axis, worldAxis: $0) && components[$0] != 0
         }
       }
       independent.append(dependencies.count > 1 ? -1 : (dependencies.first.map { $0 + 1 } ?? 0))
@@ -109,5 +114,15 @@ struct MetalPlaneNearestCoordinates {
   private func indices(column: Int, row: Int, sample: Int) throws -> ScalarNearestVoxelIndices {
     let point = try grid.point(column: column, row: row, depthOffset: depth.offset(at: sample))
     return try sampler.nearestVoxelIndices(at: sampler.voxelIndex(ofWorldPoint: point))
+  }
+
+  /// Bound the unit-basis inverse's structural support without computing a
+  /// differently scaled inverse. Cancellation is a dependency, never proof of
+  /// independence. The cofactor for inverse[i,j] removes basis row j/column i.
+  private static func inverseMayDepend(_ basis: [[Double]], indexAxis: Int, worldAxis: Int) -> Bool {
+    let rows = (0..<3).filter { $0 != worldAxis }
+    let columns = (0..<3).filter { $0 != indexAxis }
+    return (basis[rows[0]][columns[0]] != 0 && basis[rows[1]][columns[1]] != 0)
+      || (basis[rows[0]][columns[1]] != 0 && basis[rows[1]][columns[0]] != 0)
   }
 }

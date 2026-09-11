@@ -1317,3 +1317,27 @@ tests and historical checks. Rebuild all five artifacts and replay the predecess
 full owner verification precedes downstream adoption. Backend consistency does
 not establish exact geometric truth at transformed ties, independent DICOM
 geometry, performance, product qualification or either legacy exit.
+
+
+## Consolidation world-coordinate sampling precision
+
+The full original milestone authorizes shared world-coordinate precision from
+Core 457b04e25e48a3ff60e0b126c59e1d517d4ebb01. Scalar sampling must reuse the existing generic
+VoxelCoordinateProjection: subtract the world origin first, transform the local
+displacement through the unit-axis basis, then divide by spacing. This replaces
+the sampler's translated/scaled inverse without adding another geometry model.
+Nearest Metal address generation inherits the same query. Derive conservative
+structural dependencies from unit-basis cofactor support; algebraic cancellation
+cannot establish separability of rounded world-point operations.
+
+Preserve source bytes, scalar decoding, calibration, interpolation brackets,
+closed sampling support, ties, exclusions, coverage and resource admission.
+Keep all shader artifacts, linear/volume device arithmetic and mask coordinates
+unchanged. Do not introduce epsilon snapping, medical or DICOM correction, CPU
+rendered staging, a second engine or a tolerance waiver. Add independent rational
+translated, support-boundary, rotated/reflected and GPU output witnesses. Retain
+prior failures and all historical tests/checkers; append conceptual reuse and
+replay the exact predecessor. Full owner verification precedes downstream
+adoption. Real-input numerical/visual, performance, determinism, broader parity
+and legacy exits remain separate required gates; general exact geometry is not
+established by these synthetic witnesses.

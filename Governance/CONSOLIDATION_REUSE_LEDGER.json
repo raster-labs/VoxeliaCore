@@ -267,6 +267,16 @@
       "destination": "VoxeliaImaging nearest geometry query and VoxeliaMetal existing plane tables/kernel",
       "implementation": "Geometry-only address parameters, structurally separable where possible, otherwise bounded dense addresses; GPU source values and display remain unchanged.",
       "tests": "Synthetic translated and oblique regression, boundary support, exact admission, exclusions, cancellation, repeats and release."
+    },
+    {
+      "id": "C14-world-coordinate-precision",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "457b04e25e48a3ff60e0b126c59e1d517d4ebb01",
+      "sourcePath": "Sources/VoxeliaImaging/SamplingCoordinates.swift; Sources/VoxeliaImaging/ScalarVolumeSampler.swift",
+      "concept": "One original-grid world-coordinate projection with local origin subtraction and separate spacing division.",
+      "destination": "VoxeliaImaging ScalarVolumeSampler and existing VoxeliaMetal nearest geometry parameters",
+      "implementation": "Reuse VoxelCoordinateProjection, retain scalar and shader algorithms; conservative unit-basis cofactor dependency analysis for bounded nearest tables.",
+      "tests": "Independent integer-rational coordinates and nearest selection on three axes/four translations, closed support neighbours, rotated/reflected source fields, and independent nearest/linear GPU ramps."
     }
   ]
 }
