@@ -52,6 +52,15 @@ public struct ScalarSample: Hashable, Sendable {
     }
 }
 
+/// Per-axis nearest selection using closed half-voxel support. A nil axis is
+/// outside that axis's support; the other axes remain independently available.
+/// This is geometry only and does not read or classify source values.
+public struct ScalarNearestVoxelIndices: Hashable, Sendable {
+    public let x: Int?
+    public let y: Int?
+    public let z: Int?
+}
+
 /// Shared domain-neutral sampling mechanism for image reconstruction, geometric
 /// probes and the CPU reference renderer. Retains existing immutable storage;
 /// sampling allocates no volume, resource reservation or rendering session.
@@ -82,6 +91,14 @@ public struct ScalarVolumeSampler: Sendable {
     public func voxelIndex(ofWorldPoint point: FinitePoint3D) throws -> ScalarSamplingPosition {
         let index = try worldToIndex.transform(point)
         return try ScalarSamplingPosition(x: index.x, y: index.y, z: index.z)
+    }
+
+    public func nearestVoxelIndices(at index: ScalarSamplingPosition) -> ScalarNearestVoxelIndices {
+        let dimensions = volume.layout.dimensions
+        return ScalarNearestVoxelIndices(
+            x: Self.bracket(index.x, count: dimensions.x)?.nearest,
+            y: Self.bracket(index.y, count: dimensions.y)?.nearest,
+            z: Self.bracket(index.z, count: dimensions.z)?.nearest)
     }
 
     /// Uses the closed physical voxel support [-0.5, count - 0.5]. Outside

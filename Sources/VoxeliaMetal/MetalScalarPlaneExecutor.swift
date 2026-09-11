@@ -284,6 +284,8 @@ struct MetalScalarPlanePlan {
   let samples: UInt64
   let errorRow: Int
   let source: MetalScalarFieldSource
+  let nearestCoordinates: MetalPlaneNearestCoordinates?
+  let nearestStartWord: Int
 
   init(request: ScalarPlaneRenderRequest, maximumSampleCount: UInt64) throws {
     let sampling = request.sampling
@@ -392,10 +394,15 @@ struct MetalScalarPlanePlan {
       controls.append(header)
       rows.append(vector)
     }
-    // Both interpolation modes need the residual to preserve which side of a
-    // half-index boundary a coordinate occupies. Charge all five rows below.
+    // Preserve the linear packet layout. Nearest uses shared Imaging selection
+    // written into the existing tables allocation after resource admission.
     rows += try MetalPlaneCoordinatePrecision.rows(
       origin: origin, column: column, row: row, depth: depth, sampling: sampling.depth)
+    nearestCoordinates = try sampling.interpolation == .nearest ? MetalPlaneNearestCoordinates(sampling) : nil
+    nearestStartWord = try Self.product(max(1, tableCount), 4)
+    if let nearestCoordinates {
+      controls.append(SIMD4(nearestCoordinates.flags, try Self.count(nearestStartWord), 0, 0))
+    }
     if let masking = request.masking {
       rows += try MetalPlaneMasking.rows(masking, grid: grid)
       controls[2].w |= 0x100
@@ -406,9 +413,11 @@ struct MetalScalarPlanePlan {
     vectors = rows
     counts = controls
     stages = descriptions
+    let coordinateRows = nearestCoordinates.map { $0.wordCount / 4 + ($0.wordCount % 4 == 0 ? 0 : 1) } ?? 0
+    let allTableRows = try Self.sum(max(1, tableCount), coordinateRows)
     var allocations = try [
       Self.product(voxels, 4), Self.product(rows.count, 16),
-      Self.product(controls.count, 16), Self.product(max(1, tableCount), 16),
+      Self.product(controls.count, 16), Self.product(allTableRows, 16),
       Self.product(request.viewport.pixelCount, 16),
     ]
     if let masking = request.masking { allocations.append(masking.selection.data.packedByteCount) }
@@ -449,6 +458,7 @@ struct MetalScalarPlanePlan {
       default: break
       }
     }
+    try unsafe nearestCoordinates?.fill(buffer, startWord: nearestStartWord)
   }
 
   private static func finite(_ value: Double) throws -> Float {

@@ -1296,3 +1296,24 @@ checks, rebuild all five shader artifacts and complete full owner verification
 before adoption. Compensated arithmetic does not establish binary64 equivalence,
 all transformed near-tie cases, mask precision, product parity or either legacy
 exit. No epsilon snapping, medical correction or second renderer is introduced.
+
+
+## Consolidation shared nearest plane geometry
+
+The full original milestone authorizes shared nearest geometry from Core
+de0813bda9803b241c60f2d55ace15c879e12551. Add a generic per-axis nearest-index query using
+the existing Imaging sampler bracket, closed support and increasing-index ties.
+Preserve the existing binary64 world-point construction and inverse transform.
+Stream geometry addresses into the existing Metal tables allocation only after
+ledger admission. Structural independence permits constant/column/row/depth maps;
+coupled grids require one checked UInt32 source address per requested sample.
+Account every table byte and observe cancellation without publishing partial work.
+
+The existing GPU kernel still reads source values and performs exclusion,
+calibration, reduction and display mapping. No CPU-rendered image, new renderer,
+source mutation, epsilon snapping, medical convention or DICOM rule is added.
+Preserve linear and volume arithmetic, independent mask coordinates, previous
+tests and historical checks. Rebuild all five artifacts and replay the predecessor;
+full owner verification precedes downstream adoption. Backend consistency does
+not establish exact geometric truth at transformed ties, independent DICOM
+geometry, performance, product qualification or either legacy exit.

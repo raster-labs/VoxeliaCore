@@ -257,6 +257,16 @@
       "destination": "VoxeliaMetal shared scalar plane executor",
       "implementation": "Independently authored residual boundary comparison with existing compensated affine coordinates; no epsilon or second renderer.",
       "tests": "Analytic one-ULP neighbours and exact ties, support rims, all axes, affine terms, transformed source, exclusion and ledger release."
+    },
+    {
+      "id": "C14-plane-nearest-geometry",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "de0813bda9803b241c60f2d55ace15c879e12551",
+      "sourcePath": "Sources/VoxeliaImaging/ScalarVolumeSampler.swift; Sources/VoxeliaImaging/ScalarSamplingGrid.swift",
+      "concept": "One binary64 world-query sequence and shared nearest-index selection for CPU and GPU plane sampling.",
+      "destination": "VoxeliaImaging nearest geometry query and VoxeliaMetal existing plane tables/kernel",
+      "implementation": "Geometry-only address parameters, structurally separable where possible, otherwise bounded dense addresses; GPU source values and display remain unchanged.",
+      "tests": "Synthetic translated and oblique regression, boundary support, exact admission, exclusions, cancellation, repeats and release."
     }
   ]
 }

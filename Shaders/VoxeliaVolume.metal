@@ -1010,23 +1010,34 @@ static VoxeliaTrilinearSample planePreciseSample(
     return trilinearCell(samples, dimensions, base, fraction, true);
 }
 
-// Nearest selection compares the residual against the half-index boundary
-// before conversion to an integer. Adding 0.5 to the whole high coordinate can
-// round a value just below the boundary upward even without an affine product.
-static VoxeliaTrilinearSample planePreciseNearestSample(
-    const device float *samples, uint3 dimensions, VoxeliaPlaneCoordinate position
+// Source addresses follow the shared Imaging world query. The GPU still reads
+// original values and performs exclusions, calibration, projection and mapping.
+static VoxeliaTrilinearSample planeNearestAddressSample(
+    const device float *samples, const device float4 *tables,
+    const device uint4 *counts, uint2 pixel, uint sampleIndex
 ) {
-#pragma clang fp reassociate(off) contract(off)
-    const float3 upper = float3(dimensions - 1u);
-    const float3 rim = upper + 0.5f;
-    if (any(position.high < -0.5f) || any(position.high > rim)
-        || any((position.high == -0.5f) & (position.low < 0.0f))
-        || any((position.high == rim) & (position.low > 0.0f))) return {0.0f, 0.0f, false};
-    const float3 cell = floor(position.high);
-    const float3 distance = ((position.high - cell) - 0.5f) + position.low;
-    const float3 nearest = cell + select(float3(0.0f), float3(1.0f), distance >= 0.0f);
-    const uint3 voxel = uint3(clamp(nearest, float3(0.0f), upper));
-    const float value = samples[voxel.x + voxel.y * dimensions.x + voxel.z * dimensions.x * dimensions.y];
+    const uint4 descriptor = counts[3u + counts[2].x * planeDisplayStageCount(counts)];
+    const device uint *addresses = reinterpret_cast<const device uint *>(tables) + descriptor.y;
+    uint address;
+    if ((descriptor.x & 0x100u) != 0u) {
+        const ulong offset = ulong(sampleIndex) * counts[1].x * counts[1].y
+            + ulong(pixel.y) * counts[1].x + pixel.x;
+        address = addresses[offset];
+    } else {
+        const uint4 lengths = uint4(1u, counts[1].x, counts[1].y, counts[1].z);
+        const uint4 positions = uint4(0u, pixel.x, pixel.y, sampleIndex);
+        uint3 voxel;
+        ulong offset = 0;
+        for (uint axis = 0; axis < 3; ++axis) {
+            const uint binding = (descriptor.x >> (axis * 2u)) & 3u;
+            voxel[axis] = addresses[offset + positions[binding]];
+            offset += lengths[binding];
+        }
+        if (any(voxel == uint3(0xffffffffu))) return {0.0f, 0.0f, false};
+        address = voxel.x + voxel.y * counts[0].x + voxel.z * counts[0].x * counts[0].y;
+    }
+    if (address == 0xffffffffu) return {0.0f, 0.0f, false};
+    const float value = samples[address];
     return isExcludedSample(value) ? VoxeliaTrilinearSample{0.0f, 0.0f, false}
                                    : VoxeliaTrilinearSample{value, 1.0f, true};
 }
@@ -1046,14 +1057,17 @@ kernel void voxeliaScalarPlane(
     float reduced = 0.0f;
     float coverageSum = 0.0f;
     for (uint index = 0; index < counts[1].z; ++index) {
-        const device float4 *low = vectors + 6u + counts[2].x * planeDisplayStageCount(counts);
-        const VoxeliaPlaneCoordinate precise = planePrecisePosition(vectors, low, pixel, index, counts[1].z);
-        if (!all(isfinite(precise.high)) || !all(isfinite(precise.low))) {
-            planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return;
+        VoxeliaTrilinearSample sample;
+        if (counts[0].w == 0u) {
+            sample = planeNearestAddressSample(samples, tables, counts, pixel, index);
+        } else {
+            const device float4 *low = vectors + 6u + counts[2].x * planeDisplayStageCount(counts);
+            const VoxeliaPlaneCoordinate precise = planePrecisePosition(vectors, low, pixel, index, counts[1].z);
+            if (!all(isfinite(precise.high)) || !all(isfinite(precise.low))) {
+                planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return;
+            }
+            sample = planePreciseSample(samples, dimensions, precise);
         }
-        const VoxeliaTrilinearSample sample = counts[0].w == 0u
-            ? planePreciseNearestSample(samples, dimensions, precise)
-            : planePreciseSample(samples, dimensions, precise);
         if (!sample.inside || sample.coverage <= 0.0f) continue;
         const float value = sample.value * vectors[4].z + vectors[4].w;
         if (!isfinite(value)) { planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return; }
@@ -1093,7 +1107,7 @@ kernel void voxeliaScalarPlane(
         const uint stages = counts[2].x * planeDisplayStageCount(counts);
         const device float4 *grid = vectors + 6u + stages + 5u;
         const device float4 *maskRows = grid + 4u;
-        const uint4 control = counts[3u + stages];
+        const uint4 control = counts[3u + stages + (counts[0].w == 0u ? 1u : 0u)];
         bool visible = true;
         if (maskRows[0].x >= 0.0f) {
             const bool inverted = maskRows[5].w > 0.5f;
