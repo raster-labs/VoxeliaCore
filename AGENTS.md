@@ -1410,3 +1410,22 @@ analytic geometry, refusals and repeats. Replay the exact predecessor and run
 full owner verification and platform/artifact gates before downstream adoption.
 Medical projection policy, product orbit/cine integration, broader qualification
 and both legacy engine exits remain required under the unchanged milestone.
+
+
+## Consolidation generic polyline frame fields
+
+The original M0-M9 milestone authorizes additive path geometry from Core
+74c800a78e4e480fd2ca12c3cb88df75e1553917. Spatial owns ordered Cartesian points,
+checked cumulative lengths, bounded endpoint-inclusive arc stations and discrete
+minimal-rotation frame transport using the existing shared axis-angle kernel.
+An explicit initial direction selects roll. Preserve source endpoints and original
+arc distance; do not equate a resampled chord with distance along a bend. Reject
+duplicate segments, lost cumulative precision, zero tangents and ambiguous exact
+reversal. No anatomical axis, voxel spacing, source format or renderer belongs here.
+
+Preserve all prior sources/tests, dependency graph, shader artifacts and historical
+records/checkers. Append conceptual reuse and independent analytic, transformed,
+arithmetic-limit, budget, cancellation and repeat witnesses. Replay the exact
+predecessor and complete full owner/platform/artifact verification before downstream
+adoption. Medical source applicability, CPR sampling and native workflows remain
+required alongside the original qualification and legacy-exit gates.

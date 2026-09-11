@@ -307,6 +307,16 @@
       "destination": "VoxeliaSpatial; existing parallel camera delegates, Medical owns source/convention and projection applicability.",
       "implementation": "Relocate the existing Core Rodrigues kernel, add finite-angle validation and frame-axis rotation preserving origin and handedness. No legacy source, renderer, default, sampler or source-format interpretation is introduced.",
       "tests": "Exact camera output tuples captured before extraction; independent quaternion matrix, cardinal direction, inverse/length, both frame handednesses, origin, repeat and refusal witnesses."
+    },
+    {
+      "id": "C17-polyline-frames",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "0da5b4c00cd61110b250c24ce0afd5fb8e870d20",
+      "sourcePath": "Packages/OneVascular/Sources/OneVascular/Centerline.swift; Packages/OneCPR/Sources/OneCPR/CPRFrameField.swift",
+      "concept": "Arc-length stations and stable transverse frames along an ordered path.",
+      "destination": "VoxeliaSpatial generic path geometry; Medical owns source-bound centerline and reformat meaning.",
+      "implementation": "Independently authored bounded station counts, checked increasing cumulative lengths, exact endpoints and explicit initial normal. Shared Core axis-angle rotation transports between tangents; exact reversals refuse. No copied legacy sampler, unit convention, default or source storage.",
+      "tests": "Independent piecewise-linear and planar references, translations/reflections, arithmetic extremes, bounded work, ambiguous reversals, cancellation and 100 exact rebuilds."
     }
   ]
 }
