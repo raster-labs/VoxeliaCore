@@ -1185,3 +1185,28 @@ extreme-range, identity, budget and cancellation witnesses; replay the exact
 predecessor and complete full owner verification before downstream adoption.
 No Medical, product, DICOM, renderer, input-profile or qualification claim is
 established by this generic owner increment.
+
+
+## Consolidation plane-region population statistics
+
+The original full milestone authorizes generic plane-region analysis from Core
+5b1c03e9aeca4c775682db89983c5d44b5e58133. Reuse the accepted simple polygon, sampling grid,
+scalar sampler and centred statistics accumulator. Ellipses and polygons express
+closed membership in grid coordinates; geometric area remains unit-neutral and
+separate from the number of selected centres. Medical owns source applicability,
+physical calibration, interpolation meaning and uncertainty; product owns tools.
+
+Preflight the whole grid and worst-case boundary work even for an empty region.
+Keep unavailable source samples and partial interpolation coverage explicit.
+Equal-weight centre statistics must not silently become coverage-weighted values,
+physical area or original voxel counts. Bind field, grid, region, component,
+interpolation and value-pipeline identity. Add no plane image/mask/sample staging,
+renderer, GPU path, medical or DICOM logic. Observe cancellation before scanning,
+through membership traversal and before publishing a complete result.
+
+Preserve every prior source/test and graph, shader, historical record and checker.
+Append conceptual reuse and independent analytic geometry, area/count, exclusion,
+coverage, world-mapping, identity, budget and cancellation tests. Replay the exact
+predecessor and finish full owner verification before downstream adoption. This
+owner increment does not establish Medical ROI semantics, product integration,
+visual/performance qualification, legacy decommissioning or release readiness.

@@ -207,6 +207,16 @@
       "destination": "VoxeliaImaging.ScalarVolumeStatistics",
       "implementation": "Independently derived centred update with scaled second moment and half-differences for opposite finite extremes. Existing Core exact sampler and masks are reused; no legacy implementation is copied.",
       "tests": "Exhaustive small-grid masks against independent integer moments; source and pipeline exclusion; negative calibration; extreme and offset populations; deterministic repeats; work admission; cancellation."
+    },
+    {
+      "id": "C34-plane-statistics",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "7d4fdb8fafcebd938890f430ad276177df9340ab",
+      "sourcePath": "Apps/OneImage-macOS/Sources/OneImageMac/MPRROIStatistics.swift; Apps/OneImage-macOS/Sources/OneImageMac/SessionController+ROI.swift",
+      "concept": "Planar ellipse/polygon membership and descriptive summaries migrate from product calculators into generic Core; Medical retains applicability, calibration and units.",
+      "destination": "VoxeliaImaging.PlanarSampleRegion and ScalarPlaneStatistics",
+      "implementation": "Independently authored closed region membership and original-field grid traversal; existing SimplePolygon2D, ScalarVolumeSampler and ScalarStatisticsAccumulator supply shared geometry, sampling and numerical authority. No legacy implementation copied.",
+      "tests": "Independent integer-membership oracles, analytic area/moments, excluded and partial reconstruction, rotated anisotropic grids, identity, preflight boundaries, deterministic repeats and cancellation."
     }
   ]
 }
