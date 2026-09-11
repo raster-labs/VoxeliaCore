@@ -1250,3 +1250,28 @@ Append independent nonlinear stage-order, mixed-channel, mask/coverage and ledge
 witnesses. Rebuild and bind all five artifacts; replay the exact predecessor and
 complete full owner verification before downstream adoption. This introduces no
 medical defaults, alternate renderer, product cutover or qualification claim.
+
+
+## Consolidation plane scalar precision
+
+The full original milestone authorizes generic plane scalar arithmetic from
+0c68749cb87a2d38447b9ab4fc39bbd1de024b91. Use relative corner accumulation only for the existing compensated
+plane sampler; volume calls keep the original weighted arithmetic and constant
+preservation. Preserve original weighted sums as a fallback when subtraction or
+reconstruction overflows finite Float32 range. Use the same finite fallback for
+relative online slab means. Preserve source corners, exclusions, coverage,
+geometry, mapping order, identities, admission and all resource/packet layouts.
+
+No named palette or domain convention moves into Core. Preserve prior sources,
+tests, graph, historical evidence and checkers. Add independent large-offset,
+steep generic response, extreme-range, excluded-coverage and resource witnesses;
+retain the failing predecessor evidence and unchanged 2e-6 component tolerance.
+Replay the exact predecessor, rebuild and bind all five artifacts, and run full
+owner verification and platforms before adoption. Product captures, visual and
+performance qualification, M7-M9 and both legacy exits remain separate gates.
+
+The same precision witness exposed very-large-window reciprocal underflow.
+Scale numerator operands and denominator by an exact power of two for window
+widths whose reciprocal would be subnormal. This preserves linear, linear-exact
+and sigmoid ratios without a clamp, inferred range or domain-specific rule.
+Validate large-window constant, excluded and opposite-value mean output explicitly.

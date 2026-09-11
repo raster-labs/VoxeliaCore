@@ -16,9 +16,11 @@ static bool isExcludedSample(float value) {
 }
 
 static VoxeliaTrilinearSample trilinearCell(
-    const device float *samples, uint3 dimensions, uint3 base, float3 fraction
+    const device float *samples, uint3 dimensions, uint3 base, float3 fraction,
+    bool relativeValues = false
 ) {
     float accumulated = 0.0f;
+    float relativeSum = 0.0f;
     float includedWeight = 0.0f;
     bool encounteredExcludedCorner = false;
     bool hasIncludedValue = false;
@@ -48,10 +50,20 @@ static VoxeliaTrilinearSample trilinearCell(
             constantIncludedValue = false;
         }
         accumulated += weight * sample;
+        // The plane path retains small variation on a large scalar offset.
+        // Keep the original weighted sum for finite-input differences that overflow.
+        if (relativeValues) relativeSum += weight * (sample - firstIncludedValue);
         includedWeight += weight;
     }
     if (includedWeight <= 0.0f) {
         return {0.0f, 0.0f, true};
+    }
+    if (relativeValues && !constantIncludedValue && isfinite(relativeSum)) {
+        const float centered = firstIncludedValue
+            + (encounteredExcludedCorner ? relativeSum / includedWeight : relativeSum);
+        if (isfinite(centered)) {
+            return {centered, encounteredExcludedCorner ? clamp(includedWeight, 0.0f, 1.0f) : 1.0f, true};
+        }
     }
     if (!encounteredExcludedCorner) {
         // A convex combination of equal contributors is that exact value.
@@ -821,6 +833,17 @@ fragment float4 voxeliaDisplayFragment(
 
 // Generic plane pass. Source samples already carry their explicit corner-value
 // transform and exclusion sentinel. No format or medical policy is inferred.
+// A large normal denominator can have a subnormal reciprocal, which the
+// device may flush to zero. Scaling by an exact power of two keeps this ratio
+// in normal range and also avoids overflowing a large opposite-sign difference.
+static float planeWindowRatio(float input, float centre, float width) {
+    if (width > 0x1p126f) {
+        const float scale = 0x1p-64f;
+        return (input * scale - centre * scale) / (width * scale);
+    }
+    return (input - centre) / width;
+}
+
 static float planeDisplayStage(
     float input, uint4 header, float4 parameters, const device float4 *tables
 ) {
@@ -836,9 +859,9 @@ static float planeDisplayStage(
         } else if (header.x <= 2) {
             const float offset = header.x == 1 ? 0.5f : 0.0f;
             const float span = header.x == 1 ? width - 1.0f : width;
-            normalized = clamp((input - (centre - offset)) / span + 0.5f, 0.0f, 1.0f);
+            normalized = clamp(planeWindowRatio(input, centre - offset, span) + 0.5f, 0.0f, 1.0f);
         } else {
-            const float exponent = 4.0f * (input - centre) / width;
+            const float exponent = 4.0f * planeWindowRatio(input, centre, width);
             const float exponential = exp(-abs(exponent));
             normalized = exponent >= 0.0f ? 1.0f / (1.0f + exponential)
                                          : exponential / (1.0f + exponential);
@@ -984,7 +1007,7 @@ static VoxeliaTrilinearSample planePreciseSample(
     cell -= select(float3(0.0f), float3(1.0f), (high - cell) + low < 0.0f);
     const uint3 base = min(uint3(cell), dimensions - min(dimensions, uint3(2u)));
     const float3 fraction = (high - float3(base)) + low;
-    return trilinearCell(samples, dimensions, base, fraction);
+    return trilinearCell(samples, dimensions, base, fraction, true);
 }
 
 kernel void voxeliaScalarPlane(
@@ -1031,7 +1054,14 @@ kernel void voxeliaScalarPlane(
         if (coverageSum == 0.0f) reduced = value;
         else if (counts[1].w == 0) reduced = max(reduced, value);
         else if (counts[1].w == 1) reduced = min(reduced, value);
-        else reduced = reduced * (coverageSum / weight) + value * (sample.coverage / weight);
+        else {
+            // Relative interpolation preserves a repeated sample exactly and
+            // avoids separately rounding two large weighted offsets.
+            const float difference = value - reduced;
+            const float centered = reduced + difference * (sample.coverage / weight);
+            reduced = isfinite(difference) && isfinite(centered) ? centered
+                : reduced * (coverageSum / weight) + value * (sample.coverage / weight);
+        }
         coverageSum = weight;
     }
     if (!isfinite(reduced) || !isfinite(coverageSum)) {
