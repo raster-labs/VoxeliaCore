@@ -1210,3 +1210,25 @@ coverage, world-mapping, identity, budget and cancellation tests. Replay the exa
 predecessor and finish full owner verification before downstream adoption. This
 owner increment does not establish Medical ROI semantics, product integration,
 visual/performance qualification, legacy decommissioning or release readiness.
+
+
+## Consolidation scalar plane coordinate precision
+
+The full original milestone authorizes generic plane affine precision from Core
+dd839a5277d25c7f3071f46f00076d6f0715266c. Preserve the small fractional part of
+large source indices using paired Float32 coordinate parameters and compensated
+arithmetic within the existing scalar plane kernel. Source decoding, calibration,
+display mappings and the nearest-coordinate path retain their contracts. Share
+the unchanged trilinear cell reconstruction with volume execution; never introduce
+a second renderer, patient-derived fixture, format rule or medical correction.
+
+Account all additional bounded parameter bytes through the existing preflight.
+Preserve exact depth endpoints, finite refusal, half-voxel support and resource
+ownership. Coordinate compensation does not promise binary64 scalar execution,
+mask-coordinate precision, general CPU/GPU bit equivalence or product parity.
+Preserve preceding tests, sources outside the explicit successor inventory, graph
+and historical governance. Append independently authored analytic large-index,
+slab and support-boundary witnesses. Replay the exact predecessor and rebuild and
+bind all five shader artifacts. Complete full owner verification and platform
+builds before downstream adoption. Real-input probes remain private and outside
+Core; this increment alone does not close M7-M9 or either legacy exit.

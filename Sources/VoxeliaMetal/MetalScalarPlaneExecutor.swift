@@ -389,6 +389,12 @@ struct MetalScalarPlanePlan {
       controls.append(header)
       rows.append(vector)
     }
+    if sampling.interpolation == .linear {
+      // Separate residuals preserve fractions through device affine arithmetic.
+      // They are parameters of the existing plane kernel, never a second source.
+      rows += try MetalPlaneCoordinatePrecision.rows(
+        origin: origin, column: column, row: row, depth: depth, sampling: sampling.depth)
+    }
     if let masking = request.masking {
       rows += try MetalPlaneMasking.rows(masking, grid: grid)
       controls[2].w |= 0x100

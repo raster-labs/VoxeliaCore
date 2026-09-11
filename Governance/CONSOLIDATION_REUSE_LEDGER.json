@@ -217,6 +217,16 @@
       "destination": "VoxeliaImaging.PlanarSampleRegion and ScalarPlaneStatistics",
       "implementation": "Independently authored closed region membership and original-field grid traversal; existing SimplePolygon2D, ScalarVolumeSampler and ScalarStatisticsAccumulator supply shared geometry, sampling and numerical authority. No legacy implementation copied.",
       "tests": "Independent integer-membership oracles, analytic area/moments, excluded and partial reconstruction, rotated anisotropic grids, identity, preflight boundaries, deterministic repeats and cancellation."
+    },
+    {
+      "id": "C14-plane-coordinate-precision",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "dd839a5277d25c7f3071f46f00076d6f0715266c",
+      "sourcePath": "Sources/VoxeliaMetal/MetalScalarPlaneExecutor.swift; Shaders/VoxeliaVolume.metal",
+      "concept": "Separate affine coordinate precision from Float32 source/value/display execution; retain fractional indices at large integer centres.",
+      "destination": "VoxeliaMetal shared scalar plane kernel",
+      "implementation": "Independently authored paired Float32 residual parameters, ordered compensated sums and FMA product residuals. Reuses the existing trilinear cell algorithm without a second backend or copied legacy source.",
+      "tests": "Independent alternating scalar grid and triangular-wave oracle across column/row/depth, CPU comparisons at unchanged strict tolerance, closed support boundary and balanced resource accounting."
     }
   ]
 }
