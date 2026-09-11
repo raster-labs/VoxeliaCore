@@ -1160,3 +1160,28 @@ reuse with independent analytic and exhaustive small-grid connectivity witnesses
 Replay the exact predecessor and complete full owner verification and platform
 builds before downstream adoption. This owner increment does not establish
 Medical/product generation, broader segmentation parity, performance or release.
+
+
+## Consolidation scalar population statistics
+
+The full original M0-M9 milestone authorizes generic source-grid population
+statistics from Core 4060e035cd812ab32cc60f9c76db1a026b259c3c. Reuse the shared
+sampler, immutable field/value-pipeline identities and exact-geometry packed
+masks. Core owns selection traversal, descriptive moments and numerical work
+admission; Medical owns original-source applicability, quantitative domains and
+measurement uncertainty. Descriptive population spread is not uncertainty.
+
+Keep selected, excluded and included counts distinct. Empty inclusion returns
+no invented minimum, maximum or mean. Preflight the complete visited grid even
+for an empty mask; avoid per-voxel output/scratch storage. Sample exact original
+integer centres in explicit stored/calibrated/pipeline values, with no display
+mapping, resampling or repeated calibration. Use centred statistics with scaled
+second moments and finite opposite-extreme updates, preserving small spread at
+large offsets. Check cancellation during traversal and before result publication.
+
+Preserve all preceding sources, tests, graphs, shaders and governance/checkers.
+Append conceptual reuse and independent analytic, exhaustive-mask, exclusion,
+extreme-range, identity, budget and cancellation witnesses; replay the exact
+predecessor and complete full owner verification before downstream adoption.
+No Medical, product, DICOM, renderer, input-profile or qualification claim is
+established by this generic owner increment.

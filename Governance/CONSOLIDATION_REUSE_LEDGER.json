@@ -197,6 +197,16 @@
       "destination": "VoxeliaImaging scalar mask generation and existing scalar sampler",
       "implementation": "Independently authored packed candidate/membership/inclusion fields and fixed-capacity ring frontier, with whole-operation preflight, existing numerical sampling, explicit unbounded interval sides and no partial-result publication. No legacy source or medical interpretation copied.",
       "tests": "Analytic threshold/disjoint vectors, exhaustive binary cube connectivity and seeds, queue reuse/exhaustion, exact budgets, original geometry, exclusions, calibrated values, finite refusals and 100 identical repetitions. Medical/source assessment and product lifecycle remain separate downstream work."
+    },
+    {
+      "id": "C34-scalar-statistics",
+      "sourceRepository": "VoxeliaMedical",
+      "sourceCommit": "a035a3a1accad9e1a9aa1f8a6d23f8399928dc50",
+      "sourcePath": "Sources/VoxeliaMedical/MedicalVolumeSummary.swift",
+      "concept": "Descriptive scalar population count/extrema/mean/spread belong to generic Core; Medical retains quantitative applicability and units.",
+      "destination": "VoxeliaImaging.ScalarVolumeStatistics",
+      "implementation": "Independently derived centred update with scaled second moment and half-differences for opposite finite extremes. Existing Core exact sampler and masks are reused; no legacy implementation is copied.",
+      "tests": "Exhaustive small-grid masks against independent integer moments; source and pipeline exclusion; negative calibration; extreme and offset populations; deterministic repeats; work admission; cancellation."
     }
   ]
 }

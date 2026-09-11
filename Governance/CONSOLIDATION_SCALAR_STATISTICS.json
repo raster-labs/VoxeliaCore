@@ -1,0 +1,73 @@
+{
+  "baseCommit": "4060e035cd812ab32cc60f9c76db1a026b259c3c",
+  "preflightsWork": true,
+  "separateExclusion": true,
+  "scaledCentralMoment": true,
+  "constantAdditionalSamplePayload": true,
+  "preservesSourceGeometry": true,
+  "sharedScalarValues": true,
+  "sourceCopiedFromLegacy": false,
+  "sourceSamplesChanged": false,
+  "rendererAdded": false,
+  "inputProfileExpanded": false,
+  "productAdopted": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/ScalarVolumeStatistics.swift": "df93ba04db9b262905a95fd89a8639faf749dee4954bc574dda6e8bc01af3e91",
+    "Sources/VoxeliaImaging/ScalarVolumeStatisticsContracts.swift": "0092aacad687e0390ef2b029c601693fb0ba3860ca8771b19c19a0e8ad6805dc",
+    "Tests/VoxeliaCoreFoundationTests/ScalarVolumeStatisticsTests.swift": "ef72425e34d29d972c071d25b84a5671f43ac6b2b611bc06e86060650c9f0b26"
+  },
+  "verification": {
+    "status": "fullOwnerVerificationPassedDownstreamAdoptionPending",
+    "focusedTests": 7,
+    "exhaustiveMaskCases": 256,
+    "deterministicRepetitions": 100,
+    "ordinaryTests": 492,
+    "ordinarySuites": 86,
+    "isolatedNativeTests": 4,
+    "isolatedReleaseLifetimeTests": 2,
+    "checkerTests": 6,
+    "platformBuilds": 4,
+    "simulatorDevelopmentBuilds": 1,
+    "artifactDestinations": 5,
+    "focusedLog": "/tmp/voxelia-core-statistics-focused-2.log",
+    "failedAttempts": [
+      "/tmp/voxelia-core-statistics-focused.log"
+    ],
+    "corrections": [
+      "Added the missing inner try in a throwing Swift Testing require expression. No production numerical change was required by verification.",
+      "Corrected the new checker reuse-row identifier from C32 to C34 before full verification."
+    ],
+    "fullLog": "/tmp/voxelia-core-statistics-full-verify.log",
+    "fullLogSHA256": "fc5f74a23a455074b8a79e6d1af49732b16c28ef22188abafebe1f4104ea4e0a",
+    "evidenceDirectory": "/tmp/voxelia-core-statistics-verification",
+    "verificationResult": {
+      "acceptanceClaim": false,
+      "command": "Scripts/lint.sh; Scripts/conformance.sh; Scripts/build.sh; Scripts/test.sh; Scripts/platform-probes.sh; Scripts/metal-artifact-replay.sh",
+      "components": [
+        "lint",
+        "conformance",
+        "build",
+        "test",
+        "platform-probes",
+        "metal-artifact-replay"
+      ],
+      "executed": true,
+      "executedAtUtc": "2026-09-11T02:21:10.586993Z",
+      "exitCode": 0,
+      "gate": "verify",
+      "phase": "PH-09",
+      "recordType": "local_gate_result",
+      "repository": "Raster-Lab/VoxeliaCore",
+      "result": "passed",
+      "schemaVersion": "1.0.0",
+      "sourceState": {
+        "commit": "4060e035cd812ab32cc60f9c76db1a026b259c3c",
+        "workingTreeClean": false
+      },
+      "truthState": "executed_passed"
+    }
+  },
+  "pending": "Medical delegation and source-bound ROI semantics, exact downstream dependency adoption and application analysis workflows; remaining original M0-M9 parity and both legacy engine exits."
+}
