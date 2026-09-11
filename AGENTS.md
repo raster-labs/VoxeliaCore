@@ -1133,3 +1133,30 @@ rebuild and bind all five shader artifacts. Preserve historical checks and tests
 append independent analytical and CPU/GPU witnesses, and replay the predecessor.
 Full owner verification must precede downstream adoption. This increment alone
 does not establish product hide/isolate, performance or release qualification.
+
+
+## Consolidation scalar mask generation
+
+The full owner milestone authorizes generic threshold, seed-tolerance and
+connected-threshold masks from 566e76a9495e1f1d25bf91b7373c30f225d900f3.
+Use existing scalar fields, integer decoding, value pipelines and packed masks.
+Core owns no domain threshold, source applicability, medical assessment, DICOM
+model, UI or renderer. Numerical inclusion is separate from selected membership;
+Medical binds that evidence to source assessment. Optional interval bounds are
+explicitly unbounded; finite bounds/tolerances and transformed values are checked.
+
+Preflight output, scratch, frontier and voxel-work bounds before sample scanning
+or allocation. Use fixed-capacity FIFO storage and packed candidate bits; visit
+each connected voxel once. Refuse a full frontier without publishing a partial
+mask. Keep source bytes, full geometry and numerical values unchanged. Add exact
+integer reads to the existing sampler without altering reconstruction behavior.
+Bind field, component, value pipeline, interval, seed and connectivity identities;
+budget choices cannot change successful result identities. Observe cancellation
+during scanning and traversal and do not return partial work.
+
+Preserve all previous sources/tests except the additive sampler entry point,
+historical records/checkers and package/shader graph. Add item-level conceptual
+reuse with independent analytic and exhaustive small-grid connectivity witnesses.
+Replay the exact predecessor and complete full owner verification and platform
+builds before downstream adoption. This owner increment does not establish
+Medical/product generation, broader segmentation parity, performance or release.

@@ -187,6 +187,16 @@
       "destination": "VoxeliaRendering generic visibility predicate; existing CPU/Metal plane and volume execution",
       "implementation": "Independently authored post-projection Boolean complement with explicit outside admission. Existing immutable packed fields and residency remain shared. No legacy source or medical selection policy copied.",
       "tests": "Exhaustive three-bit projection truth tables, independent outside/half-open oracles, original canonical identity, unchanged packed data and parameter footprint, GPU/CPU plane and volume comparison and resident reuse/cleanup."
+    },
+    {
+      "id": "C32-scalar-mask-generation",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "417b880a63fe3bd01b4fc9190ff860934c8fc10e",
+      "sourcePath": "Packages/OneSegment/Sources/OneSegment/SegmentationEngine.swift; Packages/OneSegment/Tests/OneSegmentTests/SegmentationEngineTests.swift",
+      "concept": "Closed threshold intervals, deterministic seeded tolerance and connectivity preserve disjoint regions and exact original-grid membership.",
+      "destination": "VoxeliaImaging scalar mask generation and existing scalar sampler",
+      "implementation": "Independently authored packed candidate/membership/inclusion fields and fixed-capacity ring frontier, with whole-operation preflight, existing numerical sampling, explicit unbounded interval sides and no partial-result publication. No legacy source or medical interpretation copied.",
+      "tests": "Analytic threshold/disjoint vectors, exhaustive binary cube connectivity and seeds, queue reuse/exhaustion, exact budgets, original geometry, exclusions, calibrated values, finite refusals and 100 identical repetitions. Medical/source assessment and product lifecycle remain separate downstream work."
     }
   ]
 }

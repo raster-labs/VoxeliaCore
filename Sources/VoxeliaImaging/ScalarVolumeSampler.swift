@@ -133,6 +133,17 @@ public struct ScalarVolumeSampler: Sendable {
         return reconstructed
     }
 
+    /// Exact integer-centre read through the same exclusion and value pipeline
+    /// as reconstruction. It avoids coordinate conversion and interpolation.
+    public func sampleVoxel(x: Int, y: Int, z: Int, values: ScalarSamplingValues) throws -> ScalarSample? {
+        let stored = try volume.storedInteger(x: x, y: y, z: z, component: component)
+        guard let value = try includedValue(stored, values: values) else { return nil }
+        if case .calibrated = values {
+            return try ScalarSample(value: volume.calibration.apply(to: stored), coverage: 1)
+        }
+        return ScalarSample(value: value, coverage: 1)
+    }
+
     private func includedValue(_ stored: Int64, values: ScalarSamplingValues) throws -> Double? {
         guard !volume.storedValueExclusion.excludes(stored) else { return nil }
         switch values {
