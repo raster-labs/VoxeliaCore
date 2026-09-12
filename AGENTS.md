@@ -1469,3 +1469,20 @@ require every affected artifact to be rebuilt and replayed. Add independent
 numeric, masking, identity, resource and native witnesses and complete full owner
 validation before adoption. All Medical/native CPR work, broader qualification
 and both original legacy exits remain required.
+
+
+## Consolidation explicit transverse frame references
+
+The original full milestone authorizes a generic explicit frame initializer from
+Core 6f5325c28f11cc78a455bec026ba9df3064cb070. Spatial owns perpendicular reference
+projection and right-handed transverse frames. Extract the existing path projection
+arithmetic into a shared helper and refuse a parallel reference before rounded dot
+products can fabricate a transverse residual. Preserve all other transport arithmetic
+and historical tests. The independently reproduced oblique parallel-seed failures
+remain evidence for both the new frame initializer and existing path initialization.
+No anatomical axis, fallback direction, sampling, renderer or source rule is added.
+Medical supplies the reference interpretation for stretched CPR and retains source
+and station applicability. Validate analytic oblique/reflected frames, undefined
+seeds, shared path results and exact repetitions. Preserve previous records and
+checkers, replay the exact predecessor and finish full owner/platform verification
+before downstream adoption. All original qualification and legacy exits remain open.

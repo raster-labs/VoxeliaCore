@@ -69,10 +69,6 @@ public struct PolylineFrameField3D: Hashable, Sendable {
     }
 
     private static func perpendicular(_ vector: FiniteVector3D, to tangent: UnitVector3D) throws -> UnitVector3D {
-        let along = try vector.dot(tangent.vector)
-        let projected = try FiniteVector3D(x: vector.x - along * tangent.x,
-            y: vector.y - along * tangent.y, z: vector.z - along * tangent.z)
-        guard try projected.magnitude() > 0 else { throw SpatialPathRefusal.ambiguousTransport }
-        return try projected.normalized()
+        try transverseUnitDirection(vector, to: tangent)
     }
 }
