@@ -758,6 +758,44 @@ public actor MetalVolumeResidency {
     _ handle: MetalResidentResourceIdentity, expectedInputIdentity: VoxeliaDigest,
     expectedDeviceRegistryID: UInt64, expectedLedgerIdentity: ResourceLedgerIdentity
   ) throws -> UInt64 {
+    var current = try validatedResource(handle, expectedInputIdentity: expectedInputIdentity,
+      expectedDeviceRegistryID: expectedDeviceRegistryID, expectedLedgerIdentity: expectedLedgerIdentity)
+    let (nextUse, overflow) = useSequence.addingReportingOverflow(1)
+    guard !overflow else { throw MetalContractError.resourceSizeOverflow }
+    useSequence = nextUse
+    current.activeUses.insert(nextUse)
+    entries[handle.slot] = current
+    increment(&lifetimeReuseCount)
+    return nextUse
+  }
+
+  /// Point-in-time validation only: no use token, reuse count, buffer or reservation.
+  func validateResidentPresentationResources(
+    volume: MetalResidentVolumeHandle, mask: MetalResidentMaskDataHandle?, request: RenderRequest,
+    expectedDeviceRegistryID: UInt64, expectedLedgerIdentity: ResourceLedgerIdentity
+  ) throws {
+    try Task.checkCancellation()
+    let resident = try validatedResource(volume.resourceIdentity,
+      expectedInputIdentity: request.scene.volume.contentIdentity,
+      expectedDeviceRegistryID: expectedDeviceRegistryID, expectedLedgerIdentity: expectedLedgerIdentity)
+    let filter = request.scene.headlightPolicy?.gradientFieldFilter ?? .none
+    guard resident.gradientFieldFilter == volume.gradientFieldFilter,
+      filter == .none || volume.gradientFieldFilter == filter else {
+      throw MetalContractError.residentGradientFieldMismatch
+    }
+    if let masking = request.scene.masking {
+      guard let mask else { throw MetalContractError.residentVolumeMissing }
+      _ = try validatedResource(mask.resourceIdentity, expectedInputIdentity: masking.data.contentIdentity,
+        expectedDeviceRegistryID: expectedDeviceRegistryID, expectedLedgerIdentity: expectedLedgerIdentity)
+    } else if mask != nil {
+      throw MetalContractError.residentVolumeContentMismatch
+    }
+  }
+
+  private func validatedResource(
+    _ handle: MetalResidentResourceIdentity, expectedInputIdentity: VoxeliaDigest,
+    expectedDeviceRegistryID: UInt64, expectedLedgerIdentity: ResourceLedgerIdentity
+  ) throws -> Entry {
     guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
     guard handle.residencyIdentity == residencyIdentity else {
       throw MetalContractError.residentVolumeForeignHandle
@@ -770,7 +808,7 @@ public actor MetalVolumeResidency {
     guard expectedLedgerIdentity == ledgerIdentity else {
       throw MetalContractError.residentVolumeForeignHandle
     }
-    guard var current = entries[handle.slot], current.handle == handle else {
+    guard let current = entries[handle.slot], current.handle == handle else {
       throw missingOrEvicted(for: handle)
     }
     guard case .resident = current.state else { throw MetalContractError.residentVolumeEvicted }
@@ -778,13 +816,7 @@ public actor MetalVolumeResidency {
     guard handle.inputIdentity == expectedInputIdentity else {
       throw MetalContractError.residentVolumeContentMismatch
     }
-    let (nextUse, overflow) = useSequence.addingReportingOverflow(1)
-    guard !overflow else { throw MetalContractError.resourceSizeOverflow }
-    useSequence = nextUse
-    current.activeUses.insert(nextUse)
-    entries[handle.slot] = current
-    increment(&lifetimeReuseCount)
-    return nextUse
+    return current
   }
 
   func borrow(_ useToken: MetalResidentVolumeUseToken) throws -> MetalResidentVolumeLease {

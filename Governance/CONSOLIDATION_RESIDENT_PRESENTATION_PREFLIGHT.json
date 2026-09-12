@@ -1,0 +1,52 @@
+{
+  "baseCommit": "9e4c2cf37ecb4dd88e1323a1eedf0d4ac0f4acf2",
+  "sourceSHA256": {
+    "Sources/VoxeliaMetal/MetalRenderSession.swift": "aad456dec0b83e2db2567ef3625c3355aef380032ac07dab5cf0ba713670daa3",
+    "Sources/VoxeliaMetal/MetalVolumeResidency.swift": "2aabd452ad1c37700b99ee5a75b8b1117b8cc7e5e2d588475fe59de6de0996ad",
+    "Sources/VoxeliaMetal/MetalResidentPresentationPreflight.swift": "688de0549574a16c2823add65f0aa8b909f98c6d1629fc1eaca3e5901f605ce8",
+    "Tests/VoxeliaCoreFoundationTests/ResidentPresentationPreflightTests.swift": "e66e5acf81e4b11c7c9510cca0b9bd467c7d6d73797aba259eae27cf2fb5c678",
+    "Tools/Fixtures/ResidentPresentationClient.swift": "3e2d6e05de08cd550aed549c925c6f6f3b003ebc935ebf7e7a0a5249a9e6eba7"
+  },
+  "existingResidentPreflight": true,
+  "sharedResourceValidation": true,
+  "noAllocationReservationOrUse": true,
+  "transientOnlyPointInTime": true,
+  "shaderArtifactsUnchanged": true,
+  "sourceCopiedFromLegacy": false,
+  "sourceSamplesChanged": false,
+  "rendererAdded": false,
+  "productAdopted": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "performanceQualification": false,
+  "verification": {
+    "status": "focusedVerificationPassedFullOwnerVerificationPending",
+    "focusedDebugFunctions": 15,
+    "focusedDebugSuites": 3,
+    "newFunctions": 6,
+    "checkerMethods": 6,
+    "newTests": {
+      "path": "/tmp/voxelia-core-resident-preflight-tests-02.log",
+      "sha256": "3ffd08c8a6fc099d763b8d6381b25b535565cc83ac5a4799b3693e2726e430fc"
+    },
+    "checkerTests": {
+      "path": "/tmp/voxelia-core-resident-preflight-checkers-01.log",
+      "sha256": "8c25c8ab96ad2abf095b7f6189cd884d00b4fc0c5d2980b871dfae7ac8b35178"
+    },
+    "externalPublicClient": {
+      "path": "/tmp/voxelia-core-resident-preflight-public-client.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "failedAttempts": [
+      {
+        "log": {
+          "path": "/tmp/voxelia-core-resident-preflight-tests-01.log",
+          "sha256": "082d0c6bc2ce8b41bdfec3f6b4684d8c30ca6369bab25efc6be0931d9c0fa98b"
+        },
+        "reason": "Two test assertions incorrectly equated the initial combined footprint with a later total peak that includes an optional resident cache. The corrected oracle compares peak minus retained occupancy to the predicted transient footprint; exact and one-byte-short capacity tests remain."
+      }
+    ],
+    "selfReview": "The shared resource validator preserves all existing acquisition guards and counter updates exactly. Preflight reuses policy/target request and executor footprint modeling, validates exact live masks and gradient filter, then rechecks after actor hops. It is transient-only and non-reserving; full product history and resource ownership remain pending."
+  },
+  "scope": "Exact already-resident frame transient admission without resource ownership or submission; optional future history/cache allocation is outside the returned footprint."
+}

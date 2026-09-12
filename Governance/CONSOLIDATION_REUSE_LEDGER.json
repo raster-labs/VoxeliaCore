@@ -401,6 +401,17 @@
       "implementation": "Change only method visibility and documentation. Preserve all sampler and exact interval/dyadic boundary arithmetic, index ties and per-axis outside-support results. Do not compose rounded continuous coordinates with a second nearest selection.",
       "sourceCopiedFromLegacy": false,
       "tests": "Independent midpoint rounding regression, signed/permuted anisotropic support and ties, excluded-value independence, exact repetitions, and an external Swift package consumer typecheck without testable import."
+    },
+    {
+      "id": "C38-resident-presentation-preflight",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "9e4c2cf37ecb4dd88e1323a1eedf0d4ac0f4acf2",
+      "sourcePath": "Sources/VoxeliaMetal/MetalRenderSession.swift; Sources/VoxeliaMetal/MetalVolumeResidency.swift; Sources/VoxeliaStorage/ResourceLedger.swift",
+      "concept": "Non-reserving validation of the exact resident-frame request, transient footprint and live volume/mask resources before product history publication.",
+      "destination": "VoxeliaMetal session; product owns history preparation, mask retention, authentication and publication.",
+      "implementation": "Reuse policy/target request and executor allocation modeling. Extract existing resource validation unchanged for both acquisition and validation without uses. Recheck live bindings and request after actor hops; do not allocate, reserve, submit, mutate pacing or reclaim optional caches.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Counter-identical repeated preflight, transient peak subtraction with optional cache occupancy, exact/one-byte-short capacity, mask and gradient ownership, finite device clipping refusal, cancellation, late target change/mask eviction and close/drain; external public client."
     }
   ]
 }

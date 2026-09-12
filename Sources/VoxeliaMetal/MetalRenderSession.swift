@@ -137,6 +137,9 @@ public final class MetalRenderSession {
   private var presentedFrameTotal: UInt64 = 0
   private var suppressedFrameTotal: UInt64 = 0
   private var failedSubmittedFrameTotal: UInt64 = 0
+  #if DEBUG
+    package var residentPreflightValidated: (@MainActor @Sendable () async -> Void)?
+  #endif
 
   public convenience init(
     target: MetalLayerPresentationTarget,
@@ -377,6 +380,56 @@ public final class MetalRenderSession {
       residentVolume: footprints[0],
       transientFrame: footprints[1]
     )
+  }
+
+  /// Validates the current resident binding and exact policy/target request,
+  /// then admits its transient-frame footprint against the current ledger.
+  /// This is non-reserving and creates no allocation, use token, execution ticket,
+  /// drawable or presentation. It does not evict optional caches or predict future
+  /// history/cache allocations. Submission revalidates and owns actual resources.
+  public func preflightResidentPresentation(
+    scene: RenderScene, mode: RenderPolicyMode,
+    residentMaskData: MetalResidentMaskDataHandle? = nil
+  ) async throws -> MetalResidentPresentationPreflight {
+    try beginOperation()
+    defer { finishOperation() }
+    guard let resident = currentResidentVolume else { throw MetalContractError.residentVolumeMissing }
+    let request = try presentationRequest(scene: scene, mode: mode)
+    try await residency.validateResidentPresentationResources(volume: resident, mask: residentMaskData,
+      request: request, expectedDeviceRegistryID: executor.deviceRegistryID,
+      expectedLedgerIdentity: ledger.ledgerIdentity)
+    let requestedBytes = try await executor.modeledResidentPresentationRequestedBytes(request: request,
+      perAllocationGranularityBytes: ledger.budget.allocationGranularityBytes)
+    let footprints: [ResourceFootprint]
+    do {
+      footprints = try await ledger.preflight(requestedBytes: [requestedBytes])
+    } catch StorageContractError.resourceBudgetExceeded {
+      throw MetalContractError.residentVolumeBudgetExceeded
+    } catch StorageContractError.resourceAccountingOverflow,
+      StorageContractError.resourceFootprintOverflow, StorageContractError.invalidResourceFootprint {
+      throw MetalContractError.resourceSizeOverflow
+    }
+    #if DEBUG
+      await residentPreflightValidated?()
+    #endif
+    try Task.checkCancellation()
+    try requireOpen()
+    guard currentResidentVolume == resident else { throw MetalContractError.residentVolumeContentMismatch }
+    guard try presentationRequest(scene: scene, mode: mode).contentIdentity == request.contentIdentity else {
+      throw MetalContractError.presentationTargetDescriptorMismatch
+    }
+    try await residency.validateResidentPresentationResources(volume: resident, mask: residentMaskData,
+      request: request, expectedDeviceRegistryID: executor.deviceRegistryID,
+      expectedLedgerIdentity: ledger.ledgerIdentity)
+    // The actor hop above permits target/policy/selection changes too.
+    try Task.checkCancellation()
+    try requireOpen()
+    guard currentResidentVolume == resident else { throw MetalContractError.residentVolumeContentMismatch }
+    guard try presentationRequest(scene: scene, mode: mode).contentIdentity == request.contentIdentity,
+      let footprint = footprints.first, footprints.count == 1 else {
+      throw MetalContractError.presentationTargetDescriptorMismatch
+    }
+    return .init(requestIdentity: request.contentIdentity, transientFrame: footprint)
   }
 
   public func clearResidentVolume() async throws -> MetalVolumeEvictionObservation {

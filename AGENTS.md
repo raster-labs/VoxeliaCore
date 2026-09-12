@@ -1586,3 +1586,25 @@ an external-package client without testable imports. Keep all historical checks,
 append shared-Core provenance and exact-predecessor replay, and finish full owner
 validation before downstream adoption. Medical extraction and provider lifetime,
 all original qualification, final cutover and both legacy exits remain required.
+
+## Consolidation existing resident-presentation preflight
+
+The original full M0-M9 milestone authorizes a generic existing-residency
+preflight from Core 9e4c2cf37ecb4dd88e1323a1eedf0d4ac0f4acf2. Reuse the exact
+session policy/target request, executor parameter/footprint modeling and ledger
+admission. Share the existing resource identity/state validation with acquisition;
+preflight creates no use token, allocation, reservation, execution ticket, drawable
+or presentation and changes no source samples or residency/pacing counters.
+Validate live volume and optional mask ownership, geometry identity and resident
+gradient filter. Recheck session/target/policy/selection and resource authority
+after awaits. Close joins the operation; cancellation cannot publish its result.
+
+The returned footprint covers the transient frame against current occupancy.
+It is not a reservation or a forecast of optional future history/cache allocation;
+preflight does not reclaim optional caches. Actual submission remains authoritative.
+Keep all existing execution, shader and historical test behavior. Product history,
+mask-set retention, authentication and publication remain outside Core. Append
+conceptual shared-Core provenance, independent refusal/no-side-effect/footprint
+witnesses and a public external client; replay the exact predecessor and finish
+full owner verification before downstream adoption. No clinical, performance,
+release, default-change or complete-history restoration claim follows here.
