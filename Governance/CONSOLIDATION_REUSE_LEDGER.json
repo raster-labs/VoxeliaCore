@@ -379,6 +379,17 @@
       "sourceCopiedFromLegacy": false,
       "sharedCoreMechanism": "Sources/VoxeliaSpatial/ExactBinary.swift and OutwardInterval.swift at 5138661cef56e07c3a7fc85dc3796c3178a2719a",
       "tests": "Exhaustive independently enumerated anisotropic binary cubes, analytic wall/interval, exact ties despite rounded equal distances, large integer predicates, explicit budget and numerical refusals, cancellation and repetitions."
+    },
+    {
+      "id": "C17-weighted-path",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "ae029a5400319d5975f8f3d5e5dd784fcf21b8f5",
+      "sourcePath": "Packages/OneVascular/Sources/OneVascular/CenterlineExtractor.swift; Tests/OneVascularTests/CenterlineExtractorTests.swift",
+      "concept": "Physical neighbor length with destination-weighted distance preference, strict improvements and cost/index ties; straight and disconnected tube vectors.",
+      "destination": "VoxeliaImaging; Medical owns lumen applicability, seeds, units and preference policy; product owns provider lifetime and review.",
+      "implementation": "Independently authored generic Dijkstra with a fixed indexed decrease-key heap, complete dense/queue/output payload and neighbor/comparison ceilings, source-bound identities, cancellation and explicit numeric/capacity refusals. No duplicate-entry unbounded heap or legacy medical defaults copied.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Independent Bellman-Ford and separately enumerated background distances across exhaustive binary cubes and larger obstacle graphs, all connectivities, anisotropic directed costs, legacy tube vectors, deterministic repetitions, bounds, source mismatch, seed and precision refusals."
     }
   ]
 }

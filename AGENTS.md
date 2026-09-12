@@ -1546,3 +1546,24 @@ required. Preserve every prior source, test, shader and historical checker; appe
 conceptual reuse and independent numerical/refusal witnesses. Replay the exact
 predecessor and complete full owner/platform verification before adoption. All
 original qualification and both legacy exits remain open.
+
+
+## Consolidation bounded weighted voxel paths
+
+The original full M0-M9 milestone authorizes generic weighted voxel paths from
+Core 170b6f7790ee2d063edb9b7019acf26009976ed1. Imaging consumes the canonical mask,
+matching source/geometry-bound distance field and explicit seeds, connectivity
+and finite nonnegative preference. Preserve spacing-weighted destination costs,
+strict improvements and deterministic cost/index ties without a medical default.
+Use fixed dense cost/predecessor/position storage and a bounded indexed heap with
+at most one pending entry per voxel. Admit output, working payload and complete
+neighbor/heap work before allocation; refuse exhaustion and unrepresentable or
+nonadvancing costs without publishing partial paths. Check cancellation during
+traversal, heap operations, backtracking and before publication. Identical seeds
+produce one generic point; Medical must separately enforce centerline meaning.
+
+Preserve all predecessor sources, tests, shaders and historical checks. Append
+conceptual reuse provenance and independent graph/numerical/budget/identity tests,
+replay the exact predecessor and finish full owner verification before downstream
+adoption. Medical applicability, source-owned provider lifetime, all original
+qualification, final product cutover and both legacy-engine exits remain required.

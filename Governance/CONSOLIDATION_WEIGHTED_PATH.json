@@ -1,0 +1,115 @@
+{
+  "baseCommit": "170b6f7790ee2d063edb9b7019acf26009976ed1",
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/WeightedVoxelPathContracts.swift": "4f640d67754bdc5dbf53f165a9f927c8c5ea6a8577bf97d97b59e51e70364db6",
+    "Sources/VoxeliaImaging/WeightedVoxelPathExtraction.swift": "2a71b3b997dab68b2d04e8e4c3509b6a94204851470d1741f86a7a319a7a489d",
+    "Tests/VoxeliaCoreFoundationTests/WeightedVoxelPathTests.swift": "24c1742fd83281c338b476ce09e0120284ed3d4d5db3aa9adc658de39ce611f9"
+  },
+  "destinationWeightedSpacingMetric": true,
+  "deterministicCostAndIndexTies": true,
+  "fixedIndexedHeap": true,
+  "completePayloadAndWorkPreflight": true,
+  "explicitRefusals": true,
+  "cancellationDuringSearch": true,
+  "shaderArtifactsUnchanged": true,
+  "sourceCopiedFromLegacy": false,
+  "sourceSamplesChanged": false,
+  "rendererAdded": false,
+  "inputProfileExpanded": false,
+  "productAdopted": false,
+  "medicalApplicabilityEstablished": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "performanceQualification": false,
+  "verification": {
+    "status": "fullOwnerVerificationPassedMedicalAndProviderAdoptionPending",
+    "date": "2026-09-12T11:40:49.642418+00:00",
+    "ordinaryTestFunctionsReported": 605,
+    "ordinarySuites": 108,
+    "existingSkippedFunctions": 4,
+    "newSkips": 0,
+    "newSyntheticTests": 9,
+    "focusedFinalDebugTestsPassed": 9,
+    "focusedReleaseTestsPassed": 18,
+    "focusedReleaseSuites": 2,
+    "isolatedNativeTestsPassed": 5,
+    "isolatedOptimizedLifetimeTestsPassed": 2,
+    "deterministicRepetitions": 100,
+    "binaryCubeConfigurations": 2286,
+    "largerObstacleConfigurations": 48,
+    "independentOracle": "Bellman-Ford over independently enumerated graph and exhaustive nearest-background magnitudes; relative/absolute binary64 cost bound 1e-14. Analytic and repeated path outputs compare exactly.",
+    "platformBuildsPassed": [
+      "macos",
+      "ios",
+      "ios-simulator",
+      "tvos",
+      "visionos"
+    ],
+    "shaderArtifactReplaysPassed": 5,
+    "successorCheckerTestsPassed": 6,
+    "exactPredecessorReplayPassed": true,
+    "localGates": {
+      "lint": {
+        "path": "/tmp/voxelia-core-weighted-path-verification/lint.json",
+        "sha256": "df21d33febee91f0d34eb00a2b89f0f68eaaf14674f68d979ae1714da9af885f"
+      },
+      "conformance": {
+        "path": "/tmp/voxelia-core-weighted-path-verification/conformance.json",
+        "sha256": "0bdfec5cf73aa6e11831145e46fb3a93a9ff7272d21f86692fb83625a4991b04"
+      },
+      "build": {
+        "path": "/tmp/voxelia-core-weighted-path-verification/build.json",
+        "sha256": "480af4169b39ef9dc7930d392d8599d3369631a6ebc6b114c216030ed6fa724d"
+      },
+      "test": {
+        "path": "/tmp/voxelia-core-weighted-path-verification/test.json",
+        "sha256": "b4b8ce4a8f7ef5ebc6a54ff63649eb9398a11cb10a5e8fe7cf42ba9ebc36c107"
+      },
+      "platform-probes": {
+        "path": "/tmp/voxelia-core-weighted-path-verification/platform-probes.json",
+        "sha256": "39a4583a69a8b395450c78cf61c5ec55e43f2e20564571573c90edfbc3436cc7"
+      },
+      "metal-artifact-replay": {
+        "path": "/tmp/voxelia-core-weighted-path-verification/metal-artifact-replay.json",
+        "sha256": "aa5e16368459c2b88d26ae45ed082a0eab1f01cf8e9d1034efd01b01f43597c3"
+      },
+      "verify": {
+        "path": "/tmp/voxelia-core-weighted-path-verification/verify.json",
+        "sha256": "50678ee86bc6c79a1165c0908129c4df4a71e42abf410f7ddac54a1a8a5b6d99"
+      }
+    },
+    "fullRun": {
+      "path": "/tmp/voxelia-core-weighted-path-verify.log",
+      "sha256": "b8bc55113aa33228cbe78c5c25ccb3f367b485d0afed407b45a2d1016dfff0c6"
+    },
+    "focusedDebug": {
+      "path": "/tmp/voxelia-core-weighted-path-focused-final.log",
+      "sha256": "102afc2f464c0454dbb23794172ab7ad738838173de9a3de95d7a4d8e8c7878a"
+    },
+    "focusedRelease": {
+      "path": "/tmp/voxelia-core-weighted-path-release.log",
+      "sha256": "9cca3125b9afca6ab7e15155736aaf32f8d0fcb8cfc0165458fec50ede71b565"
+    },
+    "checker": {
+      "path": "/tmp/voxelia-core-weighted-path-checker.log",
+      "sha256": "5236d1f759f72b91dc86450cfe1061834af1e93da65692002e67a337c04979f5"
+    },
+    "preservedAttempts": [
+      {
+        "evidence": {
+          "path": "/tmp/voxelia-core-weighted-path-focused.log",
+          "sha256": "31d125eabc7b283e45524c7fb48ca1d1bfd5c407eee47f8d5e33375cd33552b1"
+        },
+        "result": "Initial eight focused tests passed; added a ninth independent directed-cost and cumulative precision witness before the final focused and complete verification."
+      }
+    ],
+    "limitations": [
+      "Generic spacing-metric directed graph operation only; no lumen applicability, radius, clinical accuracy or automatic native extraction claim.",
+      "Represented binary64 edge/cumulative costs; exact-real shortest-path arithmetic is not claimed. Nonfinite or nonadvancing costs explicitly refuse.",
+      "Admitted payload excludes immutable inputs and allocator/container metadata; combined downstream peak memory still requires admission.",
+      "World-picked seeds require existing exact Core localization to be exposed or an authenticated integer-index witness before Medical integration.",
+      "Medical coverage/source/seed applicability, provider cancellation/joining, all original qualification and both legacy exits remain required."
+    ]
+  },
+  "pending": "Medical applicability and source-owned provider adoption; all original qualification and both legacy exits."
+}
