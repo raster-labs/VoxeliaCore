@@ -1,0 +1,119 @@
+{
+  "baseCommit": "04515193f34b9545e7bc395b2cdaca09bbfa5969",
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/ScalarGridSampling.swift": "9912a973e12e0cdc2eccc19b06f877dc6f2d03fc1879d6eefc1e73d4a0b83b94",
+    "Sources/VoxeliaImaging/ScalarSampling.swift": "501c4c2abc54f25c04eddc7e5c827aca7a85d2a55eb5860f2a665ca51a9800c0",
+    "Sources/VoxeliaImaging/ScalarSamplingGeometry.swift": "3229d84a69ff4daafc46fe983cc4acbd0839c29c372b6c7c935b214afdb93f87",
+    "Tests/VoxeliaCoreFoundationTests/ScalarRowSamplingTests.swift": "d7d5f1f6456d173d0b3402e32960f27d3dd6fc40868fe2bdddb695281391a906"
+  },
+  "boundedRowGeometry": true,
+  "allRowDepthExtentsChecked": true,
+  "singleSharedReducer": true,
+  "planarIdentitiesPreserved": true,
+  "missingCoveragePreserved": true,
+  "shaderArtifactsUnchanged": true,
+  "sourceCopiedFromLegacy": false,
+  "sourceSamplesChanged": false,
+  "rendererAdded": false,
+  "inputProfileExpanded": false,
+  "productAdopted": false,
+  "medicalApplicabilityEstablished": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "performanceQualification": false,
+  "verification": {
+    "status": "fullOwnerVerificationPassedRenderingAndProductPending",
+    "date": "2026-09-12T00:22:57.879558+00:00",
+    "ordinaryTestFunctionsReported": 559,
+    "ordinarySuites": 101,
+    "existingSkippedFunctions": 4,
+    "newSkips": 0,
+    "newSyntheticTestFunctions": 10,
+    "isolatedNativeTestsPassed": 4,
+    "isolatedOptimizedReleaseLifetimeTestsPassed": 2,
+    "focusedDebugTestsPassed": 16,
+    "focusedDebugSuites": 2,
+    "focusedOptimizedReleaseTestsPassed": 16,
+    "focusedOptimizedReleaseSuites": 2,
+    "deterministicResultRepetitions": 100,
+    "independentTransformedRowScalarProbes": 108,
+    "platformBuildsPassed": [
+      "macos",
+      "ios",
+      "ios-simulator",
+      "tvos",
+      "visionos"
+    ],
+    "shaderArtifactReplaysPassed": 5,
+    "platformEvidenceNote": "Both scripts explicitly execute five targets including iOS Simulator; their preserved historical JSON component labels omit the simulator.",
+    "successorCheckerTestsPassed": 6,
+    "localGates": {
+      "lint": {
+        "path": "/tmp/voxelia-core-row-sampling-final-verification/lint.json",
+        "sha256": "4ca794ccb8f4d5be9a2f9ad533ddae1846b0eacf45ea5d5bc7eda91c30a730e4"
+      },
+      "conformance": {
+        "path": "/tmp/voxelia-core-row-sampling-final-verification/conformance.json",
+        "sha256": "2d35aca4c67a0f16603cd6731f965d1f24adac72edf09605f76225a192f7e0ed"
+      },
+      "build": {
+        "path": "/tmp/voxelia-core-row-sampling-final-verification/build.json",
+        "sha256": "ed67f4879bd2a904fb7ccbc87a50aea1c2266e7dcc3d1e804679fe37925d9a3e"
+      },
+      "test": {
+        "path": "/tmp/voxelia-core-row-sampling-final-verification/test.json",
+        "sha256": "ee5618ad78f9c2601b8c6c107b3281b5c931c22e39dda33f44a5416403889896"
+      },
+      "platform-probes": {
+        "path": "/tmp/voxelia-core-row-sampling-final-verification/platform-probes.json",
+        "sha256": "9d88a3a661dd7a7cab2a73b1c0d2cd2cec81affd4517ff9699b26d146afef84c"
+      },
+      "metal-artifact-replay": {
+        "path": "/tmp/voxelia-core-row-sampling-final-verification/metal-artifact-replay.json",
+        "sha256": "b8a953d5a2962d8f4dd838637a1e1c4e869ed42b6a2a9e0e6ba5481d0a772eb3"
+      },
+      "verify": {
+        "path": "/tmp/voxelia-core-row-sampling-final-verification/verify.json",
+        "sha256": "95302d31724798196e893af4eba8a197c199bf1b12196527b2ea031b861a4e6c"
+      }
+    },
+    "fullRun": {
+      "path": "/tmp/voxelia-core-row-sampling-verify-final.log",
+      "sha256": "9310fcac802c35616a3048c340b078e200f90932a7d99c006d91d6c0fad652ab"
+    },
+    "fullRunResult": {
+      "path": "/tmp/voxelia-core-row-sampling-verify-final-result.json",
+      "sha256": "732467a15d21854ce52762c2c309ecca976e373358cd4bd80ec1f9d8b5cfc628"
+    },
+    "focusedDebug": {
+      "path": "/tmp/voxelia-core-row-sampling-ordering-debug.log",
+      "sha256": "3bab0514016ccb66930e347d44fa7279c6305c1bf1de9e2987eea8188324ebed"
+    },
+    "focusedRelease": {
+      "path": "/tmp/voxelia-core-row-sampling-ordering-release.log",
+      "sha256": "2adeb7f2bdc7fd0581a979ce7a2db3b02fa08093525fe768267b31b7abdd4baf"
+    },
+    "checkerTests": {
+      "path": "/tmp/voxelia-core-row-sampling-checker-final.log",
+      "sha256": "9edfbdf2c0b06398915d54cc827d3ec26acbe0120591a6f0c034bcfdf239e121"
+    },
+    "initialFullRun": {
+      "path": "/tmp/voxelia-core-row-sampling-verify.log",
+      "sha256": "11d878aec8c0cea4a2230baec86f5e4a9e7b424fdeb46da82da2744ee268a308"
+    },
+    "initialFullRunResult": {
+      "path": "/tmp/voxelia-core-row-sampling-verify-result.json",
+      "sha256": "288cc02cbdd035c60c7267cf04539d0cdab991340cfa2a4451daae8c4ce5c856"
+    },
+    "fixtureCorrection": "Initial LUT probes crossed adjacent lookup knots and did not distinguish stage order. Final independent source values [0,2,0] prove pipeline transformation of included voxels before interpolation and reduction. Linear calibration retains its separate post-interpolation order. Production algorithms did not change; complete owner verification was rerun after strengthening the test.",
+    "primaryToolchain": "Xcode 26.2",
+    "secondaryToolchain": "CommandLineTools Apple Swift 6.3.2 with Xcode 26.2 SDK",
+    "limitations": [
+      "This establishes explicit CPU numerical row sampling, not a GPU or native CPR presentation path.",
+      "Medical straightened/stretched planning, original-source workflow binding and curved-image picking remain required.",
+      "Output/work budgets and retained geometry payload counts do not establish whole-process memory or performance qualification.",
+      "Application and dependent-owner pins remain unchanged; no new private-input or legacy-retirement qualification is claimed."
+    ]
+  },
+  "pending": "Generalized rendering requests, shared Metal row execution and native presentation, Medical straightened/stretched CPR planning, native workflows, all original qualification and both legacy exits."
+}

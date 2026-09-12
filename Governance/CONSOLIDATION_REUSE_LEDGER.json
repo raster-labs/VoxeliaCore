@@ -317,6 +317,16 @@
       "destination": "VoxeliaSpatial generic path geometry; Medical owns source-bound centerline and reformat meaning.",
       "implementation": "Independently authored bounded station counts, checked increasing cumulative lengths, exact endpoints and explicit initial normal. Shared Core axis-angle rotation transports between tangents; exact reversals refuse. No copied legacy sampler, unit convention, default or source storage.",
       "tests": "Independent piecewise-linear and planar references, translations/reflections, arithmetic extremes, bounded work, ambiguous reversals, cancellation and 100 exact rebuilds."
+    },
+    {
+      "id": "C17-row-sampling",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "04515193f34b9545e7bc395b2cdaca09bbfa5969",
+      "sourcePath": "Sources/VoxeliaImaging/ScalarGridSampling.swift",
+      "concept": "One numerical reducer for planar and independently framed rows; legacy CPR knowledge motivates row geometry without copying legacy sampling.",
+      "destination": "VoxeliaImaging; Medical owns centerline and curved-reformat interpretation.",
+      "implementation": "Relocate the existing scalar loop unchanged except geometry/result dispatch; retain planar API as a delegating compatibility view and preserve planar identity domains. Explicit row geometry validates limits and each depth extent. No new interpolation, renderer or source-format policy.",
+      "tests": "Independent transformed/reflected ramps, all reductions, nonlinear pipeline order, missing and partial coverage, row identity, ceilings, cancellation, 100 repeats and existing planar regressions."
     }
   ]
 }

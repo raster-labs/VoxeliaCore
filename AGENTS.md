@@ -1429,3 +1429,23 @@ arithmetic-limit, budget, cancellation and repeat witnesses. Replay the exact
 predecessor and complete full owner/platform/artifact verification before downstream
 adoption. Medical source applicability, CPR sampling and native workflows remain
 required alongside the original qualification and legacy-exit gates.
+
+
+## Consolidation shared row sampling
+
+The original M0-M9 milestone authorizes explicit row geometry and shared scalar
+execution from Core 04515193f34b9545e7bc395b2cdaca09bbfa5969. Imaging owns a bounded
+world frame per row and one reducer for planar and row layouts. Relocate the
+existing reducer without changing scalar semantics; preserve the planar public
+API as a delegating view and retain existing planar identities. Validate every
+row's full depth extent, payload/work ceilings and cancellation. A curved raster
+retains its real sampling map and is never admitted as an original source.
+
+No anatomical conventions, source-format rules, derived scalar staging, local
+interpolation or second renderer belong here. Preserve prior tests, graph,
+shader artifacts and historical records/checkers. Append shared-Core provenance
+and independent analytical, coverage, nonlinear-pipeline, bound and repeat tests.
+Replay the exact predecessor and complete full owner verification before adoption.
+Generalized rendering requests, shared Metal row execution/native presentation,
+Medical CPR planning and application workflows remain required, together with
+all original qualification and both legacy-engine exits.

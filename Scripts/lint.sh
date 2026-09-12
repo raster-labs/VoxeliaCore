@@ -10,7 +10,7 @@ result_file="$result_directory/lint.json"
 mkdir -p "$result_directory"
 
 set +e
-python3 "$repository_root/Tools/consolidation_polyline_frames_check.py" lint >"$log_file" 2>&1
+python3 "$repository_root/Tools/consolidation_row_sampling_check.py" lint >"$log_file" 2>&1
 exit_code=$?
 set -e
 
