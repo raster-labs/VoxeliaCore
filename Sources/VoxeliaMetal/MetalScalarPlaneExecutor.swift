@@ -42,8 +42,8 @@ extension MetalVolumeExecutor {
   /// an integer-output equivalence promise. Inexact wide source conversion
   /// refuses. Only offscreen linearPremultipliedRGBA64 output is admitted.
   /// The sample ceiling precedes resource reservation and device allocation.
-  public func executeScalarPlaneFloat32(
-    request: ScalarPlaneRenderRequest,
+  public func executeScalarRasterFloat32(
+    request: ScalarRasterRenderRequest,
     maximumSampleCount: UInt64,
     ledger: BoundedResourceLedger,
     reservationIdentity: ResourceReservationIdentity
@@ -63,8 +63,8 @@ extension MetalVolumeExecutor {
 
   /// Reuses a retained included-value source. The same kernel and frame path
   /// execute with four transient buffers and no source read/upload per frame.
-  public func executeScalarPlaneFloat32(
-    request: ScalarPlaneRenderRequest,
+  public func executeScalarRasterFloat32(
+    request: ScalarRasterRenderRequest,
     residentField: MetalResidentScalarFieldHandle,
     residency: MetalVolumeResidency,
     maximumSampleCount: UInt64,
@@ -105,7 +105,7 @@ extension MetalVolumeExecutor {
   /// The borrowed buffer is scoped to this helper and is gone before the outer
   /// owner releases its use token, including an optimized-Release error unwind.
   private func executeBorrowedScalarPlane(
-    request: ScalarPlaneRenderRequest, plan: MetalScalarPlanePlan,
+    request: ScalarRasterRenderRequest, plan: MetalScalarPlanePlan,
     use: MetalResidentScalarFieldUseToken, maskUse: MetalResidentMaskDataUseToken?, residency: MetalVolumeResidency,
     permit: ResourceReservationPermit
   ) async throws -> MetalScalarPlaneExecutionObservation {
@@ -117,7 +117,7 @@ extension MetalVolumeExecutor {
   }
 
   private func scalarPlanePlan(
-    request: ScalarPlaneRenderRequest,
+    request: ScalarRasterRenderRequest,
     maximumSampleCount: UInt64
   ) throws -> MetalScalarPlanePlan {
     try Task.checkCancellation()
@@ -153,7 +153,7 @@ extension MetalVolumeExecutor {
 
   @unsafe
   private func executeScalarPlane(
-    request: ScalarPlaneRenderRequest, plan: MetalScalarPlanePlan,
+    request: ScalarRasterRenderRequest, plan: MetalScalarPlanePlan,
     permit: ResourceReservationPermit, resident: MetalResidentScalarFieldLease? = nil,
     residentMask: MetalResidentMaskDataLease? = nil
   ) throws -> MetalScalarPlaneExecutionObservation {
@@ -181,7 +181,7 @@ extension MetalVolumeExecutor {
   /// The only CPU result consumed by presentation is the bounded error word.
   @unsafe
   func renderScalarPlaneFloat32(
-    request: ScalarPlaneRenderRequest, plan: MetalScalarPlanePlan,
+    request: ScalarRasterRenderRequest, plan: MetalScalarPlanePlan,
     permit: ResourceReservationPermit, resident: MetalResidentScalarFieldLease? = nil,
     physicalLifetime: MetalPhysicalAllocationLifetimeProbe? = nil, residentMask: MetalResidentMaskDataLease? = nil
   ) throws -> PreparedPresentationFrame {
@@ -198,7 +198,7 @@ extension MetalVolumeExecutor {
       }
       source = allocated
     }
-    guard let vectors = unsafe makeBuffer(plan.vectors),
+    guard let vectors = device.makeBuffer(length: plan.lengths[1], options: .storageModeShared),
       let counts = unsafe makeBuffer(plan.counts),
       let tables = device.makeBuffer(length: plan.lengths[3], options: .storageModeShared),
       let output = device.makeBuffer(length: plan.lengths[4], options: .storageModeShared)
@@ -218,6 +218,7 @@ extension MetalVolumeExecutor {
       throw MetalContractError.resourceAllocationFailed
     }
     if resident == nil { try unsafe plan.source.fill(source) }
+    try unsafe plan.fillVectors(vectors)
     try unsafe plan.fillTables(tables)
     try Task.checkCancellation()
     guard let command = commandQueue.makeCommandBuffer(),
@@ -286,8 +287,13 @@ struct MetalScalarPlanePlan {
   let source: MetalScalarFieldSource
   let nearestCoordinates: MetalPlaneNearestCoordinates?
   let nearestStartWord: Int
+  let rowCoordinates: MetalScalarRowCoordinates?
 
   init(request: ScalarPlaneRenderRequest, maximumSampleCount: UInt64) throws {
+    try self.init(request: request.rasterRequest, maximumSampleCount: maximumSampleCount)
+  }
+
+  init(request: ScalarRasterRenderRequest, maximumSampleCount: UInt64) throws {
     let sampling = request.sampling
     source = try MetalScalarFieldSource(
       field: sampling.field, component: sampling.component, values: sampling.values)
@@ -313,11 +319,23 @@ struct MetalScalarPlanePlan {
     guard totalWork <= maximumSampleCount else { throw ScalarPlaneContractError.sampleBudgetExceeded }
     samples = totalWork
     let transform = try sampling.field.volume.geometry.indexToWorld.inverted()
-    let grid = sampling.grid
-    let origin = try transform.transform(grid.frame.origin)
-    let column = try transform.transform(grid.frame.xAxis.vector.scaled(by: grid.columnSpacing))
-    let row = try transform.transform(grid.frame.yAxis.vector.scaled(by: grid.rowSpacing))
-    let depth = try transform.transform(grid.frame.zAxis.vector)
+    let grid = sampling.geometry
+    let frame: CartesianFrame3D
+    let columnSpacing: Double
+    let rowSpacing: Double
+    switch grid {
+    case .plane(let plane):
+      frame = plane.frame; columnSpacing = plane.columnSpacing; rowSpacing = plane.rowSpacing
+      rowCoordinates = nil
+    case .rows(let explicit):
+      frame = explicit.frames[0]; columnSpacing = explicit.columnSpacing; rowSpacing = 0
+      rowCoordinates = try MetalScalarRowCoordinates(rows: explicit, transform: transform,
+        depth: sampling.depth, masking: request.masking)
+    }
+    let origin = try transform.transform(frame.origin)
+    let column = try transform.transform(frame.xAxis.vector.scaled(by: columnSpacing))
+    let row = try transform.transform(frame.yAxis.vector.scaled(by: rowSpacing))
+    let depth = try transform.transform(frame.zAxis.vector)
     var rows = try [
       Self.vector(origin.x, origin.y, origin.z, 0),
       Self.vector(column.x, column.y, column.z, 0),
@@ -404,9 +422,15 @@ struct MetalScalarPlanePlan {
       controls.append(SIMD4(nearestCoordinates.flags, try Self.count(nearestStartWord), 0, 0))
     }
     if let masking = request.masking {
-      rows += try MetalPlaneMasking.rows(masking, grid: grid)
+      rows += try MetalPlaneMasking.rows(masking, frame: frame,
+        columns: grid.columns, rows: rowCoordinates == nil ? grid.rows : 1,
+        columnSpacing: columnSpacing, rowSpacing: rowSpacing)
       controls[2].w |= 0x100
       controls.append(SIMD4(UInt32(masking.depth.sampleCount), UInt32(masking.reduction.rawValue), 0, 0))
+    }
+    if let rowCoordinates {
+      controls[2].w |= 0x400
+      controls.append(SIMD4(try Self.count(rows.count), try Self.count(rowCoordinates.stride), 0, 0))
     }
     errorRow = controls.count
     controls.append(.zero) // GPU error word has a disjoint row in the same allocation.
@@ -416,12 +440,19 @@ struct MetalScalarPlanePlan {
     let coordinateRows = nearestCoordinates.map { $0.wordCount / 4 + ($0.wordCount % 4 == 0 ? 0 : 1) } ?? 0
     let allTableRows = try Self.sum(max(1, tableCount), coordinateRows)
     var allocations = try [
-      Self.product(voxels, 4), Self.product(rows.count, 16),
+      Self.product(voxels, 4), Self.product(try Self.sum(rows.count, rowCoordinates?.vectorCount ?? 0), 16),
       Self.product(controls.count, 16), Self.product(allTableRows, 16),
       Self.product(request.viewport.pixelCount, 16),
     ]
     if let masking = request.masking { allocations.append(masking.selection.data.packedByteCount) }
     lengths = allocations
+  }
+
+  @unsafe
+  func fillVectors(_ buffer: any MTLBuffer) throws {
+    let pointer = unsafe buffer.contents().bindMemory(to: SIMD4<Float>.self, capacity: lengths[1] / 16)
+    for (index, value) in vectors.enumerated() { unsafe pointer[index] = value }
+    try unsafe rowCoordinates?.fill(buffer, startVector: vectors.count)
   }
 
   @unsafe
@@ -488,3 +519,35 @@ struct MetalScalarPlanePlan {
     return value
   }
 }
+
+extension MetalVolumeExecutor {
+  public func executeScalarPlaneFloat32(request: ScalarPlaneRenderRequest,
+    maximumSampleCount: UInt64, ledger: BoundedResourceLedger,
+    reservationIdentity: ResourceReservationIdentity) async throws -> MetalScalarPlaneExecutionObservation {
+    try await executeScalarRasterFloat32(request: request.rasterRequest, maximumSampleCount: maximumSampleCount,
+      ledger: ledger, reservationIdentity: reservationIdentity)
+  }
+
+  public func executeScalarPlaneFloat32(request: ScalarPlaneRenderRequest,
+    residentField: MetalResidentScalarFieldHandle, residency: MetalVolumeResidency,
+    maximumSampleCount: UInt64, ledger: BoundedResourceLedger,
+    reservationIdentity: ResourceReservationIdentity,
+    residentMaskData: MetalResidentMaskDataHandle? = nil) async throws -> MetalScalarPlaneExecutionObservation {
+    try await executeScalarRasterFloat32(request: request.rasterRequest, residentField: residentField,
+      residency: residency, maximumSampleCount: maximumSampleCount, ledger: ledger,
+      reservationIdentity: reservationIdentity, residentMaskData: residentMaskData)
+  }
+}
+
+extension MetalVolumeExecutor {
+  @unsafe
+  func renderScalarPlaneFloat32(request: ScalarPlaneRenderRequest, plan: MetalScalarPlanePlan,
+    permit: ResourceReservationPermit, resident: MetalResidentScalarFieldLease? = nil,
+    physicalLifetime: MetalPhysicalAllocationLifetimeProbe? = nil,
+    residentMask: MetalResidentMaskDataLease? = nil) throws -> PreparedPresentationFrame {
+    try unsafe renderScalarPlaneFloat32(request: request.rasterRequest, plan: plan, permit: permit,
+      resident: resident, physicalLifetime: physicalLifetime, residentMask: residentMask)
+  }
+}
+
+public typealias MetalScalarRasterExecutionObservation = MetalScalarPlaneExecutionObservation

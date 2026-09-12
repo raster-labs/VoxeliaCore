@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SCENARIOS = ("plane", "volume-strict", "volume-scheduled", "shared-context")
+SCENARIOS = ("plane", "volume-strict", "volume-scheduled", "shared-context", "raster")
 
 
 def errors(record: object, scenario: str = "plane") -> list[str]:
@@ -28,7 +28,7 @@ def errors(record: object, scenario: str = "plane") -> list[str]:
     instant = record.get('presentedNanoseconds')
     if type(instant) is not int or instant <= 0: failures.append('actual drawable timestamp missing')
     for name, expected in [('transientAllocations', 4), ('transientReleases', 4),
-                           ('sourcePublications', 1), ('recordedFrames', 2 if scenario == 'plane' else 5 if scenario == 'shared-context' else 4),
+                           ('sourcePublications', 1), ('recordedFrames', 2 if scenario in ('plane', 'raster') else 5 if scenario == 'shared-context' else 4),
                            ('terminalReservations', 0), ('terminalResidentBytes', 0),
                            ('terminalSourceAllocations', 0)]:
         if type(record.get(name)) is not int or record[name] != expected:
@@ -54,6 +54,13 @@ def errors(record: object, scenario: str = "plane") -> list[str]:
                 failures.append('shared context ownership differs: ' + key)
         if shared.get('everyFrameReleasedFourBuffers') is not True:
             failures.append('shared frame resource release missing')
+    if scenario == 'raster':
+        raster = record.get('raster')
+        if not isinstance(raster, dict): return failures + ['raster evidence missing']
+        if type(raster.get('rowCount')) is not int or raster['rowCount'] != 128:
+            failures.append('raster row extent differs')
+        for key in ['distinctRowOrigins', 'sourceBindingsMatched', 'actualGeometryIdentityRetained']:
+            if raster.get(key) is not True: failures.append('raster evidence missing: ' + key)
     return failures
 
 
@@ -99,6 +106,7 @@ def run(configuration: str, output: Path, scenario: str = "plane") -> None:
         arguments = [] if scenario == 'plane' else ['--args', '--volume-session']
         if scenario == 'volume-scheduled': arguments.append('--scheduled-interaction')
         if scenario == 'shared-context': arguments = ['--args', '--shared-context']
+        if scenario == 'raster': arguments = ['--args', '--raster']
         try:
             subprocess.run(['/usr/bin/open', '-W', '-n', '--stdout', str(output), '--stderr', str(stderr), str(app)] + arguments,
                            check=True, timeout=45)

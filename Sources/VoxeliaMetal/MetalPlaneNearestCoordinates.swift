@@ -18,12 +18,16 @@ struct MetalPlaneNearestCoordinates {
   let bindings: [Int]
   let wordCount: Int
   private let sampler: ScalarVolumeSampler
-  private let grid: ScalarSamplingGrid
+  private let grid: ScalarSamplingGeometry
   private let depth: ScalarSamplingDepth
 
   init(_ request: ScalarGridSamplingRequest) throws {
+    try self.init(request.samplingRequest)
+  }
+
+  init(_ request: ScalarSamplingRequest) throws {
     sampler = try ScalarVolumeSampler(volume: request.field.volume, component: request.component)
-    grid = request.grid
+    grid = request.geometry
     depth = request.depth
     let frame = request.field.volume.geometry.frame
     let basis = [
@@ -31,8 +35,9 @@ struct MetalPlaneNearestCoordinates {
       [frame.xAxis.y, frame.yAxis.y, frame.zAxis.y],
       [frame.xAxis.z, frame.yAxis.z, frame.zAxis.z],
     ]
-    let directions = [grid.frame.xAxis, grid.frame.yAxis, grid.frame.zAxis]
     let lengths = [1, grid.columns, grid.rows, depth.sampleCount]
+    if case .plane(let grid) = request.geometry {
+    let directions = [grid.frame.xAxis, grid.frame.yAxis, grid.frame.zAxis]
     var independent = [Int]()
     for axis in 0..<3 {
       let dependencies = (0..<3).filter { input in
@@ -44,7 +49,10 @@ struct MetalPlaneNearestCoordinates {
       }
       independent.append(dependencies.count > 1 ? -1 : (dependencies.first.map { $0 + 1 } ?? 0))
     }
-    bindings = independent.contains(-1) ? [] : independent
+      bindings = independent.contains(-1) ? [] : independent
+    } else {
+      bindings = [] // Coupled rows use the already admitted complete address table.
+    }
     if bindings.isEmpty {
       let (count, overflow) = grid.pixelCount.multipliedReportingOverflow(by: depth.sampleCount)
       guard !overflow else { throw MetalContractError.resourceSizeOverflow }

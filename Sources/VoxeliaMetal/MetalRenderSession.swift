@@ -552,19 +552,26 @@ public final class MetalRenderSession {
   /// Present an explicit plane/reformat request through this viewport's
   /// existing admission and drawable transaction. Numerical quality and medical
   /// planning belong to the supplied request; no volume scene is manufactured.
+  public func submit(plane: ScalarPlaneRenderRequest, residentField: MetalResidentScalarFieldHandle,
+    maximumSampleCount: UInt64, presentationEvidence: RenderPresentationEvidence = .onGlass,
+    residentMaskData: MetalResidentMaskDataHandle? = nil) async throws -> MetalScalarPlaneDirectPresentationDecision {
+    try await submit(raster: plane.rasterRequest, residentField: residentField,
+      maximumSampleCount: maximumSampleCount, presentationEvidence: presentationEvidence, residentMaskData: residentMaskData)
+  }
+
   public func submit(
-    plane: ScalarPlaneRenderRequest,
+    raster: ScalarRasterRenderRequest,
     residentField: MetalResidentScalarFieldHandle,
     maximumSampleCount: UInt64,
     presentationEvidence: RenderPresentationEvidence = .onGlass, residentMaskData: MetalResidentMaskDataHandle? = nil
   ) async throws -> MetalScalarPlaneDirectPresentationDecision {
     try beginOperation()
     defer { finishOperation() }
-    guard plane.viewport == target.descriptor.viewport else {
+    guard raster.viewport == target.descriptor.viewport else {
       throw MetalContractError.presentationTargetDescriptorMismatch
     }
     history.reset()
-    let ticket = try await executionGate.submit(workloadIdentity: plane.contentIdentity)
+    let ticket = try await executionGate.submit(workloadIdentity: raster.contentIdentity)
     increment(&submittedFrameTotal)
     do {
       let generation = ticket.generation
@@ -572,12 +579,12 @@ public final class MetalRenderSession {
         ? { @Sendable [weak self] instant in
           await self?.recordOnGlass(generation: generation, instant: instant)
         } : nil
-      let result = try await executor.executeResidentScalarPlanePresentationFloat32(
-        scheduled: .init(ticket: ticket, request: plane), residentField: residentField,
+      let result = try await executor.executeResidentScalarRasterPresentationFloat32(
+        scheduled: .init(ticket: ticket, request: raster), residentField: residentField,
         residency: residency, maximumSampleCount: maximumSampleCount,
         executionGate: executionGate, presentationAuthority: presentationAuthority,
         target: target, ledger: ledger,
-        reservationIdentity: frameReservationIdentity(ticket: ticket, requestIdentity: plane.contentIdentity),
+        reservationIdentity: frameReservationIdentity(ticket: ticket, requestIdentity: raster.contentIdentity),
         evidence: presentationEvidence, onGlass: onGlass, residentMaskData: residentMaskData)
       switch result {
       case .presented: increment(&presentedFrameTotal)

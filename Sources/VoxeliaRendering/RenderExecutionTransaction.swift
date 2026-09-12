@@ -19,9 +19,11 @@ public protocol RenderWorkloadRequest: Sendable {
 
 extension RenderRequest: RenderWorkloadRequest {}
 extension ScalarPlaneRenderRequest: RenderWorkloadRequest {}
+extension ScalarRasterRenderRequest: RenderWorkloadRequest {}
 
 public typealias ScheduledRenderRequest = ScheduledRenderWorkload<RenderRequest>
 public typealias ScheduledScalarPlaneRequest = ScheduledRenderWorkload<ScalarPlaneRenderRequest>
+public typealias ScheduledScalarRasterRequest = ScheduledRenderWorkload<ScalarRasterRenderRequest>
 
 /// One ticket-binding implementation for volume and scalar-plane requests.
 public struct ScheduledRenderWorkload<Request: RenderWorkloadRequest>: Sendable {

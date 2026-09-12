@@ -58,6 +58,21 @@ public struct RenderPlaneMasking: Hashable, Sendable {
         }
     }
 
+    func validate(geometry: ScalarSamplingGeometry) throws {
+        switch geometry {
+        case .plane(let grid): try validate(grid: grid)
+        case .rows(let rows):
+            for row in 0..<rows.rows {
+                if row & 127 == 0 { try Task.checkCancellation() }
+                for column in [0, rows.columns - 1] {
+                    for offset in [depth.firstOffset, depth.lastOffset] {
+                        _ = try rows.point(column: column, row: row, depthOffset: offset)
+                    }
+                }
+            }
+        }
+    }
+
     func validate(grid: ScalarSamplingGrid) throws {
         for column in [0, grid.columns - 1] {
             for row in [0, grid.rows - 1] {
@@ -73,14 +88,18 @@ public struct RenderPlaneMasking: Hashable, Sendable {
 /// half-open support and increasing-index ties. Depth is never inferred.
 public struct RenderPlaneMaskingSampler: Sendable {
     private let masking: RenderPlaneMasking
-    private let grid: ScalarSamplingGrid
+    private let geometry: ScalarSamplingGeometry
     private let samplers: [BinaryVoxelMaskSampler]
 
     public init(masking: RenderPlaneMasking, grid: ScalarSamplingGrid) throws {
+        try self.init(masking: masking, geometry: .plane(grid))
+    }
+
+    public init(masking: RenderPlaneMasking, geometry: ScalarSamplingGeometry) throws {
         try Task.checkCancellation()
-        try masking.validate(grid: grid)
+        try masking.validate(geometry: geometry)
         self.masking = masking
-        self.grid = grid
+        self.geometry = geometry
         samplers = try masking.selection.data.masks.map {
             try Task.checkCancellation()
             return try BinaryVoxelMaskSampler(mask: $0)
@@ -109,7 +128,7 @@ public struct RenderPlaneMaskingSampler: Sendable {
     private func membership(index: Int, column: Int, row: Int, outside: Bool) throws -> Bool {
         for sample in 0..<masking.depth.sampleCount {
             try Task.checkCancellation()
-            let point = try grid.point(column: column, row: row, depthOffset: masking.depth.offset(at: sample))
+            let point = try geometry.point(column: column, row: row, depthOffset: masking.depth.offset(at: sample))
             let included = try samplers[index].contains(atWorldPoint: point) ?? outside
             if masking.reduction == .any, included { return true }
             if masking.reduction == .all, !included { return false }

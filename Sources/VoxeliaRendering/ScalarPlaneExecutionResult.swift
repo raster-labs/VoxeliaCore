@@ -28,6 +28,13 @@ public struct ScalarPlaneExecutionResult: Hashable, Sendable {
     request: ScalarPlaneRenderRequest, output: RenderOutput,
     accountedSamples: UInt64
   ) throws {
+    try self.init(request: request.rasterRequest, output: output, accountedSamples: accountedSamples)
+  }
+
+  public init(
+    request: ScalarRasterRenderRequest, output: RenderOutput,
+    accountedSamples: UInt64
+  ) throws {
     let (maximum, overflow) = UInt64(request.viewport.pixelCount).multipliedReportingOverflow(
       by: UInt64(request.sampling.depth.sampleCount))
     let maskSamples = try request.masking?.maximumSampleCount(pixelCount: request.viewport.pixelCount) ?? 0
@@ -45,7 +52,12 @@ public struct ScalarPlaneExecutionResult: Hashable, Sendable {
     self.output = output
     self.accountedSamples = accountedSamples
     var encoder = CanonicalDigestEncoder(
-      domain: try VoxeliaDigestDomain("voxelia.rendering.scalar-plane-execution-result.v1"))
+      domain: try VoxeliaDigestDomain({
+        switch request.sampling.geometry {
+        case .plane: "voxelia.rendering.scalar-plane-execution-result.v1"
+        case .rows: "voxelia.rendering.scalar-raster-execution-result.v1"
+        }
+      }()))
     encoder.append(request.contentIdentity)
     encoder.append(accountedSamples)
     RenderResult.encodeOutput(output, into: &encoder)

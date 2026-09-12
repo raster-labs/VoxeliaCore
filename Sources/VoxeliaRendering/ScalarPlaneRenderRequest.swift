@@ -66,6 +66,7 @@ public enum ScalarPlaneRefusalRegistry {
 /// is inferred. Color encoding describes the mapping's output, independently of
 /// the requested readback encoding. Background components are straight linear RGB.
 public struct ScalarPlaneRenderRequest: Sendable {
+  public let rasterRequest: ScalarRasterRenderRequest
   public let sampling: ScalarGridSamplingRequest
   public let mapping: ScalarPlaneMapping
   public let mappingColorEncoding: RenderColorEncoding
@@ -111,44 +112,28 @@ public struct ScalarPlaneRenderRequest: Sendable {
     outputIntent: RenderOutputIntent,
     rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil
   ) throws {
-    let range = mapping.outputRange
-    guard range == .normalized else { throw ScalarPlaneContractError.mappingRangeMustBeNormalized }
+    rasterRequest = try ScalarRasterRenderRequest(sampling: sampling.samplingRequest,
+      mapping: mapping, mappingColorEncoding: mappingColorEncoding, coverage: coverage,
+      background: background, outputProfile: outputProfile, outputIntent: outputIntent,
+      rounding: rounding, masking: masking)
     self.sampling = sampling
-    self.mapping = mapping
-    self.mappingColorEncoding = mappingColorEncoding
-    self.coverage = coverage
-    self.background = background
-    self.outputProfile = outputProfile
-    self.outputIntent = outputIntent
-    self.rounding = rounding
-    self.masking = masking
-    try masking?.validate(grid: sampling.grid)
-    viewport = try RenderViewport(columns: sampling.grid.columns, rows: sampling.grid.rows)
-    var encoder = CanonicalDigestEncoder(
-      domain: try VoxeliaDigestDomain("voxelia.rendering.scalar-plane-request.v2"))
-    encoder.append(sampling.contentIdentity)
-    encoder.append(mapping.contentIdentity)
-    encoder.append(mappingColorEncoding.rawValue)
-    encoder.append(coverage.rawValue)
-    for component in [background.red, background.green, background.blue, background.opacity] {
-      try encoder.append(component)
-    }
-    encoder.append(outputProfile.colorEncoding.rawValue)
-    encoder.append(outputProfile.componentEncoding.rawValue)
-    encoder.append(outputIntent.rawValue)
-    encoder.append(rounding.rawValue)
-    if let masking {
-      encoder.append(UInt32(0x504D_0001))
-      encoder.append(masking.contentIdentity)
-    }
-    contentIdentity = encoder.finalize()
+    self.mapping = rasterRequest.mapping
+    self.mappingColorEncoding = rasterRequest.mappingColorEncoding
+    self.coverage = rasterRequest.coverage
+    self.background = rasterRequest.background
+    self.outputProfile = rasterRequest.outputProfile
+    self.outputIntent = rasterRequest.outputIntent
+    self.rounding = rasterRequest.rounding
+    self.masking = rasterRequest.masking
+    viewport = rasterRequest.viewport
+    contentIdentity = rasterRequest.contentIdentity
   }
 }
 
 /// Limits for one explicit CPU reference evaluation. Working bytes cover the
 /// simultaneous sample-result, encoded-output and optional prepared mask-sampler
 /// payloads, excluding already
-/// owned source bytes, mapping tables and allocator bookkeeping. This is not a
+/// owned source bytes, sampling geometry, mapping tables and allocator bookkeeping. This is not a
 /// Metal resource admission or a whole-process memory envelope.
 public struct ScalarPlaneReferenceBudget: Hashable, Sendable {
   public let maximumPixelCount: Int
@@ -174,6 +159,10 @@ public struct ScalarPlaneReferenceAdmission: Hashable, Sendable {
   /// Reference execution accepts only explicit offscreen output. Live display
   /// and combined presentation/readback cannot be redirected into this path.
   public init(request: ScalarPlaneRenderRequest, budget: ScalarPlaneReferenceBudget) throws {
+    try self.init(request: request.rasterRequest, budget: budget)
+  }
+
+  public init(request: ScalarRasterRenderRequest, budget: ScalarPlaneReferenceBudget) throws {
     guard request.outputIntent == .offscreenReadback,
       request.outputProfile == .linearPremultipliedRGBA64
         || request.outputProfile == .displayPremultipliedRGBA8
@@ -226,6 +215,13 @@ public struct ScalarPlaneReferenceResult: Sendable {
   public let workingPayloadBytes: Int
   package init(
     request: ScalarPlaneRenderRequest, readback: RenderReadback,
+    admission: ScalarPlaneReferenceAdmission
+  ) throws {
+    try self.init(request: request.rasterRequest, readback: readback, admission: admission)
+  }
+
+  package init(
+    request: ScalarRasterRenderRequest, readback: RenderReadback,
     admission: ScalarPlaneReferenceAdmission
   ) throws {
     executionResult = try ScalarPlaneExecutionResult(

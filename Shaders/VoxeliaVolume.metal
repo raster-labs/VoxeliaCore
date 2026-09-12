@@ -318,8 +318,7 @@ struct VoxeliaMaskLocation {
     uint stride;
 };
 
-static VoxeliaMaskLocation voxeliaMaskLocation(const float3 displacement, const device float4 *maskRows) {
-    const float3 delta = displacement - maskRows[1].xyz;
+static VoxeliaMaskLocation voxeliaMaskLocationRelative(const float3 delta, const device float4 *maskRows) {
     const float3 maskIndex = float3(dot(delta, maskRows[2].xyz) / maskRows[2].w,
         dot(delta, maskRows[3].xyz) / maskRows[3].w, dot(delta, maskRows[4].xyz) / maskRows[4].w);
     const uint3 maskDimensions = uint3(maskRows[5].xyz);
@@ -332,6 +331,10 @@ static VoxeliaMaskLocation voxeliaMaskLocation(const float3 displacement, const 
         voxel = (nearest.z * maskDimensions.y + nearest.y) * maskDimensions.x + nearest.x;
     }
     return {inside, voxel, as_type<uint>(maskRows[0].w)};
+}
+
+static VoxeliaMaskLocation voxeliaMaskLocation(const float3 displacement, const device float4 *maskRows) {
+    return voxeliaMaskLocationRelative(displacement - maskRows[1].xyz, maskRows);
 }
 
 static bool voxeliaMaskBit(const device uchar *bytes, const uint mask, const uint stride, const uint voxel) {
@@ -936,13 +939,14 @@ static float3 planeEncodedRGB(float3 linear) {
 // Plane masking uses the same categorical world geometry and packed lookup as
 // volume masking. The caller supplies a separate depth grid and any/all rule.
 static bool voxeliaPlaneMaskMembership(const device uchar *bytes, const device float4 *rows,
-    const device float4 *grid, const uint4 control, const uint2 pixel, const uint mask, const bool outside) {
+    const device float4 *grid, const uint4 control, const uint2 pixel, const uint mask, const bool outside,
+    const float3 maskOrigin) {
     const float3 base = float(pixel.x) * grid[0].xyz + float(pixel.y) * grid[1].xyz;
     for (uint index = 0u; index < control.x; ++index) {
         const float fraction = control.x == 1u ? 0.0f : float(index) / float(control.x - 1u);
         const float offset = index == 0u ? grid[3].x :
             (index == control.x - 1u ? grid[3].y : grid[3].x + (grid[3].y - grid[3].x) * fraction);
-        const VoxeliaMaskLocation location = voxeliaMaskLocation(base + grid[2].xyz * offset, rows);
+        const VoxeliaMaskLocation location = voxeliaMaskLocationRelative(base + grid[2].xyz * offset - maskOrigin, rows);
         const bool included = location.inside ? voxeliaMaskBit(bytes, mask, location.stride, location.voxel) : outside;
         if (control.y == 0u && included) return true;
         if (control.y == 1u && !included) return false;
@@ -1042,6 +1046,13 @@ static VoxeliaTrilinearSample planeNearestAddressSample(
                                    : VoxeliaTrilinearSample{value, 1.0f, true};
 }
 
+// Optional row descriptor follows the existing nearest and mask controls.
+static uint4 planeRowGeometryDescriptor(const device uint4 *counts) {
+    const uint stages = counts[2].x * planeDisplayStageCount(counts);
+    return counts[3u + stages + (counts[0].w == 0u ? 1u : 0u)
+        + ((counts[2].w & 0x100u) != 0u ? 1u : 0u)];
+}
+
 kernel void voxeliaScalarPlane(
     const device float *samples [[buffer(0)]],
     const device float4 *vectors [[buffer(1)]],
@@ -1061,8 +1072,16 @@ kernel void voxeliaScalarPlane(
         if (counts[0].w == 0u) {
             sample = planeNearestAddressSample(samples, tables, counts, pixel, index);
         } else {
+            const device float4 *high = vectors;
             const device float4 *low = vectors + 6u + counts[2].x * planeDisplayStageCount(counts);
-            const VoxeliaPlaneCoordinate precise = planePrecisePosition(vectors, low, pixel, index, counts[1].z);
+            uint2 localPixel = pixel;
+            if ((counts[2].w & 0x400u) != 0u) {
+                const uint4 descriptor = planeRowGeometryDescriptor(counts);
+                high = vectors + descriptor.x + pixel.y * descriptor.y;
+                low = high + 5u;
+                localPixel.y = 0u;
+            }
+            const VoxeliaPlaneCoordinate precise = planePrecisePosition(high, low, localPixel, index, counts[1].z);
             if (!all(isfinite(precise.high)) || !all(isfinite(precise.low))) {
                 planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return;
             }
@@ -1107,13 +1126,21 @@ kernel void voxeliaScalarPlane(
         const uint stages = counts[2].x * planeDisplayStageCount(counts);
         const device float4 *grid = vectors + 6u + stages + 5u;
         const device float4 *maskRows = grid + 4u;
+        float3 maskOrigin = maskRows[1].xyz;
+        uint2 maskPixel = pixel;
+        if ((counts[2].w & 0x400u) != 0u) {
+            const uint4 descriptor = planeRowGeometryDescriptor(counts);
+            grid = vectors + descriptor.x + pixel.y * descriptor.y + 10u;
+            maskOrigin = grid[4].xyz;
+            maskPixel.y = 0u;
+        }
         const uint4 control = counts[3u + stages + (counts[0].w == 0u ? 1u : 0u)];
         bool visible = true;
         if (maskRows[0].x >= 0.0f) {
             const bool inverted = maskRows[5].w > 0.5f;
             const bool outside = (maskRows[0].y > 0.5f) != inverted;
             const bool included = voxeliaPlaneMaskMembership(maskBytes, maskRows, grid,
-                control, pixel, uint(maskRows[0].x), outside);
+                control, maskPixel, uint(maskRows[0].x), outside, maskOrigin);
             visible = included != inverted;
         }
         if (!visible) {
@@ -1122,8 +1149,8 @@ kernel void voxeliaScalarPlane(
         } else {
             for (uint style = uint(maskRows[0].z); style > 0u; --style) {
                 const uint offset = 6u + (style - 1u) * 2u;
-                if (voxeliaPlaneMaskMembership(maskBytes, maskRows, grid, control, pixel,
-                    uint(maskRows[offset].x), false)) {
+                if (voxeliaPlaneMaskMembership(maskBytes, maskRows, grid, control, maskPixel,
+                    uint(maskRows[offset].x), false, maskOrigin)) {
                     const float4 overlay = maskRows[offset + 1u];
                     if (overlay.w > 0.0f) {
                         color = color * (1.0f - overlay.w) + overlay.xyz * overlay.w;

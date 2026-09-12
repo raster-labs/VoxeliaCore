@@ -1449,3 +1449,23 @@ Replay the exact predecessor and complete full owner verification before adoptio
 Generalized rendering requests, shared Metal row execution/native presentation,
 Medical CPR planning and application workflows remain required, together with
 all original qualification and both legacy-engine exits.
+
+
+## Consolidation general raster rendering
+
+The original full M0-M9 milestone authorizes general raster rendering from Core
+29605d94734e05f4bae25628f9bbef40810debd5. Carry the shared Imaging geometry through
+one Rendering request, CPU display path and Metal executor/context/session.
+Keep existing plane APIs as delegating views, preserving established plane
+identities and behavior; do not copy a second rendering or compositing loop.
+Medical retains CPR meaning and the application retains workflow and active state.
+
+Row execution must retain actual world geometry, source/value binding, missing
+coverage and per-row mask-origin displacement. Admit geometry/address/output
+payload and work before allocation. Keep original field and mask residency,
+stale-result suppression, actual presentation evidence and close drainage.
+Preserve historical tests/checkers and exact predecessor evidence. Shader changes
+require every affected artifact to be rebuilt and replayed. Add independent
+numeric, masking, identity, resource and native witnesses and complete full owner
+validation before adoption. All Medical/native CPR work, broader qualification
+and both original legacy exits remain required.

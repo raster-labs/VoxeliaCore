@@ -327,6 +327,16 @@
       "destination": "VoxeliaImaging; Medical owns centerline and curved-reformat interpretation.",
       "implementation": "Relocate the existing scalar loop unchanged except geometry/result dispatch; retain planar API as a delegating compatibility view and preserve planar identity domains. Explicit row geometry validates limits and each depth extent. No new interpolation, renderer or source-format policy.",
       "tests": "Independent transformed/reflected ramps, all reductions, nonlinear pipeline order, missing and partial coverage, row identity, ceilings, cancellation, 100 repeats and existing planar regressions."
+    },
+    {
+      "id": "C17-raster-rendering",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "29605d94734e05f4bae25628f9bbef40810debd5",
+      "sourcePath": "Sources/VoxeliaCPU/ReferenceScalarPlaneRenderer.swift; Sources/VoxeliaMetal/MetalScalarPlaneExecutor.swift; Shaders/VoxeliaVolume.metal; Tests/Probes/MetalPlanePresentation",
+      "concept": "General raster geometry in the existing scalar rendering, masking, resource and native presentation path.",
+      "destination": "VoxeliaRendering, VoxeliaCPU and VoxeliaMetal; Medical retains CPR interpretation and product retains workflow.",
+      "implementation": "Retain one CPU display loop and one Metal compute kernel. Plane APIs delegate the general request. Per-row source/precision and relative mask-origin packets are counted before admission and filled directly into the admitted buffer. Shared source/mask residency, scheduling and presentation lifetimes remain authoritative. Reuse the existing synthetic packaged host protocol for an independently generated curved-row probe; no legacy implementation copied.",
+      "tests": "Independent curved and transformed/reflected scalar probes, nonlinear pipelines, RGB and independent mask geometry, insufficient budgets, failure/cancellation release, one hundred retained-source repeats and actual on-glass row presentation; preserve all prior tests."
     }
   ]
 }

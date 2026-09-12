@@ -21,6 +21,7 @@ windowed_tests=(
     "MetalPresentationEvidenceTests.physicalScheduledSession"
     "PostPH12PresentationTargetTests.physicalDirectPresentation"
     "MetalScalarPlanePresentationTests.physicalPlanePresentation"
+    "MetalScalarRasterPresentationTests.physicalRasterPresentation"
 )
 release_tests=(
     "D87MetalResidentReleaseLifetimeTests.inactiveErrorEscapesChildTask"

@@ -42,8 +42,8 @@ extension MetalVolumeExecutor {
   /// On-glass evidence is required unless the caller explicitly selects
   /// scheduled evidence; output-depth and source-cohort qualification are
   /// separate from this backend operation's numeric profile.
-  public func executeResidentScalarPlanePresentationFloat32(
-    scheduled: ScheduledScalarPlaneRequest,
+  public func executeResidentScalarRasterPresentationFloat32(
+    scheduled: ScheduledScalarRasterRequest,
     residentField: MetalResidentScalarFieldHandle,
     residency: MetalVolumeResidency,
     maximumSampleCount: UInt64,
@@ -143,7 +143,7 @@ extension MetalVolumeExecutor {
   /// No frame or borrowed source escapes this scope. The outer owner checks
   /// physical release before returning transient capacity and the source use.
   private func performBorrowedScalarPlanePresentation(
-    scheduled: ScheduledScalarPlaneRequest, plan: MetalScalarPlanePlan,
+    scheduled: ScheduledScalarRasterRequest, plan: MetalScalarPlanePlan,
     use: MetalResidentScalarFieldUseToken, maskUse: MetalResidentMaskDataUseToken?, residency: MetalVolumeResidency,
     permit: ResourceReservationPermit, physicalLifetime: MetalPhysicalAllocationLifetimeProbe,
     executionGate: LatestWinsExecutionGate, presentationAuthority: RenderPresentationAuthority,
@@ -173,5 +173,24 @@ extension MetalVolumeExecutor {
         transientActualAllocatedBytes: frame.actualAllocatedBytes,
         residentActualAllocatedBytes: lease.actualAllocatedBytes + (maskLease?.actualAllocatedBytes ?? 0)))
     }
+  }
+}
+
+extension MetalVolumeExecutor {
+  public func executeResidentScalarPlanePresentationFloat32(
+    scheduled: ScheduledScalarPlaneRequest, residentField: MetalResidentScalarFieldHandle,
+    residency: MetalVolumeResidency, maximumSampleCount: UInt64,
+    executionGate: LatestWinsExecutionGate, presentationAuthority: RenderPresentationAuthority,
+    target: MetalLayerPresentationTarget, ledger: BoundedResourceLedger,
+    reservationIdentity: ResourceReservationIdentity,
+    evidence: RenderPresentationEvidence = .onGlass, onGlass: OnGlassSink? = nil,
+    residentMaskData: MetalResidentMaskDataHandle? = nil
+  ) async throws -> MetalScalarPlaneDirectPresentationDecision {
+    try await executeResidentScalarRasterPresentationFloat32(
+      scheduled: .init(ticket: scheduled.ticket, request: scheduled.request.rasterRequest),
+      residentField: residentField, residency: residency, maximumSampleCount: maximumSampleCount,
+      executionGate: executionGate, presentationAuthority: presentationAuthority, target: target,
+      ledger: ledger, reservationIdentity: reservationIdentity, evidence: evidence, onGlass: onGlass,
+      residentMaskData: residentMaskData)
   }
 }

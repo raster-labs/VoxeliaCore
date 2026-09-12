@@ -15,19 +15,19 @@ import VoxeliaStorage
 /// Explicit reference execution for scalar planes. Uses the same Imaging
 /// sampler and Rendering display mapping that own those algorithms; it has no
 /// task scheduler, device fallback, surface, DICOM interpretation or Medical rule.
-public enum ReferenceScalarPlaneRenderer {
+public enum ReferenceScalarRasterRenderer {
   public static func render(
-    _ request: ScalarPlaneRenderRequest,
+    _ request: ScalarRasterRenderRequest,
     budget: ScalarPlaneReferenceBudget
   ) throws -> ScalarPlaneReferenceResult {
     try Task.checkCancellation()
     let admission = try ScalarPlaneReferenceAdmission(request: request, budget: budget)
-    let samples = try ScalarGridSampling.execute(
+    let samples = try ScalarSampling.execute(
       request.sampling,
       budget: ScalarGridSamplingBudget(
         maximumOutputBytes: admission.samplePayloadBytes,
         maximumSampleCount: admission.sampleCount))
-    let masking = try request.masking.map { try RenderPlaneMaskingSampler(masking: $0, grid: request.sampling.grid) }
+    let masking = try request.masking.map { try RenderPlaneMaskingSampler(masking: $0, geometry: request.sampling.geometry) }
     var output = [UInt8](repeating: 0, count: admission.outputBytes)
     let background = request.background
     let intensityOnly: Bool
@@ -139,5 +139,13 @@ public enum ReferenceScalarPlaneRenderer {
     let quantized = UInt16((min(max(value, 0), 1) * maximum).rounded(rule))
     bytes[offset] = UInt8(truncatingIfNeeded: quantized)
     if componentBytes == 2 { bytes[offset + 1] = UInt8(truncatingIfNeeded: quantized >> 8) }
+  }
+}
+
+/// Source-compatible planar facade; all display and sampling execution is shared.
+public enum ReferenceScalarPlaneRenderer {
+  public static func render(_ request: ScalarPlaneRenderRequest,
+                            budget: ScalarPlaneReferenceBudget) throws -> ScalarPlaneReferenceResult {
+    try ReferenceScalarRasterRenderer.render(request.rasterRequest, budget: budget)
   }
 }

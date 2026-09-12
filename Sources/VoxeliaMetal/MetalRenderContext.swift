@@ -175,8 +175,16 @@ public final class MetalRenderContext {
   /// The executor bounds transient allocations and releases them before return;
   /// returned readback storage belongs to the caller, not to the context ledger.
   /// Closing the context joins this operation before releasing resident sources.
-  public func executeScalarPlaneFloat32(
-    request: ScalarPlaneRenderRequest,
+  public func executeScalarPlaneFloat32(request: ScalarPlaneRenderRequest,
+    residentField: MetalResidentScalarFieldHandle, maximumSampleCount: UInt64,
+    reservationIdentity: ResourceReservationIdentity, residentMaskData: MetalResidentMaskDataHandle? = nil
+  ) async throws -> MetalScalarPlaneExecutionObservation {
+    try await executeScalarRasterFloat32(request: request.rasterRequest, residentField: residentField,
+      maximumSampleCount: maximumSampleCount, reservationIdentity: reservationIdentity, residentMaskData: residentMaskData)
+  }
+
+  public func executeScalarRasterFloat32(
+    request: ScalarRasterRenderRequest,
     residentField: MetalResidentScalarFieldHandle,
     maximumSampleCount: UInt64,
     reservationIdentity: ResourceReservationIdentity, residentMaskData: MetalResidentMaskDataHandle? = nil
@@ -184,7 +192,7 @@ public final class MetalRenderContext {
     try Task.checkCancellation()
     try beginSourceOperation()
     defer { finishSourceOperation() }
-    let result = try await executor.executeScalarPlaneFloat32(
+    let result = try await executor.executeScalarRasterFloat32(
       request: request, residentField: residentField, residency: residency,
       maximumSampleCount: maximumSampleCount, ledger: ledger,
       reservationIdentity: reservationIdentity, residentMaskData: residentMaskData)
