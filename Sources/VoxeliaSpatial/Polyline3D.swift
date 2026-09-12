@@ -69,10 +69,27 @@ public struct Polyline3D: Hashable, Sendable {
         let intervals = max(1, (length / maximumSpacing).rounded(.up))
         guard intervals.isFinite, let intervalCount = Int(exactly: intervals),
               intervalCount < maximumStationCount else { throw SpatialPathRefusal.stationLimitExceeded }
+        guard length / Double(intervalCount) <= maximumSpacing else {
+            throw SpatialPathRefusal.unrepresentableLength
+        }
+        return try stations(intervalCount: intervalCount)
+    }
+
+    /// Exactly the requested number of endpoint-inclusive stations. The count
+    /// defines nominal arc resolution; maximumStationCount only bounds work.
+    /// Do not derive this contract by rounding a reciprocal spacing request.
+    public func stations(count: Int, maximumStationCount: Int) throws -> [PolylineStation3D] {
+        try Task.checkCancellation()
+        guard maximumStationCount >= 2, count >= 2 else { throw SpatialPathRefusal.invalidLimit }
+        guard count <= maximumStationCount else { throw SpatialPathRefusal.stationLimitExceeded }
+        return try stations(intervalCount: count - 1)
+    }
+
+    private func stations(intervalCount: Int) throws -> [PolylineStation3D] {
         let nominalSpacing = length / Double(intervalCount)
         // Reject precision-collapsed station schedules before reserving their
         // output, even if the caller supplies an enormous count ceiling.
-        guard nominalSpacing.isFinite, nominalSpacing >= length.ulp, nominalSpacing <= maximumSpacing,
+        guard nominalSpacing.isFinite, nominalSpacing >= length.ulp,
               intervalCount == 1 || Double(intervalCount - 1) * nominalSpacing < length else {
             throw SpatialPathRefusal.unrepresentableLength
         }

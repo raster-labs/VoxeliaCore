@@ -28,6 +28,18 @@ public struct PolylineFrameField3D: Hashable, Sendable {
     public init(path: Polyline3D, maximumSpacing: Double, maximumStationCount: Int,
                 initialNormal: UnitVector3D) throws {
         let samples = try path.stations(maximumSpacing: maximumSpacing, maximumStationCount: maximumStationCount)
+        try self.init(path: path, samples: samples, initialNormal: initialNormal)
+    }
+
+    /// Transports frames at exactly the requested endpoint-inclusive arc count.
+    /// Both count and spacing entry points use the same frame construction.
+    public init(path: Polyline3D, stationCount: Int, maximumStationCount: Int,
+                initialNormal: UnitVector3D) throws {
+        let samples = try path.stations(count: stationCount, maximumStationCount: maximumStationCount)
+        try self.init(path: path, samples: samples, initialNormal: initialNormal)
+    }
+
+    private init(path: Polyline3D, samples: [PolylineStation3D], initialNormal: UnitVector3D) throws {
         var output: [PolylineFrameStation3D] = []
         output.reserveCapacity(samples.count)
         for index in samples.indices {

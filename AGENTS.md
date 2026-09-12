@@ -1486,3 +1486,21 @@ and station applicability. Validate analytic oblique/reflected frames, undefined
 seeds, shared path results and exact repetitions. Preserve previous records and
 checkers, replay the exact predecessor and finish full owner/platform verification
 before downstream adoption. All original qualification and legacy exits remain open.
+
+
+## Consolidation explicit station counts
+
+The original full milestone authorizes an exact bounded station-count contract
+from Core d25f09113a15c911ce4a3c1790d6f54dee0e281a. Spatial owns endpoint-inclusive
+arc sampling and frame transport. Share the existing station and transport loops
+between explicit-count and maximum-spacing entry points; preserve every historical
+calculation and spacing-policy result. A count request must not be converted to a
+rounded reciprocal spacing or silently coarsened. Admit count and precision before
+allocation and retain cancellation, exact endpoints and original arc distances.
+
+No source format, anatomy, viewport policy, renderer or sampler is added. Preserve
+all previous tests, graph, shader artifacts and historical checks. Append Core reuse
+provenance and independent analytic/count/limit/scale/cancellation/repeat witnesses;
+replay the exact predecessor and complete fresh full owner/platform/artifact checks
+before adoption. Medical physical meaning, native CPR controls and every original
+qualification and legacy exit remain required.

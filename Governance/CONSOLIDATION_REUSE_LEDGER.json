@@ -345,6 +345,17 @@
       "destination": "VoxeliaSpatial TransverseFrame3D",
       "rationale": "Use the same checked perpendicular projection for transported frames and explicitly referenced frames needed by Medical stretched CPR. No anatomical direction or rendering is introduced. The shared pre-projection parallel guard corrects the independently reproduced oblique-seed residual defect in both frame and path entry points; remaining projection arithmetic is retained.",
       "copiedLegacyCode": false
+    },
+    {
+      "id": "C17-station-count",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "d25f09113a15c911ce4a3c1790d6f54dee0e281a",
+      "sourcePath": "Sources/VoxeliaSpatial/Polyline3D.swift; Sources/VoxeliaSpatial/PolylineFrameField3D.swift",
+      "concept": "Explicit bounded endpoint-inclusive station count using the established arc station and transport kernels.",
+      "destination": "VoxeliaSpatial; Medical owns physical path meaning and the product supplies viewport resolution.",
+      "implementation": "Extract the existing station loop and frame constructor into shared private implementations. Keep maximum-spacing entry points and every historical calculation. Exact count bypasses reciprocal-spacing rounding without adding coarsening or a second algorithm.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Independent piecewise-linear reference, reciprocal-spacing regression, counts 2 through 1025, scale/refusal/budget/cancellation cases, exact old/new arithmetic equality and 100 repetitions."
     }
   ]
 }
