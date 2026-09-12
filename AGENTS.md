@@ -1504,3 +1504,22 @@ provenance and independent analytic/count/limit/scale/cancellation/repeat witnes
 replay the exact predecessor and complete fresh full owner/platform/artifact checks
 before adoption. Medical physical meaning, native CPR controls and every original
 qualification and legacy exit remain required.
+
+
+## Consolidation bounded polyline smoothing
+
+The original full M0-M9 milestone authorizes generic endpoint-preserving corner
+cutting from Core 76330d1f3d77d0b79fe76bc23e0dc90d50dd794a. Spatial owns the
+bounded Chaikin operation and its checked derived arc lengths. Admit all pass
+output counts before allocating; preserve endpoints and the immutable authored
+path. Use local finite displacement arithmetic and refuse precision-collapsed
+quarters or degenerate derived segments without snapping, dropping points or
+automatic coarsening. Zero passes returns the exact input path. Check cancellation
+during traversal and before publication. Medical owns source binding, physical
+meaning and authored/derived provenance; the application owns editing policy.
+
+Record conceptual legacy provenance without copying app domain code. Preserve
+all historical sources, tests, graph, shader artifacts and checker records. Replay
+the exact predecessor and finish full owner/platform/artifact validation before
+downstream adoption. Smoothing UI, suggestions, all other original capabilities,
+broad qualification and both legacy exits remain required.

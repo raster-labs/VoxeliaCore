@@ -356,6 +356,17 @@
       "implementation": "Extract the existing station loop and frame constructor into shared private implementations. Keep maximum-spacing entry points and every historical calculation. Exact count bypasses reciprocal-spacing rounding without adding coarsening or a second algorithm.",
       "sourceCopiedFromLegacy": false,
       "tests": "Independent piecewise-linear reference, reciprocal-spacing regression, counts 2 through 1025, scale/refusal/budget/cancellation cases, exact old/new arithmetic equality and 100 repetitions."
+    },
+    {
+      "id": "C17-polyline-smoothing",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "7c010d85d7f81d23cba17404ee0394815b3a34b6",
+      "sourcePath": "Apps/OneImage-macOS/Sources/OneImageMac/CenterlineEditSession.swift",
+      "concept": "Endpoint-preserving quarter/three-quarter Chaikin corner cutting with separate authored and derived paths.",
+      "destination": "VoxeliaSpatial; Medical owns physical applicability and provenance, product owns controls/history.",
+      "implementation": "Independently authored bounded generic operation. Preflight all doubled output counts, use local displacement instead of weighted world origins, and reuse checked Polyline3D cumulative lengths. No legacy PatientSpacePoint, app policy or preconditionFailure copied.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Independent analytic one/two-pass vectors, exact counts, scales/large origin, reflected/reversed geometry, bounded refusals, cancellation and 100 exact repetitions."
     }
   ]
 }
