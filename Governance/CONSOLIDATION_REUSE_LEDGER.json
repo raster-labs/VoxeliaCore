@@ -390,6 +390,17 @@
       "implementation": "Independently authored generic Dijkstra with a fixed indexed decrease-key heap, complete dense/queue/output payload and neighbor/comparison ceilings, source-bound identities, cancellation and explicit numeric/capacity refusals. No duplicate-entry unbounded heap or legacy medical defaults copied.",
       "sourceCopiedFromLegacy": false,
       "tests": "Independent Bellman-Ford and separately enumerated background distances across exhaustive binary cubes and larger obstacle graphs, all connectivities, anisotropic directed costs, legacy tube vectors, deterministic repetitions, bounds, source mismatch, seed and precision refusals."
+    },
+    {
+      "id": "C17-public-world-selection",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "2df5771b310272655dc6c63265f7e63594375a75",
+      "sourcePath": "Sources/VoxeliaImaging/ScalarVolumeSampler.swift; Sources/VoxeliaImaging/NearestWorldVoxelProjection.swift",
+      "concept": "Share exact original-world support and voxel-boundary selection with downstream source-bound seed admission.",
+      "destination": "VoxeliaImaging public sampler API; Medical authenticates source and seed/segment applicability.",
+      "implementation": "Change only method visibility and documentation. Preserve all sampler and exact interval/dyadic boundary arithmetic, index ties and per-axis outside-support results. Do not compose rounded continuous coordinates with a second nearest selection.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Independent midpoint rounding regression, signed/permuted anisotropic support and ties, excluded-value independence, exact repetitions, and an external Swift package consumer typecheck without testable import."
     }
   ]
 }

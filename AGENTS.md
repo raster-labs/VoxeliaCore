@@ -1567,3 +1567,22 @@ conceptual reuse provenance and independent graph/numerical/budget/identity test
 replay the exact predecessor and finish full owner verification before downstream
 adoption. Medical applicability, source-owned provider lifetime, all original
 qualification, final product cutover and both legacy-engine exits remain required.
+
+
+## Consolidation public exact world voxel selection
+
+The original full M0-M9 milestone authorizes the existing exact world selector's
+public visibility from Core 2df5771b310272655dc6c63265f7e63594375a75. Change only
+ScalarVolumeSampler.nearestVoxelIndices(atWorldPoint:) visibility and documentation.
+Preserve every numerical statement, original sampling API, nearest projection,
+interval/dyadic predicate, shader and prior test. Expose increasing-index interior
+ties, closed outer support and independent optional axis indices explicitly.
+Selection is geometry only, not source-value inclusion or anatomical applicability.
+Medical binds returned indices to authenticated source/segment/seed provenance.
+
+Prove the rounded-continuous-coordinate boundary regression directly, validate
+signed/permuted anisotropic support and excluded-value independence, and compile
+an external-package client without testable imports. Keep all historical checks,
+append shared-Core provenance and exact-predecessor replay, and finish full owner
+validation before downstream adoption. Medical extraction and provider lifetime,
+all original qualification, final cutover and both legacy exits remain required.

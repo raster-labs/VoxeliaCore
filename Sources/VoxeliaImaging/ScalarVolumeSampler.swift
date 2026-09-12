@@ -106,7 +106,15 @@ public struct ScalarVolumeSampler: Sendable {
             z: Self.bracket(index.z, count: dimensions.z)?.nearest)
     }
 
-    package func nearestVoxelIndices(atWorldPoint point: FinitePoint3D) -> ScalarNearestVoxelIndices {
+    /// Exact nearest selection for an original world point. Uses the same
+    /// certified support/cell boundary order as world-space nearest sampling;
+    /// a rounded continuous index is only a search hint. Interior ties choose
+    /// the increasing index, and outer half-voxel boundaries are included.
+    /// Axes outside support return nil independently. This geometry query reads
+    /// no source values and makes no selection, tissue or source-applicability
+    /// claim. The caller must bind the returned indices to the same source.
+    /// Search work is bounded by the bit width of each dimension.
+    public func nearestVoxelIndices(atWorldPoint point: FinitePoint3D) -> ScalarNearestVoxelIndices {
         worldNearest.indices(at: point, hint: try? coordinates.indexPosition(of: point))
     }
 
