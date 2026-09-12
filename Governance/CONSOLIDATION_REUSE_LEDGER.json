@@ -367,6 +367,18 @@
       "implementation": "Independently authored bounded generic operation. Preflight all doubled output counts, use local displacement instead of weighted world origins, and reuse checked Polyline3D cumulative lengths. No legacy PatientSpacePoint, app policy or preconditionFailure copied.",
       "sourceCopiedFromLegacy": false,
       "tests": "Independent analytic one/two-pass vectors, exact counts, scales/large origin, reflected/reversed geometry, bounded refusals, cancellation and 100 exact repetitions."
+    },
+    {
+      "id": "C17-mask-distance",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "ae029a5400319d5975f8f3d5e5dd784fcf21b8f5",
+      "sourcePath": "Packages/OneVascular/Sources/OneVascular/DistanceTransform.swift; Tests/OneVascularTests/DistanceTransformTests.swift",
+      "concept": "Spacing-weighted separable nearest in-grid background distance; anisotropic wall and endpoint reference vectors.",
+      "destination": "VoxeliaImaging, with generic exact distance ordering in VoxeliaSpatial; downstream meaning stays outside Core.",
+      "implementation": "Independently authored integer lower-envelope searches carry original background indices, reuse existing interval/dyadic arithmetic, pre-admit output/line/predicate payload and work, and refuse missing background or unrepresentable squared magnitudes. No legacy finite unreached distance or anatomical wall interpretation copied.",
+      "sourceCopiedFromLegacy": false,
+      "sharedCoreMechanism": "Sources/VoxeliaSpatial/ExactBinary.swift and OutwardInterval.swift at 5138661cef56e07c3a7fc85dc3796c3178a2719a",
+      "tests": "Exhaustive independently enumerated anisotropic binary cubes, analytic wall/interval, exact ties despite rounded equal distances, large integer predicates, explicit budget and numerical refusals, cancellation and repetitions."
     }
   ]
 }

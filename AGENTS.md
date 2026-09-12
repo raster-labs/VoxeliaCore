@@ -1523,3 +1523,26 @@ all historical sources, tests, graph, shader artifacts and checker records. Repl
 the exact predecessor and finish full owner/platform/artifact validation before
 downstream adoption. Smoothing UI, suggestions, all other original capabilities,
 broad qualification and both legacy exits remain required.
+
+
+## Consolidation bounded mask distance
+
+The original full M0-M9 milestone authorizes generic nearest-background distance
+from Core 5138661cef56e07c3a7fc85dc3796c3178a2719a. Imaging owns a spacing-weighted
+index metric on the canonical BinaryVoxelMask. Carry actual background indices
+through separable integer envelopes; Spatial reuses existing interval/dyadic
+arithmetic for exact nearest order. Rounded output magnitudes must not choose a
+site. Lowest flat index wins ties. Only in-grid background participates; an absent
+background is refused rather than invented at a crop boundary.
+
+Admit both output arrays, fixed longest-axis scratch, conservative predicate
+payload and a complete comparison ceiling before allocation. Bound arithmetic,
+check cancellation during searches and before publication, and refuse squared
+scale underflow or extent overflow. Preserve source/geometry binding and exclude
+budget ceilings from successful identities. No medical, DICOM, application,
+renderer or backend dependency is introduced. Medical and product own future
+lumen/seed applicability and provider lifetime; weighted path extraction remains
+required. Preserve every prior source, test, shader and historical checker; append
+conceptual reuse and independent numerical/refusal witnesses. Replay the exact
+predecessor and complete full owner/platform verification before adoption. All
+original qualification and both legacy exits remain open.
