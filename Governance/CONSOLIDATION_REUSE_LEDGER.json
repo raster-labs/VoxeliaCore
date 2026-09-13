@@ -412,6 +412,23 @@
       "implementation": "Reuse policy/target request and executor allocation modeling. Extract existing resource validation unchanged for both acquisition and validation without uses. Recheck live bindings and request after actor hops; do not allocate, reserve, submit, mutate pacing or reclaim optional caches.",
       "sourceCopiedFromLegacy": false,
       "tests": "Counter-identical repeated preflight, transient peak subtraction with optional cache occupancy, exact/one-byte-short capacity, mask and gradient ownership, finite device clipping refusal, cancellation, late target change/mask eviction and close/drain; external public client."
+    },
+    {
+      "id": "C36-generic-frame-timeline",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "a46754780a8aeeea09c48d8ae08674e345ce60f9",
+      "sourcePaths": [
+        "Packages/OnePixel/Sources/OnePixel/CineSchedule.swift",
+        "Packages/OnePixel/Sources/OnePixel/CineTransport.swift"
+      ],
+      "concept": "Explicit nonuniform frame durations, once/loop/bounce ordering and stopped period offsets that retain reverse-leg and within-frame progress.",
+      "destination": "VoxeliaImaging.ScalarFrameTimeline",
+      "implementation": "Independently authored immutable timeline with a caller-selected common time unit, count/payload admission, finite strictly advancing prefix sums and half-open upper-bound search. No source or legacy error codes copied. No Medical eligibility, DICOM interpretation or fallback duration.",
+      "tests": "Independent explicit period table, exact boundaries, reverse leg, large integral periods, once completion, singleton/two-frame behavior, invalid time, budgets, nonadvancing/overflowed sums, identity and cancellation.",
+      "sourceSHA256": {
+        "Packages/OnePixel/Sources/OnePixel/CineSchedule.swift": "905c3af514638f4cf3294278607d8a6f6d32126174fad14b1e6b71540b36531f",
+        "Packages/OnePixel/Sources/OnePixel/CineTransport.swift": "26a029a8741edc7efb08b3e188c050e77f04db7b3f94fc29c50acbd6143c1ca6"
+      }
     }
   ]
 }

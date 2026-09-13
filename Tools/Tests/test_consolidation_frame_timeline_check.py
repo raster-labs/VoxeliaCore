@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+import json
+from pathlib import Path
+import sys
+import unittest
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import consolidation_frame_timeline_check as gate
+
+
+class FrameTimelineGateTests(unittest.TestCase):
+    def test_live_candidate(self):
+        self.assertEqual(gate.evaluate(gate.ROOT), [])
+
+    def test_previous_runtime_graph_shader_and_checker_unchanged(self):
+        for path in ['Package.swift', 'Sources/VoxeliaImaging/ScalarImageSequence.swift',
+                     'Sources/VoxeliaMetal/MetalVolumeExecutor.swift', 'Shaders/VoxeliaVolume.metal',
+                     'Tools/consolidation_resident_preflight_check.py']:
+            self.assertTrue(gate.inventory_errors([path]))
+
+    def test_no_adoption_or_qualification_claim(self):
+        record = json.loads((gate.ROOT / gate.RECORD).read_text())
+        for key, value in record.items():
+            if isinstance(value, bool):
+                self.assertTrue(gate.record_errors(dict(record, **{key: not value})))
+
+    def test_numeric_and_budget_guards_are_required(self):
+        source = (gate.ROOT / gate.SOURCE).read_text()
+        for old, new in [('bytes <= budget.maximumPayloadBytes', 'true'),
+                         ('!countOverflow, !elementsOverflow, !bytesOverflow', 'true'),
+                         ('next.isFinite, next > sum', 'true'), ('duration.isFinite, duration > 0', 'true'),
+                         ('try Task.checkCancellation()', '/* cancellation omitted */'),
+                         ('offset < periodDuration', 'offset <= periodDuration'),
+                         ('frameCount - 2 - (entry - frameCount)', '0'),
+                         ('encoder.append(mode.rawValue)', '/* identity omitted */')]:
+            with self.subTest(old=old):
+                self.assertIn(old, source)
+                self.assertTrue(gate.timeline_errors(source.replace(old, new)))
+
+    def test_owner_platform_and_external_client(self):
+        source = (gate.ROOT / gate.SOURCE).read_text()
+        for suffix in ['\nimport VoxeliaMedical\n', '\nimport OnePixel\n', '\nlet x = try! bad()\n']:
+            self.assertTrue(gate.timeline_errors(source + suffix))
+        self.assertTrue(gate.timeline_errors(source.replace('#if !arch(arm64)', '#if false')))
+        client = (gate.ROOT / gate.CLIENT).read_text()
+        self.assertEqual(gate.client_errors(client), [])
+        self.assertTrue(gate.client_errors(client.replace('import VoxeliaImaging', '@testable import VoxeliaImaging')))
+
+
+if __name__ == '__main__':
+    unittest.main()

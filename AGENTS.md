@@ -1608,3 +1608,22 @@ conceptual shared-Core provenance, independent refusal/no-side-effect/footprint
 witnesses and a public external client; replay the exact predecessor and finish
 full owner verification before downstream adoption. No clinical, performance,
 release, default-change or complete-history restoration claim follows here.
+
+
+## Consolidation generic frame timelines
+
+The full M0-M9 milestone authorizes additive clock-free frame ordering from Core
+a13a8acdc181f19e6759518dd0e97cf949cf2728. Imaging receives explicit positive durations in a caller-selected common
+time unit and once/loop/bounce mode. Bound frame/entry counts and complete array
+payload before allocation; refuse nonfinite or nonadvancing prefix sums, invalid
+period offsets and cancellation. Preserve within-frame offsets and reverse visits
+without saving a clock or starting motion. Bind exact duration order and mode to
+identity; exclude successful budget ceilings. Core infers no source-format facts,
+Medical eligibility, default rate, frame geometry, scheduling task or renderer.
+
+Preserve every existing source, test, shader, product and dependency. Append
+item-level conceptual reuse, independent numerical/refusal/identity witnesses and
+a public client. Keep historical governance/checkers intact, replay the exact
+predecessor and complete full owner verification before adoption. Medical/Adapter
+timing admission, native multiframe rendering, parent restoration, qualification
+and both legacy production exits remain required.
