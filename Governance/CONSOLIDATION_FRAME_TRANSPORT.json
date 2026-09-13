@@ -1,0 +1,100 @@
+{
+  "baseCommit": "42e3f2316f07a7f21def5f024cf25deb6da14f03",
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/ScalarFrameTransport.swift": "b6224aca4f04b82fdf3e16ea58340f64522f09d5f04bca858b6dab19019a897c",
+    "Tests/VoxeliaCoreFoundationTests/ScalarFrameTransportTests.swift": "80c9370a4341ca4550668afecf05966885a81a30eb299cccc182acac6d66ca8f",
+    "Tools/Fixtures/FrameTransportClient.swift": "94b57ec7c463af30396a5d47b3dfd0f4db858dea1220c023e84f8309d8ec7d5a"
+  },
+  "sharedBoundedTimeline": true,
+  "injectedFiniteTime": true,
+  "overflowSafeStepping": true,
+  "strictStoppedOffset": true,
+  "atomicRefusals": true,
+  "noClockOrExecution": true,
+  "shaderArtifactsUnchanged": true,
+  "sourceCopiedFromLegacy": false,
+  "medicalEligibilityInferred": false,
+  "productAdopted": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "performanceQualification": false,
+  "verification": {
+    "status": "fullOwnerVerificationPassedDownstreamAdoptionPending",
+    "focusedFunctions": 11,
+    "focusedSuites": 2,
+    "newTransportFunctions": 6,
+    "boundaryMutationMethods": 5,
+    "guardMutations": 15,
+    "logs": {
+      "focusedTests": {
+        "path": "/tmp/voxelia-core-frame-transport-tests-02.log",
+        "sha256": "2e43b2d5ddfc375f5f9993b9a4e47f5c5fc91c50156016935fac06bdc11d88aa"
+      },
+      "publicClient": {
+        "path": "/tmp/voxelia-core-frame-transport-client.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "boundaryMutations": {
+        "path": "/tmp/voxelia-core-frame-transport-checkers.log",
+        "sha256": "db44fe5aaccd2a2429774b21132c86d841ad99c7d8bc543a1044827976fc0ed0"
+      }
+    },
+    "fullOwnerVerification": {
+      "gateResults": {
+        "verify": {
+          "path": ".build/post-ph12-direct-presentation/verify.json",
+          "sha256": "c1cc05e00be86d70b21dd7f55918996fb2136c1f7ca7aacbc47a30eea2a1cbe7",
+          "executedAtUtc": "2026-09-13T16:04:54.367071Z",
+          "exitCode": 0
+        },
+        "lint": {
+          "path": ".build/post-ph12-direct-presentation/lint.json",
+          "sha256": "b77df9102de2c55489208b3e86116072608d5de64f821ebce3e717d7167dbf94",
+          "executedAtUtc": "2026-09-13T15:58:22.710384Z",
+          "exitCode": 0
+        },
+        "conformance": {
+          "path": ".build/post-ph12-direct-presentation/conformance.json",
+          "sha256": "396a664a01e5e47664e57b026207222079a0e602d5a703dea5466bffb1b9e5af",
+          "executedAtUtc": "2026-09-13T16:00:42.625641Z",
+          "exitCode": 0
+        },
+        "build": {
+          "path": ".build/post-ph12-direct-presentation/build.json",
+          "sha256": "12699192c15d7431e8e11274d8a33d7a1a946043b18d32f1ea89fd0d288c1dca",
+          "executedAtUtc": "2026-09-13T16:00:45.831033Z",
+          "exitCode": 0
+        },
+        "test": {
+          "path": ".build/post-ph12-direct-presentation/test.json",
+          "sha256": "b1936d9f05b4bccc56fc34e550cbf6dd1d5a8a2c36846c4dcfbc0175cafdc8b8",
+          "executedAtUtc": "2026-09-13T16:04:35.374919Z",
+          "exitCode": 0
+        },
+        "platform-probes": {
+          "path": ".build/post-ph12-direct-presentation/platform-probes.json",
+          "sha256": "67bd7b4f6fb8250bbddba1618a3fbfb464cfccce8296fbce4bef168c1ef60b03",
+          "executedAtUtc": "2026-09-13T16:04:52.853600Z",
+          "exitCode": 0
+        },
+        "metal-artifact-replay": {
+          "path": ".build/post-ph12-direct-presentation/metal-artifact-replay.json",
+          "sha256": "b78c30ed5f52a5177c3693e413543a21c623e81941dbed4194d2613b7e65edab",
+          "executedAtUtc": "2026-09-13T16:04:54.310023Z",
+          "exitCode": 0
+        }
+      },
+      "normalFunctions": 625,
+      "normalSuites": 112,
+      "isolatedMetalCases": 5,
+      "optimizedReleaseReplays": 2,
+      "sourceInventoryUnchangedSinceVerification": true,
+      "scope": "Full owner verification ran against the bound candidate source inventory before commit. Verification metadata was added afterward; no Swift source, tests, client, graph or shader changed.",
+      "log": {
+        "path": "/tmp/voxelia-core-frame-transport-verify.log",
+        "sha256": "9c85ea0fd991b735e4937979b7e59a18f7c1d0f2e61bfb1efc16b57168ed3792"
+      }
+    }
+  },
+  "scope": "Generic play/pause/seek/step over an existing bounded Core timeline; no source timing policy, renderer, task or product adoption."
+}

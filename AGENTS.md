@@ -1627,3 +1627,22 @@ a public client. Keep historical governance/checkers intact, replay the exact
 predecessor and complete full owner verification before adoption. Medical/Adapter
 timing admission, native multiframe rendering, parent restoration, qualification
 and both legacy production exits remain required.
+
+
+## Consolidation generic frame transport
+
+The original full M0-M9 milestone authorizes generic injected-time transport
+from Core 42e3f2316f07a7f21def5f024cf25deb6da14f03. Reuse the existing bounded
+ScalarFrameTimeline for play/pause, strict frame seek, display-entry stepping and
+stopped reverse-leg/within-frame reconstruction. Preserve explicit replay after
+once-completion. Refuse invalid or unrepresentable injected time before changing
+state and admit all Int step deltas without overflowing intermediate arithmetic.
+No clock read, scheduling task, Medical timing eligibility, source interpretation,
+renderer, public source authority or fallback timing belongs to this Core API.
+
+Preserve all existing runtime files, tests, shaders, products and dependencies.
+Append conceptual legacy reuse with independent numerical/state/refusal tests,
+external public client, successor checker and exact-predecessor replay. Complete
+full owner verification before downstream adoption. Product acquisition routing,
+transport controls, parent restart, all qualification and both legacy production
+exits remain required; no release or clinical claim follows from this increment.

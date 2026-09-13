@@ -429,6 +429,22 @@
         "Packages/OnePixel/Sources/OnePixel/CineSchedule.swift": "905c3af514638f4cf3294278607d8a6f6d32126174fad14b1e6b71540b36531f",
         "Packages/OnePixel/Sources/OnePixel/CineTransport.swift": "26a029a8741edc7efb08b3e188c050e77f04db7b3f94fc29c50acbd6143c1ca6"
       }
+    },
+    {
+      "id": "C36-generic-frame-transport",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "aeab32853ec145391d8617115e6b4e365416577b",
+      "sourcePaths": [
+        "Packages/OnePixel/Sources/OnePixel/CineTransport.swift"
+      ],
+      "sourceSHA256": {
+        "Packages/OnePixel/Sources/OnePixel/CineTransport.swift": "26a029a8741edc7efb08b3e188c050e77f04db7b3f94fc29c50acbd6143c1ca6"
+      },
+      "concept": "Injected monotonic-time anchors, explicit play after completion, paused reverse-leg progress and display-entry stepping.",
+      "destination": "VoxeliaImaging.ScalarFrameTransport; application owns clocks/tasks and Medical owns timing eligibility.",
+      "implementation": "Independent state machine using ScalarFrameTimeline directly, strict frame seek, failure-atomic finite-time validation and overflow-safe all-Int delta reduction. No legacy schedule, source interpretation, public error codes or implementation copied.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Independent boundary tables, anchored repetition, reverse pause/reconstruction, explicit once replay, all-Int steps, singleton/two-frame behavior and invalid-input state equality; external public API client."
     }
   ]
 }
