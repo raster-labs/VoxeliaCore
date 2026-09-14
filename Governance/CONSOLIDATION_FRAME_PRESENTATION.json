@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "milestone": "VOX-CONSOLIDATION-2026-09-08",
+  "capabilities": [
+    "C02",
+    "C10",
+    "C37"
+  ],
+  "entryCoreRevision": "9a78e1ad1500d10e54f67fe56b89a18faceea047",
+  "status": "owner-verified-plane-presentation-and-product-integration-pending",
+  "sourceCopiedFromLegacy": false,
+  "scope": "Unify existing resident and transient volume drawable transactions behind one internal workload-neutral completion/presentation helper.",
+  "decisions": [
+    "The existing MetalVolumeExecutor retains its device, queue, pipeline, shader authority and resource owners. One internal helper accepts RenderExecutionResult and an already prepared frame; it owns completion/output admission, semantic target binding, commit, actual presentation evidence and throwable drawable cleanup.",
+    "Both volume paths call the same transaction. Source conversion, ray computation, residency, frame allocation shape, presentation encoder and shaders remain unchanged. No new public API, scheduler, gate, authority, context or session is added.",
+    "Transient volume Metal objects now finish in a nested frame scope before the outer ledger permit is released. Resident lifetime scopes and physical-allocation proof remain intact.",
+    "Resident scheduled-fallback selection remains explicit and preserves its previous generation/target behavior. Transient volume presentation does not inherit resident target fallback. Every recorded result uses the actual evidence returned by presentation, including scheduled simulator compatibility evidence.",
+    "Three new tests feed explicit plane completion metadata into refusal-only transaction paths: superseded/closed generations, result substitution, actual offscreen reference readback and inactive target. Their placeholder frame is never submitted to a GPU. Existing unchanged physical volume witnesses verify actual drawable execution.",
+    "Plane GPU presentation still requires presentation-specific parameter binding, explicit integer/display quantization and an arithmetic-error channel. The new helper alone does not implement those or claim plane surface presentation."
+  ],
+  "conceptualReuse": [
+    {
+      "path": "Sources/VoxeliaMetal/MetalVolumeExecutor.swift:executePresentation",
+      "decision": "Extract its drawable transaction and scope transient allocations before ledger release."
+    },
+    {
+      "path": "Sources/VoxeliaMetal/MetalVolumeExecutor.swift:performResidentPresentationWork",
+      "decision": "Share the same transaction while retaining resident lease and four-buffer physical lifetime boundaries."
+    },
+    {
+      "path": "Sources/VoxeliaRendering/RenderExecutionResult.swift",
+      "decision": "Use the existing typed workload sum instead of inventing a volume scene for plane completion."
+    }
+  ],
+  "remaining": [
+    "Plane presentation parameters, output rounding and GPU arithmetic-error validation",
+    "Core context/session integration and multi-viewport source sharing",
+    "Live product adoption, supported input cohorts, complete feature/performance/memory gates and both legacy exits"
+  ],
+  "qualificationClaim": false,
+  "planeSurfacePresentationClaim": false,
+  "legacyDecommissioningClaim": false,
+  "verification": {
+    "command": "DEVELOPER_DIR=/Applications/Xcode-26.2.app/Contents/Developer make verify",
+    "exitCode": 0,
+    "executedAtUtc": "2026-09-09T00:31:56.842742Z",
+    "tests": 339,
+    "suites": 60,
+    "newTransactionTests": 3,
+    "isolatedPresentationTests": 3,
+    "isolatedReleaseToolchainTests": 2,
+    "currentCheckerMutationTests": 19,
+    "isolatedXunitValidatorTests": 5,
+    "gates": [
+      "lint",
+      "conformance",
+      "build",
+      "test",
+      "platform-probes",
+      "metal-artifact-replay"
+    ],
+    "logSHA256": "dfdca3805943ae0b50054ea202e580c694f1c51167c24beb501dd05b4c038aca"
+  },
+  "checks": [
+    {
+      "command": "Pinned swift build --target VoxeliaMetal",
+      "exitCode": 0,
+      "logSHA256": "1a87b035b9af5fddf4105f033a728b26fec230959c0984dc8d89a30abb29cadd"
+    },
+    {
+      "command": "Pinned swift test --filter MetalFramePresentationTests|RenderWorkloadExecutionTests|MetalScalarFieldResidencyTests",
+      "exitCode": 0,
+      "tests": 14,
+      "suites": 3,
+      "logSHA256": "d33657f3db7bd240fb8d0005cda8451f6ac538b9dbb19fe96ae4a96604a950de"
+    },
+    {
+      "command": "python3 -m unittest discover -s Tools/Tests -p test_consolidation_frame_presentation_check.py",
+      "exitCode": 0,
+      "tests": 3,
+      "logSHA256": "7ba600c131d14938fa296eb6eb208c575bf239a15b65439f37d0578df0fff9bf"
+    },
+    {
+      "command": "Pinned swift test --configuration release --filter MetalFramePresentationTests|PostPH12PresentationTargetTests.targetLifecycleRefusals",
+      "exitCode": 0,
+      "tests": 4,
+      "suites": 2,
+      "skips": 0,
+      "logSHA256": "f64094211e9b6bde7db0df5497d70bafe9a1f274bee749b8ce29526d1ca08374",
+      "xunitSHA256": "0c0fa6d6c8ad3f963e8a45340b2ecf18195e5002f1be7b6ac4c09e0d4ade07e1"
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "baseCommit": "5138661cef56e07c3a7fc85dc3796c3178a2719a",
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/BinaryMaskDistanceContracts.swift": "0edf7d8cfe526967263dc67fc655aa18c3fa651eedcc2e80f6ad5bb9a83f800c",
+    "Sources/VoxeliaImaging/BinaryMaskDistanceTransform.swift": "31ca33a566a1dca67f7b6c03a87fca49a7bc3e579ed01cd5500e208d515ef587",
+    "Sources/VoxeliaSpatial/SquaredIndexDistanceOrder.swift": "2c1c396980e7947560af517c67334e4c0825dfb40c1d9205de5d0ae95ff50c2a",
+    "Tests/VoxeliaCoreFoundationTests/BinaryMaskDistanceTests.swift": "64704564b076b627730a7ed1f4cee20a8b133d14ce567288ada5fa2c766e9af9"
+  },
+  "spacingMetricExplicit": true,
+  "exactNearestOrder": true,
+  "fixedLineStorage": true,
+  "completePayloadAndWorkPreflight": true,
+  "missingBackgroundRefuses": true,
+  "cancellationDuringSearch": true,
+  "shaderArtifactsUnchanged": true,
+  "sourceCopiedFromLegacy": false,
+  "sourceSamplesChanged": false,
+  "rendererAdded": false,
+  "inputProfileExpanded": false,
+  "productAdopted": false,
+  "medicalApplicabilityEstablished": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "performanceQualification": false,
+  "verification": {
+    "status": "fullOwnerVerificationPassedWeightedPathAndDownstreamAdoptionPending",
+    "date": "2026-09-12T11:14:06.061570+00:00",
+    "ordinaryTestFunctionsReported": 596,
+    "ordinarySuites": 107,
+    "existingSkippedFunctions": 4,
+    "newSkips": 0,
+    "newSyntheticTests": 9,
+    "focusedFinalDebugTestsPassed": 9,
+    "focusedReleaseTestsPassed": 19,
+    "focusedReleaseSuites": 3,
+    "isolatedNativeTestsPassed": 5,
+    "isolatedOptimizedLifetimeTestsPassed": 2,
+    "deterministicRepetitions": 100,
+    "platformBuildsPassed": [
+      "macos",
+      "ios",
+      "ios-simulator",
+      "tvos",
+      "visionos"
+    ],
+    "shaderArtifactReplaysPassed": 5,
+    "successorCheckerTestsPassed": 6,
+    "exactPredecessorReplayPassed": true,
+    "localGates": {
+      "lint": {
+        "path": "/tmp/voxelia-core-distance-verification/lint.json",
+        "sha256": "230ee7d7762ca487465681bf781bb7629a096d938b36125038fc94f827664f55"
+      },
+      "conformance": {
+        "path": "/tmp/voxelia-core-distance-verification/conformance.json",
+        "sha256": "604d8f6ce566a9231306c380ed121f1a3f22db3f7d4c193b8ac206d08cd2e5b2"
+      },
+      "build": {
+        "path": "/tmp/voxelia-core-distance-verification/build.json",
+        "sha256": "0b85e11a6e10e1ad7f8d7035b4f9b921771254f8e5cbeafba7827e5782c9a974"
+      },
+      "test": {
+        "path": "/tmp/voxelia-core-distance-verification/test.json",
+        "sha256": "884fc3c2cdbc5babe756d1e6f8130ff98fc96c23735b4276077e95716257a6f8"
+      },
+      "platform-probes": {
+        "path": "/tmp/voxelia-core-distance-verification/platform-probes.json",
+        "sha256": "3c00a267087762e7c9db6a1f2bda4c3664e2a3f447bdaef4cc7f1a246bccd568"
+      },
+      "metal-artifact-replay": {
+        "path": "/tmp/voxelia-core-distance-verification/metal-artifact-replay.json",
+        "sha256": "c84e7a8e0cc7eed5183fd7a712d321bc54cc40d02f5c452cd98db1fee535adba"
+      },
+      "verify": {
+        "path": "/tmp/voxelia-core-distance-verification/verify.json",
+        "sha256": "e4c3891ad63e57d1d343280f009e7eb7b339e63f15a6dc4da655e0df9fce7317"
+      }
+    },
+    "fullRun": {
+      "path": "/tmp/voxelia-core-distance-verify-final.log",
+      "sha256": "85ab3cc45ae2facfea845a91da1a231eff93a4b71e8785d1e2220b1c21cbc34f"
+    },
+    "focusedRelease": {
+      "path": "/tmp/voxelia-core-distance-release.log",
+      "sha256": "f505e8d3d874ce743c49780e4cc07ae9e7b985511aee447f04e6b0c5634324f6"
+    },
+    "focusedDebug": {
+      "path": "/tmp/voxelia-core-distance-focused-nonempty.log",
+      "sha256": "e70c99cf022d0731e11acdd3deb87023ef56027d28252b6b10682e7b2aed7109"
+    },
+    "preservedAttempts": [
+      {
+        "evidence": {
+          "path": "/tmp/voxelia-core-distance-focused.log",
+          "sha256": "62fa76312ba4a2852c8f5393744fe951f08ad38cbd51b8310cb8c69e4a8bca06"
+        },
+        "correction": "Test-only compile errors: integer SIMD checked operators replaced by scalar integer oracle arithmetic, nonexistent storage API replaced by byte checks, unsafe self-cancellation replaced by an actor-ordered cancelled task."
+      },
+      {
+        "evidence": {
+          "path": "/tmp/voxelia-core-distance-focused-fixed.log",
+          "sha256": "91217dbde33b4978595fd3a9eaa30ae27c9e00bb3cfc8039b8d8ade9a3663a92"
+        },
+        "correction": "Geometry correctly refused excessively anisotropic fixtures. Used admitted 2^27 anisotropy for the rounded-distance tie and isotropic extreme scales for squared-range refusals; no geometry rule changed."
+      },
+      {
+        "evidence": {
+          "path": "/tmp/voxelia-core-distance-focused-final.log",
+          "sha256": "ebd58e56981d4489a550f671a85d05d021fc805699b763307a2a32f2fd2945f4"
+        },
+        "correction": "One sparse positive fixture accidentally had no background. Guaranteed background index zero in positive oracle fixtures; dedicated missing-background refusal remains unchanged."
+      },
+      {
+        "evidence": {
+          "path": "/tmp/voxelia-core-distance-checker-tests.log",
+          "sha256": "ca803fcdfa326b8ed5bd63e6e795d9520d0445c3b270084a6e83b0ef12d44d43"
+        },
+        "correction": "Corrected the new checker to compare verification routing against the smoothing predecessor. Historical checker and routing changes remain exact."
+      },
+      {
+        "evidence": {
+          "path": "/tmp/voxelia-core-distance-verify.log",
+          "sha256": "0f40d090ef90a16457da6f8a32eb17405d299e648e892f9beda26f2f44eb7367"
+        },
+        "result": {
+          "path": "/tmp/voxelia-core-distance-first-verification/verify.json",
+          "sha256": "dd8d2aab18596cea9b9117454990fd6c6d5dc8faef9ad05a5cdacfd22bd654da"
+        },
+        "correction": "Secondary lifetime replay default Xcode.app path absent. Used existing D87_REPRODUCER_DEVELOPER_DIR and D87_REPRODUCER_TOOLCHAIN_ROOT overrides for installed Xcode 26.2 SDK and standalone Swift 6.3.2; fresh complete verification passed."
+      }
+    ],
+    "cacheCleanup": {
+      "path": "/tmp/voxelia-core-distance-cache-cleanup.json",
+      "sha256": "47408cc8d5f940c6c6f460802571814e15a1852dfa4fadd07db0db77c7df0ca3"
+    },
+    "limitations": [
+      "Spacing-weighted index metric only; no anatomical wall, lumen-radius, automatic centerline or clinical interpretation claimed.",
+      "Squared magnitudes are ordinary binary64 arithmetic; exact nearest-site order does not claim correctly rounded full real arithmetic outputs.",
+      "Payload ceilings exclude allocator/container metadata; no actual-device memory or performance qualification claim.",
+      "Weighted path, Medical/provider adoption, full original qualification and both legacy exits remain required."
+    ]
+  },
+  "pending": "Bounded weighted path and Medical/provider adoption; every original qualification and both legacy exits."
+}

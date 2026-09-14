@@ -52,11 +52,15 @@ public struct ReferencePremultipliedRGBA: Hashable, Sendable {
 
 public enum ReferenceDisplayEncoding {
     public static func sRGB8(fromLinear component: Double) -> UInt8 {
+        let encoded = sRGB(fromLinear: component)
+        return UInt8(min(max((encoded * 255).rounded(.toNearestOrEven), 0), 255))
+    }
+
+    static func sRGB(fromLinear component: Double) -> Double {
         let clamped = min(max(component, 0), 1)
-        let encoded = clamped <= 0.003_130_8
+        return clamped <= 0.003_130_8
             ? 12.92 * clamped
             : 1.055 * pow(clamped, 1 / 2.4) - 0.055
-        return UInt8(min(max((encoded * 255).rounded(.toNearestOrEven), 0), 255))
     }
 
     public static func rgba8(_ pixel: ReferencePremultipliedRGBA) -> [UInt8] {

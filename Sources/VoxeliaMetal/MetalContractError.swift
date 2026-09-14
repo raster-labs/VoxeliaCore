@@ -50,4 +50,11 @@ public enum MetalContractError: Error, Equatable, Sendable {
   case deviceScalarConversionNotFinite
   case residentBlockRangeLayoutOverflow
   case residentGradientFieldMismatch
+  case deviceScalarConversionInexact
+  case renderContextDuplicateSession
+  case renderContextSessionLimit
+  case renderContextOwnsSources
+  case deviceClippingNotRepresentable
+  case deviceRegionNotRepresentable
+  case deviceMaskingNotRepresentable
 }

@@ -10,14 +10,14 @@ result_file="$result_directory/lint.json"
 mkdir -p "$result_directory"
 
 set +e
-python3 "$repository_root/Tools/post_ph12_wlvoi_padding_check.py" lint >"$log_file" 2>&1
+python3 "$repository_root/Tools/consolidation_gradient_preparation_check.py" lint >"$log_file" 2>&1
 exit_code=$?
 set -e
 
 cat "$log_file"
 python3 "$repository_root/Scripts/write_result.py" \
     --gate lint \
-    --command "WLVOI-03 padding successor lint with preserved exact predecessor records" \
+    --command "Core imaging consolidation lint with preserved predecessor records" \
     --exit-code "$exit_code" \
     --output "$result_file"
 exit "$exit_code"

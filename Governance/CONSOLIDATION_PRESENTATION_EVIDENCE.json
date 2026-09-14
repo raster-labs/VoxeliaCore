@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "milestone": "VOX-CONSOLIDATION-2026-09-08",
+  "capabilities": [
+    "C02",
+    "C10",
+    "C19",
+    "C21",
+    "C37"
+  ],
+  "entryCoreRevision": "9a05a23f340e363d727fec6b255d79846012c76c",
+  "status": "owner-verified-live-adoption-and-shared-context-pending",
+  "sourceCopiedFromLegacy": false,
+  "qualificationClaim": false,
+  "liveProductAdoptionClaim": false,
+  "legacyDecommissioningClaim": false,
+  "scope": "Remove inferred on-glass success from the common Metal presentation path; make scheduled evidence an explicit per-operation/session choice.",
+  "decisions": [
+    "The old generation/visibility fallback fabricated on-glass evidence for an unhosted layer at generation two. The new regression failed against the predecessor with a presented onGlass result and recordedTotal one, then passed after removal with presentationTimeout and no recorded frame.",
+    "Core no longer substitutes CACurrentMediaTime when on-glass timestamps are missing, nor changes the wait bound by generation. Only positive finite Metal callback/property values can produce onGlass. Explicit scheduled requests retain host-time scheduling evidence and may receive a separate later actual timestamp.",
+    "Remove the drawable lease compatibility flag, generation/target fallback switches and the AppKit view/occlusion traversal from MetalLayerPresentationTarget. No host UI visibility is used as rendering evidence.",
+    "MetalRenderSession.submit gains an optional explicit presentationEvidence override. Absence preserves policy selection: configured interactive evidence and onGlass settled evidence. Surface warmup or development-only simulator scheduling must be chosen explicitly. The transient volume operation also gains evidence and onGlass parameters so all public Metal presentation paths can request scheduled output.",
+    "A simulator cannot provide on-glass timestamps and refuses a strict request with the existing presentedTimeUnavailable error. Explicit scheduled presentation remains available; simulator output remains outside physical qualification.",
+    "Two new packaged volume-session witnesses replace the historical in-process AppKit witnesses as current positive gates. Preserve old bodies unchanged except exact disabled supersession traits and replay their predecessor source check at its original revision. Current witnesses require actual interactive timestamps, actual settled timestamps after resize, preserved source residency, four transient allocations/releases per frame and balanced close/drain.",
+    "Volume and plane arithmetic, shader artifacts, source conversion and residency are preserved. The twelve-product graph and external dependencies are unchanged. No alternate renderer or backend fallback is introduced."
+  ],
+  "conceptualReuse": [
+    {
+      "path": "Sources/VoxeliaMetal/MetalVolumeExecutor.swift:present",
+      "decision": "Retain the existing actual callback/property observation and explicit scheduled branch; delete only inferred display success."
+    },
+    {
+      "path": "Tests/VoxeliaCoreFoundationTests/PA04MetalRenderSessionTests.swift:visiblePhysicalTiming/visibleScheduledEvidence",
+      "decision": "Preserve the interaction/settled/resize/source-lifetime assertions conceptually in a normal packaged AppKit host; require actual timestamps and disclose warmups."
+    },
+    {
+      "path": "Tests/Probes/MetalPlanePresentation",
+      "decision": "Extend the existing isolated public-API test application and nonthrowing failure reporter to volume sessions. No Validation or legacy code is copied."
+    }
+  ],
+  "remaining": [
+    "Live product adoption must choose explicit surface warmup and development-only scheduled evidence where needed; older live pins still contain the predecessor behavior.",
+    "Bring late on-glass observers into shared context/session close accounting. The existing detached observer is bounded by retries but is not part of closeAndDrain; its callback can still attempt telemetry after close. No complete observer-lifetime or whole-device-memory claim is made here.",
+    "Shared context/session resource ownership, multi-viewport reuse and coherent application facade.",
+    "Cold first-frame, input cohorts, complete visual/geometry/performance/memory gates and both legacy exits."
+  ],
+  "checks": [
+    {
+      "command": "Pinned swift test --configuration debug --filter MetalPresentationEvidenceTests",
+      "exitCode": 0,
+      "tests": 4,
+      "suites": 1,
+      "skips": 0,
+      "logSHA256": "934cf09a3073b5635e4f8fde59ac25fe667537c6155f19db5331da1c7f805df0",
+      "xunitSHA256": "a5b677c6fe004136557b0ea262c3919551641ec1f5aeed67a55d671b121b1e90"
+    },
+    {
+      "command": "Packaged debug volume-strict public-session probe",
+      "exitCode": 0,
+      "evidence": {
+        "onGlass": true,
+        "presentedNanoseconds": 1363907510064750,
+        "recordedFrames": 4,
+        "sourcePublications": 1,
+        "terminalReservations": 0,
+        "terminalResidentBytes": 0,
+        "terminalSourceAllocations": 0,
+        "transientAllocations": 4,
+        "transientReleases": 4,
+        "volumeSession": {
+          "actualInteractiveTimestamp": true,
+          "everyFrameReleasedFourBuffers": true,
+          "interactiveEvidence": "onGlass",
+          "requestedEvidencePreserved": true,
+          "resizePreservedSource": true,
+          "settledEvidence": "onGlass"
+        },
+        "warmupEvidence": "scheduled"
+      },
+      "evidenceSHA256": "81fec4775a90700d809084bd4e94fd7bb103a5f1f1f5cf894df7c189d7290fed"
+    },
+    {
+      "command": "Packaged debug volume-scheduled public-session probe",
+      "exitCode": 0,
+      "evidence": {
+        "onGlass": true,
+        "presentedNanoseconds": 1363909960046209,
+        "recordedFrames": 4,
+        "sourcePublications": 1,
+        "terminalReservations": 0,
+        "terminalResidentBytes": 0,
+        "terminalSourceAllocations": 0,
+        "transientAllocations": 4,
+        "transientReleases": 4,
+        "volumeSession": {
+          "actualInteractiveTimestamp": true,
+          "everyFrameReleasedFourBuffers": true,
+          "interactiveEvidence": "scheduled",
+          "requestedEvidencePreserved": true,
+          "resizePreservedSource": true,
+          "settledEvidence": "onGlass"
+        },
+        "warmupEvidence": "scheduled"
+      },
+      "evidenceSHA256": "f572f1a55971a2b85b0b1c3fcb9b19c940534e41bc1a3b0e2aa28c494b3dcdfe"
+    },
+    {
+      "command": "Pinned swift test --configuration release --filter MetalPresentationEvidenceTests",
+      "exitCode": 0,
+      "tests": 4,
+      "suites": 1,
+      "skips": 0,
+      "logSHA256": "8edbb54ad4763dbc5604acce7750aa6852c3a70756870d74dd6069991e111704",
+      "xunitSHA256": "0d78dc0ffc25ff191f60180cf0c4284d943f8ac75231e61859410b22db774ae7"
+    },
+    {
+      "command": "Packaged release volume-strict public-session probe",
+      "exitCode": 0,
+      "evidence": {
+        "onGlass": true,
+        "presentedNanoseconds": 1363190900271125,
+        "recordedFrames": 4,
+        "sourcePublications": 1,
+        "terminalReservations": 0,
+        "terminalResidentBytes": 0,
+        "terminalSourceAllocations": 0,
+        "transientAllocations": 4,
+        "transientReleases": 4,
+        "volumeSession": {
+          "actualInteractiveTimestamp": true,
+          "everyFrameReleasedFourBuffers": true,
+          "interactiveEvidence": "onGlass",
+          "requestedEvidencePreserved": true,
+          "resizePreservedSource": true,
+          "settledEvidence": "onGlass"
+        },
+        "warmupEvidence": "scheduled"
+      },
+      "evidenceSHA256": "4036d77fa3ef33e8fddd457f25915d1ac7ea5a7f44227db1f41cb21a2419299a"
+    },
+    {
+      "command": "Packaged release volume-scheduled public-session probe",
+      "exitCode": 0,
+      "evidence": {
+        "onGlass": true,
+        "presentedNanoseconds": 1363192833588875,
+        "recordedFrames": 4,
+        "sourcePublications": 1,
+        "terminalReservations": 0,
+        "terminalResidentBytes": 0,
+        "terminalSourceAllocations": 0,
+        "transientAllocations": 4,
+        "transientReleases": 4,
+        "volumeSession": {
+          "actualInteractiveTimestamp": true,
+          "everyFrameReleasedFourBuffers": true,
+          "interactiveEvidence": "scheduled",
+          "requestedEvidencePreserved": true,
+          "resizePreservedSource": true,
+          "settledEvidence": "onGlass"
+        },
+        "warmupEvidence": "scheduled"
+      },
+      "evidenceSHA256": "c179fe25932f48e85315c47a38f00d7aaa2db950f4ff4704290fc5d238329164"
+    },
+    {
+      "command": "Pinned swift test --configuration release --filter MetalTransientPresentationEvidenceTests",
+      "exitCode": 0,
+      "testFunctions": 1,
+      "argumentCases": 2,
+      "skips": 0,
+      "logSHA256": "07e3849bd99416b2afd3dab640b64035c523b4b0a601d9e2e149762277b8d19a",
+      "xunitSHA256": "1da10d08fc8ef6173ad068dc7be8b5e169efb1c44cea90166cc63e605602b882"
+    }
+  ],
+  "verification": {
+    "command": "DEVELOPER_DIR=/Applications/Xcode-26.2.app/Contents/Developer make verify",
+    "exitCode": 0,
+    "executedAtUtc": "2026-09-09T02:00:03.562700Z",
+    "reportedTestFunctions": 350,
+    "executedTestFunctions": 346,
+    "suites": 63,
+    "historicallySupersededTests": 4,
+    "newHistoricalSupersessionTraits": 2,
+    "isolatedPresentationTests": 4,
+    "positivePackagedPresentationTests": 3,
+    "isolatedReleaseToolchainTests": 2,
+    "currentCheckerTests": 26,
+    "isolatedXunitValidatorTests": 5,
+    "gates": [
+      "lint",
+      "conformance",
+      "build",
+      "test",
+      "platform-probes",
+      "metal-artifact-replay"
+    ],
+    "logSHA256": "c18e132668fd83f550c2b92fd40a8984de29a097b7a55353d890313379e2dc17"
+  },
+  "reproducer": {
+    "entryCoreRevision": "9a05a23f340e363d727fec6b255d79846012c76c",
+    "command": "Pinned swift test --filter MetalPresentationEvidenceTests before the source correction",
+    "expectedFailure": true,
+    "exitCode": 1,
+    "observed": "An unhosted generation-two resident request returned onGlass and recordedTotal one; the explicit scheduled control passed.",
+    "logSHA256": "4c52980b52cf1c8ab6fba5060b7704fe5742d751213ef00861d470d78727b1ca"
+  }
+}

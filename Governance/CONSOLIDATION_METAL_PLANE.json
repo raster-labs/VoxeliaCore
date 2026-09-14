@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "milestone": "VOX-CONSOLIDATION-2026-09-08",
+  "capabilities": [
+    "C02",
+    "C06",
+    "C10",
+    "C14",
+    "C16",
+    "C37"
+  ],
+  "entryCoreRevision": "349a8b2a9256327040404daf0ea15c97203c4658",
+  "sourceCopiedFromLegacy": false,
+  "status": "owner-verified-live-plane-presentation-and-product-pending",
+  "scope": "Explicit Float32 scalar-plane offscreen compute inside the existing MetalVolumeExecutor device, queue and resource ownership.",
+  "decisions": [
+    "Add an internal extension of the existing executor and one pipeline from its existing staged library. No new executor actor, queue, device, session, scheduler, ledger or presentation authority.",
+    "Fill one final source MTLBuffer directly from the original immutable field and selected component. Source and pipeline exclusions precede corner transformation. Generic ScalarValuePipeline supplies corner transforms; calibrated sampling retains its post-interpolation affine stage.",
+    "The plane kernel reuses the existing trilinear shader. Its only predecessor change supports axes of length one; all previously admitted volume dimensions retain the same bracket expression value. Nearest interpolation selects the higher index at ties.",
+    "GPU depth reduction implements maximum, minimum and coverage-weighted mean, then applies explicit window/LUT/transfer and optional post-LUT stages for intensity or three independent channels. Encoded mapping colors are decoded before linear-light composition.",
+    "The public method explicitly names Float32. It admits only offscreen linearPremultipliedRGBA64 storage; Float GPU components are promoted into that container. No binary64 computation, exact integer quantization, color-managed display, P-value display, or surface presentation claim.",
+    "Sample work and five modeled device allocations are bounded before allocation. Shared ledger reservation encloses source/table fill, compute, explicit readback and errors. Source/table filling checks cancellation and has no whole-source CPU staging array. Reported resource bytes cover device buffers, not whole-process/readback allocator overhead.",
+    "Wide transformed corner values that cannot enter Float exactly refuse with the existing VOX-MTL-042. Nonfinite Float parameters and collapsed window ranges or transfer knots refuse; downstream Float geometry/interpolation/classification precision remains explicit and requires workload-specific qualification.",
+    "Five artifacts are rebuilt with the existing deterministic Metal 3.2/Xcode 26.2 recipe and source-pinned. Historical governance and original numerical test bodies remain unchanged."
+  ],
+  "conceptualReuse": {
+    "source": "Existing Voxelia Metal executor, trilinear shader, scalar value/display contracts and CPU reference at entryCoreRevision",
+    "lesson": "Add a generic compute pass to the existing ownership boundary and compare separate CPU/GPU implementations; no legacy source copied.",
+    "items": [
+      {
+        "path": "Shaders/VoxeliaVolume.metal:trilinear",
+        "disposition": "Shared existing function; only add single-axis bracket support. Preserve all previous volume shader source otherwise."
+      },
+      {
+        "path": "Sources/VoxeliaImaging/ScalarValueTransform.swift",
+        "disposition": "Call the existing generic corner transform before final-buffer upload; preserve original native storage."
+      },
+      {
+        "path": "Sources/VoxeliaRendering/ScalarDisplayPipeline.swift",
+        "disposition": "Implement its explicit ordered mathematical stages in the governed GPU kernel; compare with the independent CPU implementation."
+      },
+      {
+        "path": "Sources/VoxeliaMetal/MetalVolumeExecutor.swift",
+        "disposition": "Reuse existing device, queue, staged library, resource sizing, buffer helpers and readback encoding; no parallel engine owner."
+      }
+    ]
+  },
+  "remaining": [
+    "Persistent original-field GPU residency and multi-viewport sharing",
+    "Common session plane submission and physical presentation",
+    "Integer output and workload-specific precision/visual parity gates",
+    "Product integration and full performance/memory qualification"
+  ],
+  "qualificationClaim": false,
+  "legacyDecommissioningClaim": false,
+  "surfacePresentationClaim": false,
+  "numericProfile": {
+    "execution": "Float32",
+    "outputContainer": "linearPremultipliedRGBA64",
+    "mode": "explicit-offscreen-only",
+    "positiveInputWitnesses": "Synthetic unsigned 8-bit source fields, with explicit nonlinear and negative-affine value handling.",
+    "refusalWitnesses": [
+      "Inexact unsigned 32-bit source conversion",
+      "Collapsed transfer knots",
+      "Unrepresentable transfer interval",
+      "Nonfinite GPU lookup coordinate",
+      "Unadmitted work/output profile/intent",
+      "Cancellation"
+    ],
+    "comparisonMaximumComponentErrorExclusive": 1e-05,
+    "boundScope": "Only the named synthetic CPU/GPU fixtures; no universal bound or integer-output qualification.",
+    "repeatExecutions": 100,
+    "wholeProcessMemoryClaim": false
+  },
+  "verification": {
+    "command": "DEVELOPER_DIR=/Applications/Xcode-26.2.app/Contents/Developer make verify",
+    "exitCode": 0,
+    "tests": 329,
+    "suites": 58,
+    "newPlaneTests": 10,
+    "isolatedPresentationTests": 3,
+    "isolatedReleaseToolchainTests": 2,
+    "checkerMutationTests": 15,
+    "gates": [
+      "lint",
+      "conformance",
+      "build",
+      "test",
+      "platform-probes",
+      "metal-artifact-replay"
+    ],
+    "logSHA256": "91079f2b05a55e17fcbe79db70ddec30e642df5e79a9712daf1c684b9673a4c2"
+  },
+  "checks": [
+    {
+      "command": "swift build --target VoxeliaMetal (exploratory Swift 6.3)",
+      "exitCode": 0,
+      "logSHA256": "85aef78d85d82f938be1abcac54ba7b80b6f298aabf0c26e8d65c5f6c3fabdd1"
+    },
+    {
+      "command": "swift test (initial test helper labels)",
+      "exitCode": 1,
+      "logSHA256": "bc04afb63c06d9e44f67b03639e06499f41dfd869d927cc2280a2488f546955f",
+      "reason": "Test helper used an incorrect exclusion argument label; corrected before numeric tests."
+    },
+    {
+      "command": "swift test --filter MetalScalarPlaneTests|PH08MetalDeviceTests|ConstantFieldHeadlightTests",
+      "exitCode": 0,
+      "logSHA256": "9b9fd0e0938b55e7a0bb3566e64b393450dd1192432b5c47d1e6efde28d37083",
+      "tests": 22,
+      "suites": 3
+    },
+    {
+      "command": "make verify (initial mixed-cache run)",
+      "exitCode": 2,
+      "logSHA256": "035214d1019b8f417d48a44982511c3a480615b8c8ae0eba0db92ae180bab7bc",
+      "reason": "Build gate used pinned Swift 6.2 against Swift 6.3 exploratory modules. The independent scratch test suite passed; full verification correctly failed. Cache was preserved outside the checkout, then rebuilt with the pinned toolchain."
+    },
+    {
+      "command": "Pinned Swift test --filter MetalScalarPlaneTests",
+      "exitCode": 0,
+      "logSHA256": "a2f312635283abf02fa0c87e92d0399430a1f8b07566b6018de2a56a1b3ae62a",
+      "tests": 10,
+      "suites": 1
+    },
+    {
+      "command": "DEVELOPER_DIR=/Applications/Xcode-26.2.app/Contents/Developer make verify",
+      "exitCode": 0,
+      "logSHA256": "91079f2b05a55e17fcbe79db70ddec30e642df5e79a9712daf1c684b9673a4c2",
+      "tests": 329,
+      "suites": 58,
+      "isolatedPresentationTests": 3,
+      "isolatedReleaseToolchainTests": 2
+    },
+    {
+      "command": "Pinned Swift test --configuration release --filter MetalScalarPlaneTests",
+      "exitCode": 0,
+      "logSHA256": "5403efe1fe1d87101f51bbce6a5fffa1ced96b21e7e227801094819e78d0a565",
+      "tests": 10,
+      "suites": 1,
+      "xunitSHA256": "5c6cf0320495dfadf4ac36cf34e8130014f8ca2d5d3680fba4298a120c54624f",
+      "skips": 0
+    },
+    {
+      "command": "python3 -m unittest discover -s Tools/Tests -p test_consolidation*.py",
+      "exitCode": 0,
+      "logSHA256": "183995d1a96cbf019833b387284082d58b336e4acf0fa29a485183d465e05679",
+      "tests": 15
+    }
+  ]
+}

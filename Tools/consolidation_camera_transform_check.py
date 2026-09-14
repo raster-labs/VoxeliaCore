@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Generic parallel camera geometry; preserve prior execution and product policy boundaries."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+os.environ['PYTHONDONTWRITEBYTECODE'] = '1'
+sys.dont_write_bytecode = True
+from consolidation_coordinates_check import command
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = '57791bd7d05c06d83c324c017a807d2332b3239e'
+RECORD = 'Governance/CONSOLIDATION_CAMERA_TRANSFORM.json'
+SOURCE = 'Sources/VoxeliaRendering/ParallelCameraTransform.swift'
+TEST = 'Tests/VoxeliaCoreFoundationTests/ParallelCameraTransformTests.swift'
+LEDGER = 'Governance/CONSOLIDATION_REUSE_LEDGER.json'
+SWIFT = {SOURCE, TEST}
+ALLOWED = SWIFT | {RECORD, LEDGER, 'AGENTS.md', 'Scripts/lint.sh', 'Scripts/conformance.sh',
+                  'Tools/consolidation_camera_transform_check.py', 'Tools/Tests/test_consolidation_camera_transform_check.py'}
+
+
+def inventory_errors(paths):
+    return [] if set(paths) <= ALLOWED else ['change outside additive camera geometry scope']
+
+
+def record_errors(record):
+    valid = record.get('baseCommit') == BASE and set(record.get('sourceSHA256', {})) == SWIFT
+    valid = valid and record.get('existingParallelCameraContract') is True
+    valid = valid and all(record.get(key) is False for key in ['sourceCopiedFromLegacy', 'shaderChanged',
+        'rendererAdded', 'inputProfileExpanded', 'activeSelectionMade', 'acceptanceClaim', 'releaseClaim'])
+    return [] if valid else ['camera geometry boundary or qualification differs']
+
+
+def source_errors(source):
+    code = re.sub(r'\s+', '', re.sub(r'(?m)//[^\n]*', '', source))
+    required = ['importFoundation', 'importVoxeliaSpatial', 'extensionParallelRenderCamera',
+        'publicfunctranslatedByRaster(columns:Double,rows:Double)throws->Self',
+        'publicfuncreplacingVerticalExtent(_extent:Double,inviewport:RenderViewport)throws->Self',
+        'azimuthRadians.isFinite,elevationRadians.isFinite', 'trySelf.checkedTransform',
+        'letscale=extent/height', 'columnSpacing:columnSpacing*scale', 'rowSpacing:rowSpacing*scale',
+        'axis.vector.cross(vector).scaled(by:sin(angle))', 'vector.scaled(by:cos(angle))',
+        'axis.vector.dot(vector)*(1-cos(angle))', 'letrow=tryview.vector.cross(column.vector).normalized()']
+    forbidden = ['DICOM', 'Medical', 'OneRender', 'Metal', 'unsafe', 'try!', 'fatalError', 'preconditionFailure', '16_384', '0.05', 'initialPlaneHeight']
+    return [] if all(token in code for token in required) and not any(token in code for token in forbidden) else [
+        'generic camera geometry or refusal invariant differs']
+
+
+def evaluate(root, replay=False):
+    def git(*args):
+        result = command(root, 'git', *args)
+        if result.returncode: raise ValueError('Git input unavailable')
+        return result.stdout
+    git('merge-base', '--is-ancestor', BASE, 'HEAD')
+    paths = git('diff', '--name-only', BASE, '--').splitlines() + git('ls-files', '--others', '--exclude-standard').splitlines()
+    errors = inventory_errors(paths)
+    if any(not (root / path).is_file() for path in ALLOWED): errors.append('required file missing')
+    record = json.loads((root / RECORD).read_text())
+    errors += record_errors(record)
+    for path in SWIFT:
+        if hashlib.sha256((root / path).read_bytes()).hexdigest() != record.get('sourceSHA256', {}).get(path):
+            errors.append('reviewed geometry source digest differs: ' + path)
+    errors += source_errors((root / SOURCE).read_text())
+    previous = json.loads(git('show', BASE + ':' + LEDGER))
+    ledger = json.loads((root / LEDGER).read_text())
+    items = ledger.get('items', [])
+    if len(items) != len(previous['items']) + 1 or items[:-1] != previous['items'] or (
+            dict(ledger, items=previous['items']) != previous) or items[-1].get('id') != 'C30-generic-camera-transform':
+        errors.append('conceptual reuse history or new entry differs')
+    if not (root / 'AGENTS.md').read_text().startswith(git('show', BASE + ':AGENTS.md')):
+        errors.append('historical authority rewritten')
+    for path in ['Scripts/lint.sh', 'Scripts/conformance.sh']:
+        expected = git('show', BASE + ':' + path).replace('consolidation_vector_angle_check', 'consolidation_camera_transform_check')
+        if (root / path).read_text() != expected: errors.append('verification routing differs: ' + path)
+    if replay:
+        with tempfile.TemporaryDirectory(prefix='voxelia-camera-transform-predecessor-', dir='/tmp') as directory:
+            clone = Path(directory) / 'source'
+            if command(root, 'git', 'clone', '--quiet', '--no-local', '--no-checkout', str(root), str(clone)).returncode:
+                return errors + ['reference clone failed']
+            if command(clone, 'git', 'checkout', '--quiet', '--detach', BASE).returncode:
+                return errors + ['reference checkout failed']
+            for script in ['Scripts/lint.sh', 'Scripts/conformance.sh']:
+                result = command(clone, 'bash', script)
+                print(json.dumps({'reference': BASE, 'gate': script, 'exitCode': result.returncode}), flush=True)
+                if result.returncode:
+                    print(result.stdout, result.stderr)
+                    errors.append('reference check failed: ' + script)
+    return errors
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] not in (['lint'], ['conformance']): sys.exit(2)
+    try: errors = evaluate(ROOT, replay=sys.argv[1] == 'conformance')
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        print(json.dumps({'status': 'failed', 'reason': str(error)})); sys.exit(2)
+    print(json.dumps({'gate': 'core-camera-transform', 'status': 'fail' if errors else 'pass', 'errors': errors}))
+    sys.exit(bool(errors))

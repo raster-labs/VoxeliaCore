@@ -4,9 +4,6 @@ import CoreGraphics
 @unsafe @preconcurrency import Metal
 @unsafe @preconcurrency import QuartzCore
 import VoxeliaRendering
-#if os(macOS)
-  @unsafe @preconcurrency import AppKit
-#endif
 
 #if !(os(macOS) || os(iOS) || os(tvOS) || os(visionOS))
   #error("VoxeliaMetal supports Apple operating systems only.")
@@ -20,24 +17,22 @@ final class MetalPresentationDrawableLease: @unchecked Sendable {
   let semantic: RenderPresentationTargetLeaseDescriptor
   let drawable: any CAMetalDrawable
   let drawableID: UInt64
-  let permitsScheduledFallback: Bool
 
   init(
     semantic: RenderPresentationTargetLeaseDescriptor,
     drawable: any CAMetalDrawable,
-    drawableID: UInt64,
-    permitsScheduledFallback: Bool
+    drawableID: UInt64
   ) {
     self.semantic = semantic
     self.drawable = drawable
     self.drawableID = drawableID
-    self.permitsScheduledFallback = permitsScheduledFallback
   }
 }
 
 /// Main-actor owner of one CAMetalLayer. It exposes no drawable publicly; the
 /// Core Metal executor acquires one exact single-use lease after semantic
-/// presentation admission and returns it only after the presented callback.
+/// presentation admission. The requested evidence determines when execution
+/// completes; the target makes no inference from host UI visibility.
 @MainActor
 public final class MetalLayerPresentationTarget {
   public private(set) var descriptor: RenderPresentationTargetDescriptor
@@ -158,28 +153,8 @@ public final class MetalLayerPresentationTarget {
     return MetalPresentationDrawableLease(
       semantic: semantic,
       drawable: drawable,
-      drawableID: drawableID,
-      permitsScheduledFallback: isVisiblyHosted
+      drawableID: drawableID
     )
-  }
-
-  private var isVisiblyHosted: Bool {
-    #if os(macOS)
-      var candidate: CALayer? = layer
-      while let current = candidate {
-        if let view = current.delegate as? NSView,
-          !view.isHidden,
-          let window = unsafe view.window,
-          window.occlusionState.contains(.visible)
-        {
-          return true
-        }
-        candidate = current.superlayer
-      }
-      return false
-    #else
-      return true
-    #endif
   }
 
   func finish(drawableID: UInt64) throws {

@@ -208,64 +208,12 @@ public enum ScalarVolumeSupportExclusion {
                 adoptedSentinelStoredValue: nil
             ))
         }
-        // 26-connected labelling with per-component size, dense count and
-        // the set of field faces it touches.
-        var labels = [Int32](repeating: 0, count: voxelCount)
-        var sizes = [Int]()
-        var denseCounts = [Int]()
-        var faces = [UInt8]()
-        var queue = [Int32]()
-        queue.reserveCapacity(1 << 16)
-        let nx = dimensions.x
-        let ny = dimensions.y
-        let nz = dimensions.z
-        let plane = nx * ny
-        for seed in 0..<voxelCount where flags[seed] != 0 && labels[seed] == 0 {
-            let label = Int32(sizes.count + 1)
-            var size = 0
-            var dense = 0
-            var touched: UInt8 = 0
-            queue.removeAll(keepingCapacity: true)
-            queue.append(Int32(seed))
-            labels[seed] = label
-            var head = 0
-            while head < queue.count {
-                if head & 0xFFFF == 0 { try Task.checkCancellation() }
-                let index = Int(queue[head])
-                head += 1
-                size += 1
-                if flags[index] & 2 != 0 { dense += 1 }
-                let x = index % nx
-                let y = (index / nx) % ny
-                let z = index / plane
-                if x == 0 { touched |= 1 }
-                if x == nx - 1 { touched |= 2 }
-                if y == 0 { touched |= 4 }
-                if y == ny - 1 { touched |= 8 }
-                if z == 0 { touched |= 16 }
-                if z == nz - 1 { touched |= 32 }
-                for dz in -1...1 {
-                    let nzIndex = z + dz
-                    if nzIndex < 0 || nzIndex >= nz { continue }
-                    for dy in -1...1 {
-                        let nyIndex = y + dy
-                        if nyIndex < 0 || nyIndex >= ny { continue }
-                        for dx in -1...1 {
-                            let nxIndex = x + dx
-                            if nxIndex < 0 || nxIndex >= nx { continue }
-                            let neighbour = (nzIndex * ny + nyIndex) * nx + nxIndex
-                            if flags[neighbour] != 0, labels[neighbour] == 0 {
-                                labels[neighbour] = label
-                                queue.append(Int32(neighbour))
-                            }
-                        }
-                    }
-                }
-            }
-            sizes.append(size)
-            denseCounts.append(dense)
-            faces.append(touched)
-        }
+        let nx = dimensions.x, ny = dimensions.y, nz = dimensions.z
+        let components = try ScalarSupportComponents.label(flags, dimensions: dimensions)
+        let labels = components.labels
+        let sizes = components.sizes
+        let denseCounts = components.denseCounts
+        let faces = components.faces
         let componentCount = sizes.count
         var primary = 0
         for component in 1..<componentCount where denseCounts[component] > denseCounts[primary] {
@@ -401,8 +349,8 @@ struct StoredValueCodec {
     let bytesPerValue: Int
     let bitsStored: Int
     let lowBit: Int
-    let mask: UInt16
-    let signBit: UInt16
+    let mask: UInt32
+    let signBit: UInt32
     let signed: Bool
     let littleEndian: Bool
 
@@ -410,23 +358,30 @@ struct StoredValueCodec {
         bytesPerValue = volume.layout.encoding.bytesPerComponent
         bitsStored = volume.significantBits.bitsStored
         lowBit = volume.significantBits.highBit + 1 - bitsStored
-        mask = UInt16((UInt32(1) << UInt32(bitsStored)) - 1)
-        signBit = UInt16(1) << UInt16(bitsStored - 1)
+        mask = UInt32((UInt64(1) << UInt64(bitsStored)) - 1)
+        signBit = UInt32(1) << UInt32(bitsStored - 1)
         signed = volume.layout.encoding.isSigned
         littleEndian = volume.byteOrder == .littleEndian
     }
 
     @unsafe
     func decode(_ input: UnsafeBufferPointer<UInt8>, at offset: Int) -> Int64 {
-        let raw: UInt16
+        let raw: UInt32
         if bytesPerValue == 1 {
-            raw = unsafe UInt16(input[offset])
+            raw = unsafe UInt32(input[offset])
+        } else if bytesPerValue == 4 {
+            let a = unsafe UInt32(input[offset])
+            let b = unsafe UInt32(input[offset + 1])
+            let c = unsafe UInt32(input[offset + 2])
+            let d = unsafe UInt32(input[offset + 3])
+            raw = littleEndian ? a | (b << 8) | (c << 16) | (d << 24)
+                : (a << 24) | (b << 16) | (c << 8) | d
         } else {
-            let first = unsafe UInt16(input[offset])
-            let second = unsafe UInt16(input[offset + 1])
+            let first = unsafe UInt32(input[offset])
+            let second = unsafe UInt32(input[offset + 1])
             raw = littleEndian ? first | (second << 8) : (first << 8) | second
         }
-        let significant = (raw >> UInt16(lowBit)) & mask
+        let significant = (raw >> UInt32(lowBit)) & mask
         if signed, significant & signBit != 0 {
             return Int64(significant) - (Int64(1) << Int64(bitsStored))
         }
@@ -435,10 +390,15 @@ struct StoredValueCodec {
 
     @unsafe
     func encode(_ value: Int64, into bytes: UnsafeMutableBufferPointer<UInt8>, at offset: Int) {
-        let twos = value < 0 ? UInt16(truncatingIfNeeded: value) : UInt16(value)
-        let significant = (twos & mask) << UInt16(lowBit)
+        let twos = value < 0 ? UInt32(truncatingIfNeeded: value) : UInt32(value)
+        let significant = (twos & mask) << UInt32(lowBit)
         if bytesPerValue == 1 {
             unsafe bytes[offset] = UInt8(truncatingIfNeeded: significant)
+        } else if bytesPerValue == 4 {
+            for index in 0..<4 {
+                let shift = (littleEndian ? index : 3 - index) * 8
+                unsafe bytes[offset + index] = UInt8(truncatingIfNeeded: significant >> shift)
+            }
         } else if littleEndian {
             unsafe bytes[offset] = UInt8(truncatingIfNeeded: significant)
             unsafe bytes[offset + 1] = UInt8(truncatingIfNeeded: significant >> 8)

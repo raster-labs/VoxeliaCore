@@ -43,4 +43,28 @@ public enum ImagingContractError: Error, Equatable, Sendable {
     case unsupportedExclusionLayout
     case exclusionBudgetExceeded(required: Int, maximum: Int)
     case noUnusedStoredValue
+    case invalidAreaReductionAxis
+    case invalidAreaReductionExtent(source: Int, requested: Int)
+    case areaReductionArithmeticOverflow
+    case areaReductionExclusionNotRepresentable
+    case areaReductionIncludedMeanExcluded
+    case sourceFieldRequired
+    case invalidImageSequenceLimit
+    case emptyImageSequence
+    case imageSequenceFrameLimitExceeded(requested: Int, maximum: Int)
+    case duplicateImageFrameIdentity
+    case invalidImageFrameTime
+    case nonFiniteSamplingCoordinate
+    case samplingComponentInterpretationUnsupported
+    case samplingTransformUnavailable
+    case nonFiniteSampleValue
+    case invalidSamplingGrid
+    case invalidSamplingDepth
+    case invalidSamplingBudget
+    case samplingWorkOverflow
+    case invalidCategoricalLayout
+    case invalidBinaryMaskPadding
+    case maskGeometryMismatch
+    case categoricalSelectionLimitExceeded
+    case samplingBudgetExceeded(field: ScalarSamplingBudgetField, required: Int, maximum: Int)
 }

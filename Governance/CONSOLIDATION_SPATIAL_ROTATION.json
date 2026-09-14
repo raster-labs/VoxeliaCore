@@ -1,0 +1,121 @@
+{
+  "baseCommit": "e9170901527a700464769102edfbd5e9b671217b",
+  "sharedCoreRotationKernel": true,
+  "cameraDelegatesToSpatial": true,
+  "originAndHandednessPreserved": true,
+  "explicitAxisAndRadians": true,
+  "exactPredecessorCameraReferences": true,
+  "independentQuaternionReference": true,
+  "checkedFiniteArithmetic": true,
+  "shaderArtifactsUnchanged": true,
+  "sourceCopiedFromLegacy": false,
+  "sourceSamplesChanged": false,
+  "rendererAdded": false,
+  "inputProfileExpanded": false,
+  "productAdopted": false,
+  "medicalApplicabilityEstablished": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "performanceQualification": false,
+  "sourceSHA256": {
+    "Sources/VoxeliaRendering/ParallelCameraTransform.swift": "6abaa090f1c8c8b69d0bd0af6f7ef8409e2b5473576597999151d376e46abab9",
+    "Sources/VoxeliaSpatial/SpatialRotation.swift": "803611a8be2a5334c974c7222e4d1d59fdc5a295a6f013ad9ac0eb9c7b8fba2b",
+    "Tests/VoxeliaCoreFoundationTests/SpatialRotationTests.swift": "94b967c34ee77e681aa92ac9cffd0889a313dfb560e0aa2788c50571ec3ead20"
+  },
+  "verification": {
+    "status": "fullOwnerVerificationPassedDownstreamAdoptionPending",
+    "date": "2026-09-11T22:13:24.015530+00:00",
+    "ordinaryTestFunctionsReported": 541,
+    "ordinarySuites": 99,
+    "existingSkippedFunctions": 4,
+    "newSkips": 0,
+    "newSyntheticTestFunctions": 5,
+    "isolatedNativeTestsPassed": 4,
+    "isolatedOptimizedReleaseLifetimeTestsPassed": 2,
+    "focusedOptimizedReleaseTestsPassed": 18,
+    "focusedOptimizedReleaseSuites": 3,
+    "deterministicFrameRepetitions": 100,
+    "successiveRotations": 1000,
+    "exactPredecessorCameraCases": 5,
+    "independentQuaternionCases": 80,
+    "platformBuildsPassed": [
+      "macos",
+      "ios",
+      "ios-simulator",
+      "tvos",
+      "visionos"
+    ],
+    "shaderArtifactReplaysPassed": 5,
+    "successorCheckerTestsPassed": 5,
+    "localGates": {
+      "lint": {
+        "path": "/tmp/voxelia-core-spatial-rotation-final-verification/lint.json",
+        "sha256": "30d9e99019d4bb14a18dd3eae024bccc94e68b1d8d45417768f01ef6747262db"
+      },
+      "conformance": {
+        "path": "/tmp/voxelia-core-spatial-rotation-final-verification/conformance.json",
+        "sha256": "048b4606f8d82f32d8fe1c0f98aaefbd4fc851ec5e42b275c06912b04348f5ed"
+      },
+      "build": {
+        "path": "/tmp/voxelia-core-spatial-rotation-final-verification/build.json",
+        "sha256": "b3a095d3c033c930f96c053359bc34c2a799589bc9f12cd3e25aa8053a25fd0d"
+      },
+      "test": {
+        "path": "/tmp/voxelia-core-spatial-rotation-final-verification/test.json",
+        "sha256": "208813086e8abf6937a552f8f55b23e9a396c18396fafab55c8e4dd2c959e467"
+      },
+      "platform-probes": {
+        "path": "/tmp/voxelia-core-spatial-rotation-final-verification/platform-probes.json",
+        "sha256": "22ae123873788a7dc2f4983b6a73b80d2cfb4bef168584660d2f9196fa0f2a0f"
+      },
+      "metal-artifact-replay": {
+        "path": "/tmp/voxelia-core-spatial-rotation-final-verification/metal-artifact-replay.json",
+        "sha256": "8e01ad772decefe84047726108a4beddf5973455d3f70ba672653c793a355d92"
+      },
+      "verify": {
+        "path": "/tmp/voxelia-core-spatial-rotation-final-verification/verify.json",
+        "sha256": "43567480cd1c237511f9a315a60981bbd38703fd635217c26db82005459ba21f"
+      }
+    },
+    "fullRun": {
+      "path": "/tmp/voxelia-core-spatial-rotation-verify-2.log",
+      "sha256": "5c5ee8b3c52a0574d0f5fb608ea0cb5ebc507203af111c8a7a1d0d1a53167deb"
+    },
+    "optimizedRegression": {
+      "path": "/tmp/voxelia-core-spatial-rotation-release.log",
+      "sha256": "8643c4d165c469c5d4eb2d76302ca30df3b373cd66e6682703952c6f3f1c5bb9"
+    },
+    "focusedRegression": {
+      "path": "/tmp/voxelia-core-spatial-rotation-focused-2.log",
+      "sha256": "ab8dce65a8e4d79ec3921a3339aafd641be684b1ce5d754694f98ec4e2457a10"
+    },
+    "initialAnalyticTestCorrection": {
+      "log": {
+        "path": "/tmp/voxelia-core-spatial-rotation-focused.log",
+        "sha256": "5a7fe56827153c914dded308d23cd9eeaf2b7314451ba59d61d87b7c47f0022a"
+      },
+      "cause": "Two new cardinal-test assertions required an exact axial component after trigonometric arithmetic. They now use the same 1e-12 analytic tolerance as the other components. Existing tests and all exact predecessor camera tuples were unchanged."
+    },
+    "initialToolchainFailure": {
+      "log": {
+        "path": "/tmp/voxelia-core-spatial-rotation-verify.log",
+        "sha256": "dd74ab60de119f136a19a93c6337a197cd3896d8632120fba117d771277a5582"
+      },
+      "cause": "The secondary Xcode app no longer exists. The repeat uses the existing explicit secondary driver with CommandLineTools Swift 6.3.2 and the Xcode 26.2 SDK; neither lifetime execution was removed."
+    },
+    "cameraRegressionReferences": {
+      "path": "/tmp/voxelia-core-spatial-rotation-predecessor.log",
+      "sha256": "2e806d006119f0ee949047df604a4bc6d626208b7fa2168833d1f068b93ce646"
+    },
+    "primaryToolchain": "Xcode 26.2",
+    "secondaryToolchain": "CommandLineTools Apple Swift 6.3.2 with Xcode 26.2 SDK",
+    "existingCameraKernelExtracted": true,
+    "shaderSourcesChanged": false,
+    "limitations": [
+      "Checked finite arithmetic may refuse an unrepresentable intermediate even when ideal cancellation could produce a representable result.",
+      "Medical oriented full-source projections and native MIP rotation/cine are not established by this Core increment.",
+      "This increment does not qualify legacy decommissioning, clinical use, performance, memory or release readiness."
+    ]
+  },
+  "pending": "Medical oriented whole-source projection plans, native orbit/cine integration and all original M0-M9 qualification and legacy exit gates."
+}

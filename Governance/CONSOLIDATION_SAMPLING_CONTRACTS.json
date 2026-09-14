@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "milestone": "VOX-CONSOLIDATION-2026-09-08",
+  "capability": "C14",
+  "entryCoreRevision": "aea0aff067899cf3fef190ea9e94c3c04d1f424e",
+  "sourceCopiedFromLegacy": false,
+  "status": "implementation-in-progress",
+  "decisions": [
+    "Move the existing Core CPU trilinear mechanism into VoxeliaImaging; keep a delegating CPU API with historical refusals.",
+    "Share immutable native volume storage and a bounded one/eight-read scalar reconstruction; no second session or resource authority.",
+    "Explicit nearest and linear interpolation over closed physical voxel support; nearest ties select the larger index.",
+    "Exclude stored samples before value transformation and retain fractional coverage independently.",
+    "Value pipelines transform included corners before interpolation, replacing calibration. Affine volume calibration retains the existing post-reconstruction arithmetic.",
+    "Keep labels, display polarity, domain meaning and plane/curve planning outside this scalar mechanism."
+  ],
+  "currentScope": "Point sampling and CPU reference integration. Plane/curve execution, Medical planning and product adoption remain subsequent work.",
+  "qualificationClaim": false
+}

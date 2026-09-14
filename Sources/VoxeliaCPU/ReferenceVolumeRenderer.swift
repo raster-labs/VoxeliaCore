@@ -12,6 +12,7 @@ import Foundation
 import VoxeliaCore
 import VoxeliaGeometry
 import VoxeliaImaging
+import VoxeliaRendering
 import VoxeliaSpatial
 
 public struct ReferenceMarchPlan: Hashable, Sendable {
@@ -85,9 +86,14 @@ public enum ReferenceVolumeRenderer {
         ray: FiniteRaySegment3D,
         transferFunction: ReferenceTransferFunction,
         plan: ReferenceMarchPlan,
-        headlight: ReferenceHeadlightPlan? = nil
+        headlight: ReferenceHeadlightPlan? = nil,
+        region: VoxelRegion3D? = nil,
+        clipping: RenderVolumeClipping? = nil,
+        masking: RenderVolumeMasking? = nil
     ) throws -> ReferencePremultipliedRGBA {
+        try region?.requireDimensions(volume.layout.dimensions)
         let sampler = try TrilinearVolumeSampler(volume: volume)
+        let maskSampler = try masking.map { try RenderVolumeMaskingSampler(masking: $0) }
         let count = try plan.sampleCount(for: ray)
         var accumulated = ReferencePremultipliedRGBA.transparent
         var travelled = 0.0
@@ -96,8 +102,27 @@ public enum ReferenceVolumeRenderer {
             let sampleLength = min(plan.stepLength, remaining)
             if sampleLength <= 0 { break }
             let point = try ray.point(atDistance: travelled + sampleLength / 2)
+            if let clipping, try !clipping.contains(point) {
+                travelled += sampleLength
+                continue
+            }
+            if let region {
+                let index = try sampler.voxelIndex(ofWorldPoint: point)
+                if !region.contains(try FinitePoint3D(x: index.x, y: index.y, z: index.z)) {
+                    travelled += sampleLength
+                    continue
+                }
+            }
+            if let maskSampler, try !maskSampler.allows(point) {
+                travelled += sampleLength
+                continue
+            }
             if let sample = try sampler.calibratedSample(atWorldPoint: point) {
                 var classified = try transferFunction.classify(sample.value)
+                if let appearance = try maskSampler?.appearance(at: point) {
+                    classified = try ReferenceRGBA(red: appearance.red, green: appearance.green,
+                        blue: appearance.blue, opacity: appearance.opacity)
+                }
                 if let headlight, classified.opacity > 0.001 {
                     classified = try shade(
                         classified,
@@ -131,7 +156,10 @@ public enum ReferenceVolumeRenderer {
         rows: Int,
         transferFunction: ReferenceTransferFunction,
         plan: ReferenceMarchPlan,
-        headlight: ReferenceHeadlightPlan? = nil
+        headlight: ReferenceHeadlightPlan? = nil,
+        region: VoxelRegion3D? = nil,
+        clipping: RenderVolumeClipping? = nil,
+        masking: RenderVolumeMasking? = nil
     ) throws -> ReferenceImage {
         guard columns > 0, rows > 0 else {
             throw CPUContractError.invalidImageDimensions(columns: columns, rows: rows)
@@ -156,7 +184,10 @@ public enum ReferenceVolumeRenderer {
                     ray: ray,
                     transferFunction: transferFunction,
                     plan: plan,
-                    headlight: headlight
+                    headlight: headlight,
+                    region: region,
+                    clipping: clipping,
+                    masking: masking
                 )
             )
         }

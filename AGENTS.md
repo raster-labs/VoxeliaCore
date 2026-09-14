@@ -844,3 +844,835 @@ the PH-09 candidate. Evidence is written only beneath ignored `.build/ph09`.
 - Verify independent reconstruction/edge/alpha/history/identity/packing witnesses,
   all five artifacts, and paired complete compute-plus-presentation GPU timings.
   Study-derived evidence remains private. No clinical/release claim is created.
+
+## Unified imaging consolidation milestone (2026-09-08)
+
+The owner adopted RasterOneImage's unified Voxelia rendering/imaging plan as
+a target milestone and requested completion of the entire work. Branch
+codex/voxelia-consolidation-core starts at
+6ffe80d4441744770f9b2b00bf285f953fef278d. This scope supersedes preceding
+phase-specific API/source freezes only for the generic Core responsibilities
+specified by that milestone. Preserve the twelve-product graph unless an
+explicit successor contract needs an acyclic edge; keep zero external
+dependencies, strict memory safety, source privacy and domain boundaries.
+Do not copy legacy implementations. Record item-level conceptual reuse and
+independent analytical tests. Historical governance/checkers stay unchanged;
+successor checks must report current scope truthfully. No release or clinical
+claim follows from this implementation instruction.
+
+## Consolidation complete-source plane framing
+
+The same full owner milestone adds generic affine voxel-box projection and a
+virtual plane stack from Core 8bd2c9b7dcaac5d8f73902d5219b15a4b66e650e.
+Core separates sample-centre bounds from physical voxel support and owns checked
+geometry/count derivation. Callers supply axes, spacing maxima and count limits;
+Medical owns anatomical selection and source applicability. No anatomical axis,
+product cap, sampler, renderer, shader, resource owner or external dependency is
+added. Preserve existing sources, tests and historical checkers byte-for-byte;
+append conceptual reuse and replay the exact predecessor. Local verification
+is not product cutover, performance, clinical, patient-use or release authority.
+
+## Consolidation continuous coordinates
+
+The full milestone and the owner clarification that legacy APIs are POCs authorize
+continuous pixel/voxel geometry and nearest-plane navigation. Core remains generic;
+Medical owns source binding and quantitative applicability. No renderer or shader
+changes are included. Independent geometric tests and full owner verification
+are required. The coordinate record preserves conceptual provenance.
+
+## Consolidation image-plane display geometry
+
+The full owner milestone authorizes explicit generic display pixel aspect in the
+shared viewport, separately from source sampling geometry, and native plane-grid
+extraction without pixel copies. Preserve absent-option coordinates and identities,
+quarter-turn/reflection semantics, the one sampler/backend path and all resource
+ownership. No physical units, medical orientation, source-format policy or default
+aspect is inferred. Use independent analytical vectors, retain prior checkers and
+records, and replay coordinate governance at 82b4b56a0f928f60c7cbb082e2714d626ae7bb8e.
+No shader, artifact, package graph or external dependency change is authorized by
+this geometry increment; full owner verification still applies.
+
+
+## Consolidation shared-context plane readback
+
+The full owner milestone authorizes explicit offscreen plane execution through
+Core's existing Metal context from 0d8c72c11902eeb1f96f60459754b62d32095e3d.
+Reuse its executor, resident source and ledger; join work before source closure.
+This is an explicit caller operation, never a rendering fallback or evidence of
+surface presentation. Returned bounded readback storage belongs to the caller;
+context reservation facts describe transient execution and resident resources.
+No source conversion, shader, artifact, platform, package graph, medical meaning
+or pixel arithmetic changes are included. Preserve preceding contracts and
+records, add independent synthetic results/refusal witnesses and replay the
+exact predecessor checks. Full owner verification is required before adoption.
+
+## Consolidation presentation after idle
+
+The full owner milestone authorizes correction of the shared native presentation
+path from 63969e0216499ea00954dba17940ae6c3c70201d. A standalone synthetic
+probe reproduces an unobserved drawable after idle. Retry at most once before
+another idle interval using the same completed GPU frame and committed semantic
+permit, with a fresh target-owned drawable. Keep actual presentation timestamps,
+cancellation, target invalidation on terminal failure and balanced resource
+lifetimes. Account for GPU work in both attempts. No sampler, shader, source
+conversion, external dependency, medical behavior or public contract is added.
+Preserve predecessor records and checks; replay them at the exact predecessor.
+Full owner verification is required before product adoption. Native local
+evidence is not general latency, visual parity, clinical or release qualification.
+
+## Consolidation bounded planar geometry
+
+The full owner milestone authorizes additive generic rectangle intersection from
+Core 7fe568f4af7204418189854ffb33c0622768ddaf. Independently derive a bounded
+plane equation and interval clipping in VoxeliaSpatial. Callers supply common
+units and angular/length/boundary tolerances; Core supplies no medical convention,
+source-format interpretation, registration claim, renderer or UI policy. Preserve
+all existing Sources, Tests, graph, shaders and historical checkers/records.
+Record conceptual legacy lessons in the reuse ledger and replay the exact
+predecessor. Full owner verification is required before Medical/product adoption;
+local numerical tests do not establish product parity or release qualification.
+
+## Consolidation generic vector angle
+
+The full owner milestone authorizes additive unsigned vector-angle mathematics
+from Core 5622551f165f93ef8cf4b8f3046064058ee33790. Reuse checked scale-safe normalization,
+cross and dot products; preserve zero-direction refusal and supply radians only.
+Medical owns measurement applicability and degree units. No renderer, medical
+meaning, UI, shader or package dependency changes are included. Preserve prior
+source, tests and records; append conceptual reuse and replay the exact
+predecessor. Full owner verification precedes downstream adoption.
+
+## Consolidation generic camera transforms
+
+The full owner milestone authorizes additive framing and transforms on the
+existing ParallelRenderCamera from Core 57791bd7d05c06d83c324c017a807d2332b3239e.
+Core owns centred raster geometry, translation, scale and ordered midpoint orbit.
+Callers retain gesture recognition, batch limits, zoom ranges, axis conventions
+and source applicability. Preserve prior contracts, sources, tests, graph, shaders
+and governance; do not copy product or legacy implementations. Record conceptual
+reuse, independent analytical fixtures and exact predecessor replay. Full owner
+verification is required before adoption. Local evidence does not qualify visual
+equivalence, interaction cadence, clinical use or a release.
+
+## Consolidation complete voxel camera fitting
+
+The full owner milestone authorizes additive camera fitting from Core 61df07c7c1f6da15253e3742b3e54b9badbafbbe.
+Reuse VoxelGridProjection physical support for initial raster fit, orbit depth
+refitting and maximum depth. Callers own padding, axis choices and applicability.
+No corner-walk implementation, source pixels, medical convention, shader, graph
+or second camera/backend is introduced. Preserve predecessor sources, tests and
+records; append conceptual reuse and replay their exact historical checks.
+Independent analytic and corner-containment fixtures and full owner verification
+are required before downstream adoption. Local evidence is not general parity
+or release qualification.
+
+
+## Consolidation camera raster preservation
+
+The full owner milestone authorizes additive raster resampling on the existing
+ParallelRenderCamera from Core bcddd171e0f0fc30185aec7e48e07979ba032980.
+Callers explicitly choose pixel-support or outer-ray preservation; Core owns
+independent axis spacing and checked half-pixel offsets. Preserve handedness,
+finite depth and unchanged-raster identity. Refuse incompatible singleton axes
+for outer-ray preservation. No medical convention, unit, raster cap, shader,
+backend or second camera model is added. Preserve prior sources, tests, graph
+and historical records/checkers; append conceptual reuse and replay the exact
+predecessor. Independent analytic fixtures and full owner verification precede
+downstream adoption. Local checks are not product parity or release authority.
+
+
+## Consolidation camera viewport resizing
+
+The full owner milestone authorizes additive viewport resizing from 440df3538e6a369411a04087c5823507d3d780e2.
+Preserve the central finite ray, vertical pixel-support extent, pixel aspect,
+axes and handedness when a caller changes the viewing area. Keep density-only
+resampling explicit and separate. Preserve all previous sources, tests, graph,
+shaders and records; append conceptual reuse and replay the exact predecessor.
+Independent geometry and full owner verification are required before adoption.
+No medical meaning, UI default, backend or qualification claim is added.
+
+The host removed the secondary Xcode during this increment. Preserve both
+optimized lifetime witness executions and distinct scratch directories; allow
+an explicit standalone secondary Swift toolchain to supply its matching Testing
+modules/runtime. Default Xcode selection is unchanged. Record the actual compiler
+and SDK combination, independently test the driver and preserve failed attempts.
+Do not report the missing compiler version as verified or alter test assertions.
+
+## Consolidation non-destructive voxel-region rendering
+
+The full owner milestone authorizes a successor from
+68a355e4f8aff10af2002a6683def703d833a8ed for generic continuous-voxel region
+selection, camera projection and existing CPU/Metal execution. Regions select
+sample positions without rewriting source values, interpolation neighbours,
+calibration, gradients or the full-ray sample lattice. Bind the region to scene,
+presentation and interaction identity; preserve absent-option behavior and
+allocation shape. Admit two parameter rows only for a selected region and account
+for them in resident preflight. Reject bounds that collapse in device precision.
+Preserve all binding slots and the four resident transient allocation owners.
+
+VoxeliaInteraction adds one acyclic dependency on VoxeliaImaging to carry the
+same immutable region; the twelve products and zero external dependencies remain.
+No medical meaning, DICOM profile, gesture recognition, UI or new backend is added.
+Rebuild and replay all five governed shader artifacts. Preserve historical
+records/checkers and replay the exact predecessor. Extend only the existing
+complete Metal refusal enumeration for the new device-region refusal. Independent
+geometry, CPU/GPU, identity, admission and product-native checks are required;
+this owner increment alone does not establish crop UI, parity or qualification.
+
+The new Metal refusal also increments the two aggregate closure counts by one.
+Preserve all other assertions and witness bodies; the successor checker binds
+these exact count-only changes against the predecessor.
+
+
+## Consolidation world-space plane and polygon clipping
+
+The full owner milestone authorizes a successor from Core
+c904e2dbd9ee4f9edc53a5c78beaa11e266e5e30 for immutable bounded half-space and
+polygonal-prism sample selection. Generic spatial math and camera construction
+belong to Core; input recognition, simplification, undo history and source
+binding belong to the application. Medical meaning and DICOM interpretation
+remain outside the renderer. Preserve world placement after camera movement,
+closed boundaries, explicit keep/remove semantics and the complete-ray lattice.
+Do not alter source values, interpolation neighbours, gradients or calibration.
+
+Extend existing scene, presentation and interaction identities and both existing
+Metal parameter paths. Optional rows follow the established ten rows and optional
+two crop rows. Preflight accounts every row; binding slots and four resident
+transient buffer owners remain unchanged. Refuse device-precision collapse using
+VOX-MTL-047; only append its historical refusal enumeration and increment the two
+aggregate refusal counts. Rebuild and replay all five source-pinned artifacts.
+Preserve the package graph, earlier sources outside this reviewed inventory,
+records and checkers; append conceptual reuse and replay the exact predecessor.
+Independent geometry, numerical CPU/GPU and full owner checks precede adoption.
+This increment alone does not establish application cutting, full parity,
+performance, clinical, patient-use or release qualification.
+
+
+## Consolidation categorical fields and independent masks
+
+The full owner milestone authorizes additive categorical storage/sampling and
+binary mask algebra from Core 76c2576f2e20e84cde295840259ebfdd3ae82205.
+Reuse ImmutableByteStorage, ContiguousVolumeLayout, VoxelCenterGeometry,
+VoxelCoordinateProjection and existing sampling-plane geometry. Labels are
+unsigned full-width integer identifiers, with no scalar interpolation,
+calibration or special meaning assigned to zero. Nearest sampling uses half-open
+voxel support and increasing-index ties; missing output stays distinct from zero.
+Independent binary masks retain overlaps and use one packed bit per voxel, with
+zero unused high bits in the final byte. Algebra requires identical complete
+geometry, never only voxel counts or dimensions. Output payload and label-count
+budgets and cancellation precede allocation or bounded growth.
+
+Core owns no anatomical labels, physical volume units, patient/frame matching,
+source-format interpretation, segmentation workflow or UI. Medical and Adapter
+will supply those boundaries before product adoption. This foundation adds no
+renderer, GPU allocation, shader, package edge or production mask activation.
+Preserve preceding source/tests except the four appended Imaging refusals and
+exact enumeration/aggregate count alignment. Keep all earlier governance/checkers;
+append conceptual reuse and replay the exact predecessor. Independent integer,
+geometry, overlap, budget, cancellation and full owner verification are required.
+This increment does not establish segmentation rendering, DICOM SEG admission,
+product cutover, performance, clinical use or release qualification.
+
+
+## Consolidation shared volume masking
+
+The full owner milestone authorizes generic mask visibility and ordered RGBA
+appearance overrides from c4bc0933e0a14395009d4afcad57129610a43463. Reuse packed
+Imaging masks, complete original world geometry, the existing CPU/Metal march,
+shared resource owner, context and session. Mask data has independent immutable
+identity; camera and style changes do not republish source bytes. Preserve scalar
+interpolation, original gradients, exclusion coverage and full-ray sample phase.
+Nearest mask support is half-open with increasing-index ties; explicit caller
+order resolves overlapping styles. Appearance overrides disable material-based
+empty-space skipping. Require matching typed resident handles; join both source
+uses and all temporary allocations on success, refusal, cancellation and close.
+
+Core owns no segment meaning, medical units, source applicability or DICOM
+interpretation. Preserve the package graph, prior categorical sources, historical
+records/checkers and witnesses except exact appended refusal-count alignment.
+Rebuild and bind all five shader artifacts to the governed source; no runtime
+compiler or legacy backend. Append conceptual reuse and replay the predecessor.
+Full owner verification precedes downstream adoption. Synthetic readback and
+scheduled-presentation evidence are not product, on-glass mask, performance,
+clinical or release qualification.
+
+
+## Consolidation shared plane masking
+
+The full owner milestone authorizes generic ordered mask tint and visibility
+through existing scalar plane execution from f8481ca67daf1477859cd936e358304e47b37a75.
+Reuse immutable packed mask identity, original world geometry, nearest sampling,
+the shared resource owner and existing CPU/Metal plane kernel and presentation.
+Mask depth and any/all reduction are explicit and independent of scalar
+projection. Tint straight linear RGB once, preserving scalar coverage and
+exclusion. Zero opacity preserves the encoded opaque fast path. Account scalar
+and mask work and prepared sampler payload before allocation. Retained mask
+handles must match the request, device and ledger; both uses join on every exit.
+Reject unrepresentable device depth ranges before resource admission.
+
+Core owns no segment meaning, source applicability, medical projection policy
+or DICOM interpretation. Preserve package graph, prior sampling and volume mask
+contracts, historical witnesses and records. The existing attachment helper may
+be made test-module visible with an exact additional mask-work allowance only.
+Append conceptual reuse and replay the predecessor; bind all five rebuilt
+shader artifacts. Full owner verification precedes downstream adoption. These
+synthetic reference, attachment and scheduled tests do not establish product
+2D segmentation, on-glass mask, broader profile, performance or release gates.
+
+
+## Consolidation projected visibility complement
+
+The full owner milestone authorizes an explicit generic visibility complement
+from 7c645e4f230bc606feb83893074db79e17b9154a. Complement plane/slab membership
+after its explicit any/all projection; leave appearance membership independent.
+Outside geometry follows explicit final admission. Preserve default canonical
+identities, packed source bytes, data identities, parameter row counts, sampling,
+resource ownership and the twelve-product graph. Core owns no medical selection
+meaning or DICOM interpretation. Use the existing CPU and Metal execution paths;
+rebuild and bind all five shader artifacts. Preserve historical checks and tests,
+append independent analytical and CPU/GPU witnesses, and replay the predecessor.
+Full owner verification must precede downstream adoption. This increment alone
+does not establish product hide/isolate, performance or release qualification.
+
+
+## Consolidation scalar mask generation
+
+The full owner milestone authorizes generic threshold, seed-tolerance and
+connected-threshold masks from 566e76a9495e1f1d25bf91b7373c30f225d900f3.
+Use existing scalar fields, integer decoding, value pipelines and packed masks.
+Core owns no domain threshold, source applicability, medical assessment, DICOM
+model, UI or renderer. Numerical inclusion is separate from selected membership;
+Medical binds that evidence to source assessment. Optional interval bounds are
+explicitly unbounded; finite bounds/tolerances and transformed values are checked.
+
+Preflight output, scratch, frontier and voxel-work bounds before sample scanning
+or allocation. Use fixed-capacity FIFO storage and packed candidate bits; visit
+each connected voxel once. Refuse a full frontier without publishing a partial
+mask. Keep source bytes, full geometry and numerical values unchanged. Add exact
+integer reads to the existing sampler without altering reconstruction behavior.
+Bind field, component, value pipeline, interval, seed and connectivity identities;
+budget choices cannot change successful result identities. Observe cancellation
+during scanning and traversal and do not return partial work.
+
+Preserve all previous sources/tests except the additive sampler entry point,
+historical records/checkers and package/shader graph. Add item-level conceptual
+reuse with independent analytic and exhaustive small-grid connectivity witnesses.
+Replay the exact predecessor and complete full owner verification and platform
+builds before downstream adoption. This owner increment does not establish
+Medical/product generation, broader segmentation parity, performance or release.
+
+
+## Consolidation scalar population statistics
+
+The full original M0-M9 milestone authorizes generic source-grid population
+statistics from Core 4060e035cd812ab32cc60f9c76db1a026b259c3c. Reuse the shared
+sampler, immutable field/value-pipeline identities and exact-geometry packed
+masks. Core owns selection traversal, descriptive moments and numerical work
+admission; Medical owns original-source applicability, quantitative domains and
+measurement uncertainty. Descriptive population spread is not uncertainty.
+
+Keep selected, excluded and included counts distinct. Empty inclusion returns
+no invented minimum, maximum or mean. Preflight the complete visited grid even
+for an empty mask; avoid per-voxel output/scratch storage. Sample exact original
+integer centres in explicit stored/calibrated/pipeline values, with no display
+mapping, resampling or repeated calibration. Use centred statistics with scaled
+second moments and finite opposite-extreme updates, preserving small spread at
+large offsets. Check cancellation during traversal and before result publication.
+
+Preserve all preceding sources, tests, graphs, shaders and governance/checkers.
+Append conceptual reuse and independent analytic, exhaustive-mask, exclusion,
+extreme-range, identity, budget and cancellation witnesses; replay the exact
+predecessor and complete full owner verification before downstream adoption.
+No Medical, product, DICOM, renderer, input-profile or qualification claim is
+established by this generic owner increment.
+
+
+## Consolidation plane-region population statistics
+
+The original full milestone authorizes generic plane-region analysis from Core
+5b1c03e9aeca4c775682db89983c5d44b5e58133. Reuse the accepted simple polygon, sampling grid,
+scalar sampler and centred statistics accumulator. Ellipses and polygons express
+closed membership in grid coordinates; geometric area remains unit-neutral and
+separate from the number of selected centres. Medical owns source applicability,
+physical calibration, interpolation meaning and uncertainty; product owns tools.
+
+Preflight the whole grid and worst-case boundary work even for an empty region.
+Keep unavailable source samples and partial interpolation coverage explicit.
+Equal-weight centre statistics must not silently become coverage-weighted values,
+physical area or original voxel counts. Bind field, grid, region, component,
+interpolation and value-pipeline identity. Add no plane image/mask/sample staging,
+renderer, GPU path, medical or DICOM logic. Observe cancellation before scanning,
+through membership traversal and before publishing a complete result.
+
+Preserve every prior source/test and graph, shader, historical record and checker.
+Append conceptual reuse and independent analytic geometry, area/count, exclusion,
+coverage, world-mapping, identity, budget and cancellation tests. Replay the exact
+predecessor and finish full owner verification before downstream adoption. This
+owner increment does not establish Medical ROI semantics, product integration,
+visual/performance qualification, legacy decommissioning or release readiness.
+
+
+## Consolidation scalar plane coordinate precision
+
+The full original milestone authorizes generic plane affine precision from Core
+dd839a5277d25c7f3071f46f00076d6f0715266c. Preserve the small fractional part of
+large source indices using paired Float32 coordinate parameters and compensated
+arithmetic within the existing scalar plane kernel. Source decoding, calibration,
+display mappings and the nearest-coordinate path retain their contracts. Share
+the unchanged trilinear cell reconstruction with volume execution; never introduce
+a second renderer, patient-derived fixture, format rule or medical correction.
+
+Account all additional bounded parameter bytes through the existing preflight.
+Preserve exact depth endpoints, finite refusal, half-voxel support and resource
+ownership. Coordinate compensation does not promise binary64 scalar execution,
+mask-coordinate precision, general CPU/GPU bit equivalence or product parity.
+Preserve preceding tests, sources outside the explicit successor inventory, graph
+and historical governance. Append independently authored analytic large-index,
+slab and support-boundary witnesses. Replay the exact predecessor and rebuild and
+bind all five shader artifacts. Complete full owner verification and platform
+builds before downstream adoption. Real-input probes remain private and outside
+Core; this increment alone does not close M7-M9 or either legacy exit.
+
+
+## Consolidation ordered scalar output response
+
+The full original milestone authorizes a generic optional final scalar response
+from Core 53ddb5576f9e41765b0760d169e04800150d330a. It follows classification and any output lookup without
+quantization, source/value changes or implicit range conversion. Preserve the
+identities and two-stage CPU/GPU behavior of requests without the new response.
+RGB channels may independently omit it; one explicit packet flag selects three
+stages only when needed. Account all rows and lookup payload through existing
+admission, including compensated-coordinate and mask offsets. Core owns generic
+composition and execution; Medical owns named clinical palettes and applicability.
+
+Retain every preceding test, unrelated source, graph and historical checker.
+Append independent nonlinear stage-order, mixed-channel, mask/coverage and ledger
+witnesses. Rebuild and bind all five artifacts; replay the exact predecessor and
+complete full owner verification before downstream adoption. This introduces no
+medical defaults, alternate renderer, product cutover or qualification claim.
+
+
+## Consolidation plane scalar precision
+
+The full original milestone authorizes generic plane scalar arithmetic from
+0c68749cb87a2d38447b9ab4fc39bbd1de024b91. Use relative corner accumulation only for the existing compensated
+plane sampler; volume calls keep the original weighted arithmetic and constant
+preservation. Preserve original weighted sums as a fallback when subtraction or
+reconstruction overflows finite Float32 range. Use the same finite fallback for
+relative online slab means. Preserve source corners, exclusions, coverage,
+geometry, mapping order, identities, admission and all resource/packet layouts.
+
+No named palette or domain convention moves into Core. Preserve prior sources,
+tests, graph, historical evidence and checkers. Add independent large-offset,
+steep generic response, extreme-range, excluded-coverage and resource witnesses;
+retain the failing predecessor evidence and unchanged 2e-6 component tolerance.
+Replay the exact predecessor, rebuild and bind all five artifacts, and run full
+owner verification and platforms before adoption. Product captures, visual and
+performance qualification, M7-M9 and both legacy exits remain separate gates.
+
+The same precision witness exposed very-large-window reciprocal underflow.
+Scale numerator operands and denominator by an exact power of two for window
+widths whose reciprocal would be subnormal. This preserves linear, linear-exact
+and sigmoid ratios without a clamp, inferred range or domain-specific rule.
+Validate large-window constant, excluded and opposite-value mean output explicitly.
+
+
+## Consolidation nearest plane coordinate precision
+
+The full original milestone authorizes nearest plane boundary precision from
+Core 03a07f79787be70da9f01c5ba8363dbe60ab44df. Reuse the existing paired Float32 affine
+coordinates for both scalar plane interpolation modes. Compare the small residual
+against the half-index boundary before integer selection. Exact represented ties
+choose the larger index; preserve closed half-voxel support, source exclusions,
+scalar calibration and coverage. Charge five residual rows for nearest as for
+linear and advance the independent mask packet offset accordingly.
+
+Preserve the linear reconstruction, volume renderer, mask coordinate arithmetic,
+public contracts, source values and every earlier test and historical checker.
+Add independent analytic witnesses for one-binary64-ULP neighbours of half-index
+and support boundaries, all axes, column/row/slab construction, source transforms,
+exclusion and repeated output. Retain predecessor failures; replay its exact
+checks, rebuild all five shader artifacts and complete full owner verification
+before adoption. Compensated arithmetic does not establish binary64 equivalence,
+all transformed near-tie cases, mask precision, product parity or either legacy
+exit. No epsilon snapping, medical correction or second renderer is introduced.
+
+
+## Consolidation shared nearest plane geometry
+
+The full original milestone authorizes shared nearest geometry from Core
+de0813bda9803b241c60f2d55ace15c879e12551. Add a generic per-axis nearest-index query using
+the existing Imaging sampler bracket, closed support and increasing-index ties.
+Preserve the existing binary64 world-point construction and inverse transform.
+Stream geometry addresses into the existing Metal tables allocation only after
+ledger admission. Structural independence permits constant/column/row/depth maps;
+coupled grids require one checked UInt32 source address per requested sample.
+Account every table byte and observe cancellation without publishing partial work.
+
+The existing GPU kernel still reads source values and performs exclusion,
+calibration, reduction and display mapping. No CPU-rendered image, new renderer,
+source mutation, epsilon snapping, medical convention or DICOM rule is added.
+Preserve linear and volume arithmetic, independent mask coordinates, previous
+tests and historical checks. Rebuild all five artifacts and replay the predecessor;
+full owner verification precedes downstream adoption. Backend consistency does
+not establish exact geometric truth at transformed ties, independent DICOM
+geometry, performance, product qualification or either legacy exit.
+
+
+## Consolidation world-coordinate sampling precision
+
+The full original milestone authorizes shared world-coordinate precision from
+Core 457b04e25e48a3ff60e0b126c59e1d517d4ebb01. Scalar sampling must reuse the existing generic
+VoxelCoordinateProjection: subtract the world origin first, transform the local
+displacement through the unit-axis basis, then divide by spacing. This replaces
+the sampler's translated/scaled inverse without adding another geometry model.
+Nearest Metal address generation inherits the same query. Derive conservative
+structural dependencies from unit-basis cofactor support; algebraic cancellation
+cannot establish separability of rounded world-point operations.
+
+Preserve source bytes, scalar decoding, calibration, interpolation brackets,
+closed sampling support, ties, exclusions, coverage and resource admission.
+Keep all shader artifacts, linear/volume device arithmetic and mask coordinates
+unchanged. Do not introduce epsilon snapping, medical or DICOM correction, CPU
+rendered staging, a second engine or a tolerance waiver. Add independent rational
+translated, support-boundary, rotated/reflected and GPU output witnesses. Retain
+prior failures and all historical tests/checkers; append conceptual reuse and
+replay the exact predecessor. Full owner verification precedes downstream
+adoption. Real-input numerical/visual, performance, determinism, broader parity
+and legacy exits remain separate required gates; general exact geometry is not
+established by these synthetic witnesses.
+
+
+## Consolidation exact world-nearest boundaries
+
+The full original milestone authorizes world-nearest boundary order from Core
+fa54aea7111d8ef01a4e6da9521175bea2f9d0b5. Compare represented world/source operands against
+half-voxel boundaries before rounded inverse coordinates can erase their side.
+Spatial owns an internal outward-interval predicate with exact dyadic fallback;
+Imaging owns closed support and increasing-index tie selection. A continuous
+coordinate is only a verified search hint; bounded binary search handles an
+uncertain hint. Metal consumes the same geometry query through its existing
+admitted address tables, source values and kernel. No second rendering path,
+snapping epsilon, inferred medical meaning or DICOM interpretation is added.
+
+Preserve every earlier test and historical checker. Append rational-elimination
+synthetic references, arithmetic extremes, source-value semantics, GPU outputs,
+resource admission and repeat witnesses. Replay the exact predecessor and all
+unchanged shader artifacts. Full owner verification precedes downstream adoption.
+Exact order applies to represented binary64 operands in the admitted frame; it
+does not establish original decimal source geometry, completeness of geometry
+admission, real-input equivalence, visual/performance qualification or legacy
+exit. Keep those original milestone gates open until independently verified.
+
+The native probe harness also disables SwiftPM build-manifest caching so new
+local dependency source files enter its build plan. Preserve the original
+compile failures and every existing native witness; no assertion, test filter,
+source contract, runtime behavior or evidence threshold is relaxed.
+
+
+## Consolidation source ray profiles
+
+The original full milestone authorizes generic explicit ray analysis from Core
+cd5b73296d84683c7311e6e5e3f6f3773adecdc6. Use the existing grid, endpoint-inclusive depth,
+world sampler and centred descriptive accumulator. Preserve unavailable depth
+slots and partial interpolation coverage. First increasing-depth index wins
+equal sampled extrema; do not claim continuous or visible-surface localization.
+Equal-weight descriptive means remain distinct from coverage-weighted projection.
+
+Preflight all result payload and sample work before allocation, even for rays
+outside support. Check cancellation during traversal and before publication.
+Bind source, component, grid position, depth, interpolation and explicit value
+domain; budgets cannot change successful identity or results. Medical owns
+source applicability and units; product owns controls, export and navigation.
+Add no renderer, display mapping, medical/DICOM rule or source mutation.
+
+Preserve every earlier source/test, graph, shader and historical checker. Append
+conceptual reuse and independent analytic, coverage, geometry, value-domain,
+budget, identity and cancellation witnesses. Replay the exact predecessor and
+complete full owner verification before downstream adoption. This increment
+does not establish product ray tools, broader parity, qualification or legacy exit.
+
+
+## Consolidation shared spatial rotation
+
+The original full M0-M9 milestone authorizes shared axis-angle geometry from
+Core e9170901527a700464769102edfbd5e9b671217b. Relocate the existing private camera rotation
+kernel into VoxeliaSpatial; the camera delegates without changing other camera
+code. Add explicit-radian vector and frame-axis rotation with checked finite
+arithmetic, unchanged origin and preserved handedness. No anatomical convention,
+source framing, angle clamp, cardinal snapping, gesture, cadence, active state,
+sampler, renderer or source-format rule belongs in this generic operation.
+
+Preserve all other sources, every historical test/checker, the dependency graph
+and shader artifacts. Record the existing Core implementation provenance and
+pre-extraction camera output references; independently validate quaternion and
+analytic geometry, refusals and repeats. Replay the exact predecessor and run
+full owner verification and platform/artifact gates before downstream adoption.
+Medical projection policy, product orbit/cine integration, broader qualification
+and both legacy engine exits remain required under the unchanged milestone.
+
+
+## Consolidation generic polyline frame fields
+
+The original M0-M9 milestone authorizes additive path geometry from Core
+74c800a78e4e480fd2ca12c3cb88df75e1553917. Spatial owns ordered Cartesian points,
+checked cumulative lengths, bounded endpoint-inclusive arc stations and discrete
+minimal-rotation frame transport using the existing shared axis-angle kernel.
+An explicit initial direction selects roll. Preserve source endpoints and original
+arc distance; do not equate a resampled chord with distance along a bend. Reject
+duplicate segments, lost cumulative precision, zero tangents and ambiguous exact
+reversal. No anatomical axis, voxel spacing, source format or renderer belongs here.
+
+Preserve all prior sources/tests, dependency graph, shader artifacts and historical
+records/checkers. Append conceptual reuse and independent analytic, transformed,
+arithmetic-limit, budget, cancellation and repeat witnesses. Replay the exact
+predecessor and complete full owner/platform/artifact verification before downstream
+adoption. Medical source applicability, CPR sampling and native workflows remain
+required alongside the original qualification and legacy-exit gates.
+
+
+## Consolidation shared row sampling
+
+The original M0-M9 milestone authorizes explicit row geometry and shared scalar
+execution from Core 04515193f34b9545e7bc395b2cdaca09bbfa5969. Imaging owns a bounded
+world frame per row and one reducer for planar and row layouts. Relocate the
+existing reducer without changing scalar semantics; preserve the planar public
+API as a delegating view and retain existing planar identities. Validate every
+row's full depth extent, payload/work ceilings and cancellation. A curved raster
+retains its real sampling map and is never admitted as an original source.
+
+No anatomical conventions, source-format rules, derived scalar staging, local
+interpolation or second renderer belong here. Preserve prior tests, graph,
+shader artifacts and historical records/checkers. Append shared-Core provenance
+and independent analytical, coverage, nonlinear-pipeline, bound and repeat tests.
+Replay the exact predecessor and complete full owner verification before adoption.
+Generalized rendering requests, shared Metal row execution/native presentation,
+Medical CPR planning and application workflows remain required, together with
+all original qualification and both legacy-engine exits.
+
+
+## Consolidation general raster rendering
+
+The original full M0-M9 milestone authorizes general raster rendering from Core
+29605d94734e05f4bae25628f9bbef40810debd5. Carry the shared Imaging geometry through
+one Rendering request, CPU display path and Metal executor/context/session.
+Keep existing plane APIs as delegating views, preserving established plane
+identities and behavior; do not copy a second rendering or compositing loop.
+Medical retains CPR meaning and the application retains workflow and active state.
+
+Row execution must retain actual world geometry, source/value binding, missing
+coverage and per-row mask-origin displacement. Admit geometry/address/output
+payload and work before allocation. Keep original field and mask residency,
+stale-result suppression, actual presentation evidence and close drainage.
+Preserve historical tests/checkers and exact predecessor evidence. Shader changes
+require every affected artifact to be rebuilt and replayed. Add independent
+numeric, masking, identity, resource and native witnesses and complete full owner
+validation before adoption. All Medical/native CPR work, broader qualification
+and both original legacy exits remain required.
+
+
+## Consolidation explicit transverse frame references
+
+The original full milestone authorizes a generic explicit frame initializer from
+Core 6f5325c28f11cc78a455bec026ba9df3064cb070. Spatial owns perpendicular reference
+projection and right-handed transverse frames. Extract the existing path projection
+arithmetic into a shared helper and refuse a parallel reference before rounded dot
+products can fabricate a transverse residual. Preserve all other transport arithmetic
+and historical tests. The independently reproduced oblique parallel-seed failures
+remain evidence for both the new frame initializer and existing path initialization.
+No anatomical axis, fallback direction, sampling, renderer or source rule is added.
+Medical supplies the reference interpretation for stretched CPR and retains source
+and station applicability. Validate analytic oblique/reflected frames, undefined
+seeds, shared path results and exact repetitions. Preserve previous records and
+checkers, replay the exact predecessor and finish full owner/platform verification
+before downstream adoption. All original qualification and legacy exits remain open.
+
+
+## Consolidation explicit station counts
+
+The original full milestone authorizes an exact bounded station-count contract
+from Core d25f09113a15c911ce4a3c1790d6f54dee0e281a. Spatial owns endpoint-inclusive
+arc sampling and frame transport. Share the existing station and transport loops
+between explicit-count and maximum-spacing entry points; preserve every historical
+calculation and spacing-policy result. A count request must not be converted to a
+rounded reciprocal spacing or silently coarsened. Admit count and precision before
+allocation and retain cancellation, exact endpoints and original arc distances.
+
+No source format, anatomy, viewport policy, renderer or sampler is added. Preserve
+all previous tests, graph, shader artifacts and historical checks. Append Core reuse
+provenance and independent analytic/count/limit/scale/cancellation/repeat witnesses;
+replay the exact predecessor and complete fresh full owner/platform/artifact checks
+before adoption. Medical physical meaning, native CPR controls and every original
+qualification and legacy exit remain required.
+
+
+## Consolidation bounded polyline smoothing
+
+The original full M0-M9 milestone authorizes generic endpoint-preserving corner
+cutting from Core 76330d1f3d77d0b79fe76bc23e0dc90d50dd794a. Spatial owns the
+bounded Chaikin operation and its checked derived arc lengths. Admit all pass
+output counts before allocating; preserve endpoints and the immutable authored
+path. Use local finite displacement arithmetic and refuse precision-collapsed
+quarters or degenerate derived segments without snapping, dropping points or
+automatic coarsening. Zero passes returns the exact input path. Check cancellation
+during traversal and before publication. Medical owns source binding, physical
+meaning and authored/derived provenance; the application owns editing policy.
+
+Record conceptual legacy provenance without copying app domain code. Preserve
+all historical sources, tests, graph, shader artifacts and checker records. Replay
+the exact predecessor and finish full owner/platform/artifact validation before
+downstream adoption. Smoothing UI, suggestions, all other original capabilities,
+broad qualification and both legacy exits remain required.
+
+
+## Consolidation bounded mask distance
+
+The original full M0-M9 milestone authorizes generic nearest-background distance
+from Core 5138661cef56e07c3a7fc85dc3796c3178a2719a. Imaging owns a spacing-weighted
+index metric on the canonical BinaryVoxelMask. Carry actual background indices
+through separable integer envelopes; Spatial reuses existing interval/dyadic
+arithmetic for exact nearest order. Rounded output magnitudes must not choose a
+site. Lowest flat index wins ties. Only in-grid background participates; an absent
+background is refused rather than invented at a crop boundary.
+
+Admit both output arrays, fixed longest-axis scratch, conservative predicate
+payload and a complete comparison ceiling before allocation. Bound arithmetic,
+check cancellation during searches and before publication, and refuse squared
+scale underflow or extent overflow. Preserve source/geometry binding and exclude
+budget ceilings from successful identities. No medical, DICOM, application,
+renderer or backend dependency is introduced. Medical and product own future
+lumen/seed applicability and provider lifetime; weighted path extraction remains
+required. Preserve every prior source, test, shader and historical checker; append
+conceptual reuse and independent numerical/refusal witnesses. Replay the exact
+predecessor and complete full owner/platform verification before adoption. All
+original qualification and both legacy exits remain open.
+
+
+## Consolidation bounded weighted voxel paths
+
+The original full M0-M9 milestone authorizes generic weighted voxel paths from
+Core 170b6f7790ee2d063edb9b7019acf26009976ed1. Imaging consumes the canonical mask,
+matching source/geometry-bound distance field and explicit seeds, connectivity
+and finite nonnegative preference. Preserve spacing-weighted destination costs,
+strict improvements and deterministic cost/index ties without a medical default.
+Use fixed dense cost/predecessor/position storage and a bounded indexed heap with
+at most one pending entry per voxel. Admit output, working payload and complete
+neighbor/heap work before allocation; refuse exhaustion and unrepresentable or
+nonadvancing costs without publishing partial paths. Check cancellation during
+traversal, heap operations, backtracking and before publication. Identical seeds
+produce one generic point; Medical must separately enforce centerline meaning.
+
+Preserve all predecessor sources, tests, shaders and historical checks. Append
+conceptual reuse provenance and independent graph/numerical/budget/identity tests,
+replay the exact predecessor and finish full owner verification before downstream
+adoption. Medical applicability, source-owned provider lifetime, all original
+qualification, final product cutover and both legacy-engine exits remain required.
+
+
+## Consolidation public exact world voxel selection
+
+The original full M0-M9 milestone authorizes the existing exact world selector's
+public visibility from Core 2df5771b310272655dc6c63265f7e63594375a75. Change only
+ScalarVolumeSampler.nearestVoxelIndices(atWorldPoint:) visibility and documentation.
+Preserve every numerical statement, original sampling API, nearest projection,
+interval/dyadic predicate, shader and prior test. Expose increasing-index interior
+ties, closed outer support and independent optional axis indices explicitly.
+Selection is geometry only, not source-value inclusion or anatomical applicability.
+Medical binds returned indices to authenticated source/segment/seed provenance.
+
+Prove the rounded-continuous-coordinate boundary regression directly, validate
+signed/permuted anisotropic support and excluded-value independence, and compile
+an external-package client without testable imports. Keep all historical checks,
+append shared-Core provenance and exact-predecessor replay, and finish full owner
+validation before downstream adoption. Medical extraction and provider lifetime,
+all original qualification, final cutover and both legacy exits remain required.
+
+## Consolidation existing resident-presentation preflight
+
+The original full M0-M9 milestone authorizes a generic existing-residency
+preflight from Core 9e4c2cf37ecb4dd88e1323a1eedf0d4ac0f4acf2. Reuse the exact
+session policy/target request, executor parameter/footprint modeling and ledger
+admission. Share the existing resource identity/state validation with acquisition;
+preflight creates no use token, allocation, reservation, execution ticket, drawable
+or presentation and changes no source samples or residency/pacing counters.
+Validate live volume and optional mask ownership, geometry identity and resident
+gradient filter. Recheck session/target/policy/selection and resource authority
+after awaits. Close joins the operation; cancellation cannot publish its result.
+
+The returned footprint covers the transient frame against current occupancy.
+It is not a reservation or a forecast of optional future history/cache allocation;
+preflight does not reclaim optional caches. Actual submission remains authoritative.
+Keep all existing execution, shader and historical test behavior. Product history,
+mask-set retention, authentication and publication remain outside Core. Append
+conceptual shared-Core provenance, independent refusal/no-side-effect/footprint
+witnesses and a public external client; replay the exact predecessor and finish
+full owner verification before downstream adoption. No clinical, performance,
+release, default-change or complete-history restoration claim follows here.
+
+
+## Consolidation generic frame timelines
+
+The full M0-M9 milestone authorizes additive clock-free frame ordering from Core
+a13a8acdc181f19e6759518dd0e97cf949cf2728. Imaging receives explicit positive durations in a caller-selected common
+time unit and once/loop/bounce mode. Bound frame/entry counts and complete array
+payload before allocation; refuse nonfinite or nonadvancing prefix sums, invalid
+period offsets and cancellation. Preserve within-frame offsets and reverse visits
+without saving a clock or starting motion. Bind exact duration order and mode to
+identity; exclude successful budget ceilings. Core infers no source-format facts,
+Medical eligibility, default rate, frame geometry, scheduling task or renderer.
+
+Preserve every existing source, test, shader, product and dependency. Append
+item-level conceptual reuse, independent numerical/refusal/identity witnesses and
+a public client. Keep historical governance/checkers intact, replay the exact
+predecessor and complete full owner verification before adoption. Medical/Adapter
+timing admission, native multiframe rendering, parent restoration, qualification
+and both legacy production exits remain required.
+
+
+## Consolidation generic frame transport
+
+The original full M0-M9 milestone authorizes generic injected-time transport
+from Core 42e3f2316f07a7f21def5f024cf25deb6da14f03. Reuse the existing bounded
+ScalarFrameTimeline for play/pause, strict frame seek, display-entry stepping and
+stopped reverse-leg/within-frame reconstruction. Preserve explicit replay after
+once-completion. Refuse invalid or unrepresentable injected time before changing
+state and admit all Int step deltas without overflowing intermediate arithmetic.
+No clock read, scheduling task, Medical timing eligibility, source interpretation,
+renderer, public source authority or fallback timing belongs to this Core API.
+
+Preserve all existing runtime files, tests, shaders, products and dependencies.
+Append conceptual legacy reuse with independent numerical/state/refusal tests,
+external public client, successor checker and exact-predecessor replay. Complete
+full owner verification before downstream adoption. Product acquisition routing,
+transport controls, parent restart, all qualification and both legacy production
+exits remain required; no release or clinical claim follows from this increment.
+
+
+## Completed-path support-labeling performance
+
+The owner's 2026-09-14 direction prioritizes performance of completed Voxelia
+paths before RasterOneImage legacy removal. From Core 01a795dfbf02be4a06d37931da6fe0789b36b1d2,
+replace the internal per-voxel support-component traversal with exact row-span
+26-connectivity. Preserve threshold interpretation, stable component labels,
+dense/size/face reports, sentinel decisions, source values, public APIs, shader
+artifacts and graph. Queue one Int32 per fully labelled run; preserve cancellation
+and the existing voxel-count bound. Validate against independent pairwise
+connectivity and all existing public exclusion tests. Append Core concept reuse
+and successor checks; preserve and replay predecessor checks before adoption.
+Private-input profiling remains outside Core Git. No release or full performance
+qualification claim follows from this internal optimization.
+
+
+## Completed-path gradient preparation performance
+
+The owner's 2026-09-14 instruction to complete loading and interaction performance
+authorizes this successor from Core be5f017fa788633012215eef0946969622b0f350. Optimize the
+existing internal lighting-field preparation using cache-friendly independent
+line traversal and no more than four synchronous workers. Preserve axis order,
+per-line arithmetic, exact source and filtered bits, exclusion, boundaries, public
+contracts and every shader artifact. Bound scratch to four longest-axis Float
+lines; join each batch before cancellation or the next axis. No partial resident
+publication is permitted. Preserve historical checks, append Core reuse and exact
+predecessor references, and run full owner verification before product adoption.
+Real-input measurements stay in product-side private-input tooling, never Core
+fixtures. This is not broader qualification or release authorization.

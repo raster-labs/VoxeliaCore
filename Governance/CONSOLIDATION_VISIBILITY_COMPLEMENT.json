@@ -1,0 +1,80 @@
+{
+  "baseCommit": "7c645e4f230bc606feb83893074db79e17b9154a",
+  "complementsProjectedVisibility": true,
+  "preservesDefaultIdentity": true,
+  "preservesPackedData": true,
+  "preservesParameterFootprint": true,
+  "independentAppearance": true,
+  "sourceCopiedFromLegacy": false,
+  "sourceSamplesChanged": false,
+  "rendererAdded": false,
+  "inputProfileExpanded": false,
+  "productAdopted": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "sourceSHA256": {
+    "Shaders/VoxeliaVolume.metal": "ca72a1f00539d2980d916c8a73c0b01913f7418a003288b627e5fd2ce21f3b1a",
+    "Sources/VoxeliaMetal/MetalShaderArtifact.swift": "7f9fad1e5529f41245f4013868f65a3d9d693bc424b48564c781d323ab9b6a1f",
+    "Sources/VoxeliaMetal/MetalVolumeMasking.swift": "f5f20f999ecabc684011f1c13bf20f2e8b79cfc5e3b85758686f26918cb0ebe6",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios-simulator.manifest.json": "c0f7f37da72b019eb479ce75dc6ef568b0ee5307aacb658c507ff96c1b2b17f6",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios-simulator.metallib": "4a898cfe35099f1a1f51b2b54fad6ae03d9e78eb6b44ce85762c8203a61fb995",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios.manifest.json": "6edd1918b0ea461239f1964243c91681ee4c5fb9e81241e3c13ced9289b2ea1a",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios.metallib": "fb196af34efedfa6798b7058de3ca1dc5226da680406301455b3de9b5abfd92b",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-macos.manifest.json": "fb5a3e7e90c612cc7ffa0b7d579474980b949f876a01cbe6bf941208fb9a7f26",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-macos.metallib": "6d870ea27e6c6c76858c641acbd608bd82832cf2284d540cbc9b3db68bac4412",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-tvos.manifest.json": "8b296a91b5aa7a599cc2cdf8edab80b11ecf4625988df9628c38e8b374c79a26",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-tvos.metallib": "8139fb188342e5af009dfd6d5e70b2959753d6f7b75d44e487c63163c89ccf9c",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-visionos.manifest.json": "7593dcb2dd0c36573593e9db94133ff86aa903286d2e59df0b5af1ea90ff1eb4",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-visionos.metallib": "a96d6997b73a92cd9690a8194c6d3c2eca4187532ba30cf30609899eb752e97e",
+    "Sources/VoxeliaRendering/RenderPlaneMasking.swift": "c5cdc8194377382952e0179a544e945217bddd0259d31b61ba8e0ed1a3805d37",
+    "Sources/VoxeliaRendering/RenderVolumeMasking.swift": "c8a60897cba78f1033373849cc34a10b9fd653cf7d6ff037b66f57008257a513",
+    "Tests/VoxeliaCoreFoundationTests/MaskVisibilityComplementTests.swift": "6f17228c0713c2b4a17810cf0335e83f61af365499170ac6f5c5a58cd964d240"
+  },
+  "verification": {
+    "status": "fullOwnerVerificationPassedDownstreamAdoptionPending",
+    "focusedTests": 6,
+    "planeGPUComparisonCases": 48,
+    "volumeGPUComparisonCases": 16,
+    "ordinaryTests": 474,
+    "ordinarySuites": 84,
+    "isolatedNativeTests": 4,
+    "isolatedReleaseLifetimeTests": 2,
+    "checkerTests": 5,
+    "platformBuilds": 4,
+    "artifactDestinations": 5,
+    "focusedLog": "/tmp/voxelia-core-visibility-complement-focused-2.log",
+    "failedAttempts": [
+      "/tmp/voxelia-core-visibility-complement-focused.log"
+    ],
+    "fullLog": "/tmp/voxelia-core-visibility-complement-full-verify.log",
+    "fullLogSHA256": "854a6895a51cb735f1341a5393b2fbc2fe58f2f599ebfa50f1273e5b53206c2f",
+    "evidenceDirectory": "/tmp/voxelia-core-visibility-complement-verification",
+    "verificationResult": {
+      "acceptanceClaim": false,
+      "command": "Scripts/lint.sh; Scripts/conformance.sh; Scripts/build.sh; Scripts/test.sh; Scripts/platform-probes.sh; Scripts/metal-artifact-replay.sh",
+      "components": [
+        "lint",
+        "conformance",
+        "build",
+        "test",
+        "platform-probes",
+        "metal-artifact-replay"
+      ],
+      "executed": true,
+      "executedAtUtc": "2026-09-10T22:04:53.433679Z",
+      "exitCode": 0,
+      "gate": "verify",
+      "phase": "PH-09",
+      "recordType": "local_gate_result",
+      "repository": "Raster-Lab/VoxeliaCore",
+      "result": "passed",
+      "schemaVersion": "1.0.0",
+      "sourceState": {
+        "commit": "7c645e4f230bc606feb83893074db79e17b9154a",
+        "workingTreeClean": false
+      },
+      "truthState": "executed_passed"
+    }
+  },
+  "pending": "Downstream Medical multi-segment display planning and product adoption; all remaining M0-M9 feature parity, performance, visual and legacy-removal gates."
+}

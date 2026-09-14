@@ -1,0 +1,203 @@
+{
+  "baseCommit": "01a795dfbf02be4a06d37931da6fe0789b36b1d2",
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/ScalarSupportComponents.swift": "22628e95a27efbff61fb1b0d545ae3e77b34218f8d862a051822a241966c9bf3",
+    "Sources/VoxeliaImaging/ScalarVolumeSupportExclusion.swift": "ff73bf4f086bdfae47b730fda5c745d87489a393bc2c67876f68004854b5d678",
+    "Tests/VoxeliaCoreFoundationTests/ScalarSupportComponentsTests.swift": "5ba7593f46152aed3484b40bd4f471e9acb990cce319e6d13dd796dc3cf0e3d2"
+  },
+  "exact26Connectivity": true,
+  "stableComponentOrderAndReports": true,
+  "sourceClassificationUnchanged": true,
+  "queueStoresRowSpans": true,
+  "shaderArtifactsUnchanged": true,
+  "publicAPIChanged": false,
+  "sourceCopiedFromLegacy": false,
+  "productAdopted": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "performanceQualification": false,
+  "verification": {
+    "gates": {
+      "verify": {
+        "result": {
+          "acceptanceClaim": false,
+          "command": "Scripts/lint.sh; Scripts/conformance.sh; Scripts/build.sh; Scripts/test.sh; Scripts/platform-probes.sh; Scripts/metal-artifact-replay.sh",
+          "components": [
+            "lint",
+            "conformance",
+            "build",
+            "test",
+            "platform-probes",
+            "metal-artifact-replay"
+          ],
+          "executed": true,
+          "executedAtUtc": "2026-09-14T01:37:51.130948Z",
+          "exitCode": 0,
+          "gate": "verify",
+          "phase": "PH-09",
+          "recordType": "local_gate_result",
+          "repository": "Raster-Lab/VoxeliaCore",
+          "result": "passed",
+          "schemaVersion": "1.0.0",
+          "sourceState": {
+            "commit": "01a795dfbf02be4a06d37931da6fe0789b36b1d2",
+            "workingTreeClean": false
+          },
+          "truthState": "executed_passed"
+        },
+        "sha256": "0ea491b4287cd0d9c87857e048c699ffb2a0f1388c408e31fab2bf46c9211ca2"
+      },
+      "lint": {
+        "result": {
+          "acceptanceClaim": false,
+          "command": "Core imaging consolidation lint with preserved predecessor records",
+          "components": [],
+          "executed": true,
+          "executedAtUtc": "2026-09-14T01:31:15.665203Z",
+          "exitCode": 0,
+          "gate": "lint",
+          "phase": "PH-09",
+          "recordType": "local_gate_result",
+          "repository": "Raster-Lab/VoxeliaCore",
+          "result": "passed",
+          "schemaVersion": "1.0.0",
+          "sourceState": {
+            "commit": "01a795dfbf02be4a06d37931da6fe0789b36b1d2",
+            "workingTreeClean": false
+          },
+          "truthState": "executed_passed"
+        },
+        "sha256": "b937fbd1dc1b6f448663ef3f6f64af6472bf737bdec36813e80faf024c2dd125"
+      },
+      "conformance": {
+        "result": {
+          "acceptanceClaim": false,
+          "command": "Core imaging consolidation conformance with exact predecessor replay and boundary mutation tests",
+          "components": [],
+          "executed": true,
+          "executedAtUtc": "2026-09-14T01:33:30.482962Z",
+          "exitCode": 0,
+          "gate": "conformance",
+          "phase": "PH-09",
+          "recordType": "local_gate_result",
+          "repository": "Raster-Lab/VoxeliaCore",
+          "result": "passed",
+          "schemaVersion": "1.0.0",
+          "sourceState": {
+            "commit": "01a795dfbf02be4a06d37931da6fe0789b36b1d2",
+            "workingTreeClean": false
+          },
+          "truthState": "executed_passed"
+        },
+        "sha256": "e489d7c72ae746a13b946f444e4fc0295fe362fc419592f0c10eee3b29cc164d"
+      },
+      "build": {
+        "result": {
+          "acceptanceClaim": false,
+          "command": "Xcode 26.2 swift build --package-path <repository>",
+          "components": [],
+          "executed": true,
+          "executedAtUtc": "2026-09-14T01:33:31.573248Z",
+          "exitCode": 0,
+          "gate": "build",
+          "phase": "PH-09",
+          "recordType": "local_gate_result",
+          "repository": "Raster-Lab/VoxeliaCore",
+          "result": "passed",
+          "schemaVersion": "1.0.0",
+          "sourceState": {
+            "commit": "01a795dfbf02be4a06d37931da6fe0789b36b1d2",
+            "workingTreeClean": false
+          },
+          "truthState": "executed_passed"
+        },
+        "sha256": "40883700ff0ab7865c06cd291f7dc5066cf67e8b6cba20374bc23f5f44d1e80c"
+      },
+      "test": {
+        "result": {
+          "acceptanceClaim": false,
+          "command": "Full Swift suite under /Applications/Xcode-26.2.app/Contents/Developer with all AppKit witnesses isolated, including the packaged plane probe; D87 child-task regression replayed as exact optimized-Release xUnit under /Applications/Xcode-26.2.app/Contents/Developer and /Applications/Xcode-26.2.app/Contents/Developer (explicit secondary toolchain: /Library/Developer/CommandLineTools)",
+          "components": [],
+          "executed": true,
+          "executedAtUtc": "2026-09-14T01:37:44.484653Z",
+          "exitCode": 0,
+          "gate": "test",
+          "phase": "PH-09",
+          "recordType": "local_gate_result",
+          "repository": "Raster-Lab/VoxeliaCore",
+          "result": "passed",
+          "schemaVersion": "1.0.0",
+          "sourceState": {
+            "commit": "01a795dfbf02be4a06d37931da6fe0789b36b1d2",
+            "workingTreeClean": false
+          },
+          "truthState": "executed_passed"
+        },
+        "sha256": "5cde3edc0cb748400106c10916252ed1776d6a499c25efa77ba17427790efa39"
+      },
+      "platform-probes": {
+        "result": {
+          "acceptanceClaim": false,
+          "command": "Xcode 26.2 ARM64 macOS 15, iOS 18, tvOS 18 and visionOS 2 swift builds",
+          "components": [
+            "macos",
+            "ios",
+            "tvos",
+            "visionos"
+          ],
+          "executed": true,
+          "executedAtUtc": "2026-09-14T01:37:49.349278Z",
+          "exitCode": 0,
+          "gate": "platform-probes",
+          "phase": "PH-09",
+          "recordType": "local_gate_result",
+          "repository": "Raster-Lab/VoxeliaCore",
+          "result": "passed",
+          "schemaVersion": "1.0.0",
+          "sourceState": {
+            "commit": "01a795dfbf02be4a06d37931da6fe0789b36b1d2",
+            "workingTreeClean": false
+          },
+          "truthState": "executed_passed"
+        },
+        "sha256": "7e5c1ad790b3f943174cf274bc4bec79dbf0629839d361f51a58138903180d78"
+      },
+      "metal-artifact-replay": {
+        "result": {
+          "acceptanceClaim": false,
+          "command": "Xcode 26.2 deterministic Metal 3.2 artifact replay for four ARM64 platforms",
+          "components": [
+            "macos",
+            "ios",
+            "tvos",
+            "visionos"
+          ],
+          "executed": true,
+          "executedAtUtc": "2026-09-14T01:37:51.030606Z",
+          "exitCode": 0,
+          "gate": "metal-artifact-replay",
+          "phase": "PH-09",
+          "recordType": "local_gate_result",
+          "repository": "Raster-Lab/VoxeliaCore",
+          "result": "passed",
+          "schemaVersion": "1.0.0",
+          "sourceState": {
+            "commit": "01a795dfbf02be4a06d37931da6fe0789b36b1d2",
+            "workingTreeClean": false
+          },
+          "truthState": "executed_passed"
+        },
+        "sha256": "59775af0e1a10e86505de0ba2ea3c317e79bbc83989afbb78a97fa5ae19fa9f3"
+      }
+    },
+    "testFunctions": 629,
+    "testSuites": 113,
+    "isolatedPresentationTests": 5,
+    "optimizedLifetimeToolchains": [
+      "Xcode 26.2 Swift 6.2.3",
+      "CommandLineTools Swift 6.3.2"
+    ],
+    "initialFailure": "Secondary toolchain was pointed at standalone Swift 6.2.4 without the framework layout required by the existing wrapper. Corrected to the installed CommandLineTools matching Testing runtime and reran complete verification. Added explicit unsafe annotations to the new cancellation test; no production change between runs.",
+    "log": "/tmp/voxelia-support-span-full-verify-corrected.log"
+  }
+}

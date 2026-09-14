@@ -15,23 +15,12 @@ static bool isExcludedSample(float value) {
     return as_type<uint>(value) == voxeliaExcludedSampleBitPattern;
 }
 
-static VoxeliaTrilinearSample trilinear(
-    const device float *samples,
-    uint3 dimensions,
-    float3 index
+static VoxeliaTrilinearSample trilinearCell(
+    const device float *samples, uint3 dimensions, uint3 base, float3 fraction,
+    bool relativeValues = false
 ) {
-    const float3 upper = float3(dimensions - 1);
-    if (any(index < float3(-0.5f)) || any(index > upper + float3(0.5f))) {
-        return {0.0f, 0.0f, false};
-    }
-    const float3 centered = clamp(index, float3(0.0f), upper);
-    const uint3 base = uint3(
-        min(uint(centered.x), dimensions.x - 2),
-        min(uint(centered.y), dimensions.y - 2),
-        min(uint(centered.z), dimensions.z - 2)
-    );
-    const float3 fraction = centered - float3(base);
     float accumulated = 0.0f;
+    float relativeSum = 0.0f;
     float includedWeight = 0.0f;
     bool encounteredExcludedCorner = false;
     bool hasIncludedValue = false;
@@ -61,10 +50,20 @@ static VoxeliaTrilinearSample trilinear(
             constantIncludedValue = false;
         }
         accumulated += weight * sample;
+        // The plane path retains small variation on a large scalar offset.
+        // Keep the original weighted sum for finite-input differences that overflow.
+        if (relativeValues) relativeSum += weight * (sample - firstIncludedValue);
         includedWeight += weight;
     }
     if (includedWeight <= 0.0f) {
         return {0.0f, 0.0f, true};
+    }
+    if (relativeValues && !constantIncludedValue && isfinite(relativeSum)) {
+        const float centered = firstIncludedValue
+            + (encounteredExcludedCorner ? relativeSum / includedWeight : relativeSum);
+        if (isfinite(centered)) {
+            return {centered, encounteredExcludedCorner ? clamp(includedWeight, 0.0f, 1.0f) : 1.0f, true};
+        }
     }
     if (!encounteredExcludedCorner) {
         // A convex combination of equal contributors is that exact value.
@@ -77,6 +76,25 @@ static VoxeliaTrilinearSample trilinear(
         clamp(includedWeight, 0.0f, 1.0f),
         true,
     };
+}
+
+static VoxeliaTrilinearSample trilinear(
+    const device float *samples,
+    uint3 dimensions,
+    float3 index
+) {
+    const float3 upper = float3(dimensions - 1);
+    if (any(index < float3(-0.5f)) || any(index > upper + float3(0.5f))) {
+        return {0.0f, 0.0f, false};
+    }
+    const float3 centered = clamp(index, float3(0.0f), upper);
+    const uint3 base = uint3(
+        min(uint(centered.x), dimensions.x - min(dimensions.x, 2u)),
+        min(uint(centered.y), dimensions.y - min(dimensions.y, 2u)),
+        min(uint(centered.z), dimensions.z - min(dimensions.z, 2u))
+    );
+    const float3 fraction = centered - float3(base);
+    return trilinearCell(samples, dimensions, base, fraction);
 }
 
 static float4 classify(
@@ -246,6 +264,91 @@ static float3 physicalGradient(
         + zAxis * ((zHigh.value - zLow.value) / (baseline * spacing.z));
 }
 
+// Closed polygon boundary, with the same explicit transverse edge tolerance
+// and half-open crossing rule as Core's independent Double reference geometry.
+static bool voxeliaClippingPolygonContains(
+    const float2 point, const device float4 *vertices, const uint count, const float tolerance
+) {
+    bool inside = false;
+    float2 previous = vertices[count - 1u].xy;
+    for (uint vertexIndex = 0u; vertexIndex < count; ++vertexIndex) {
+        const float2 current = vertices[vertexIndex].xy;
+        const float2 edge = current - previous;
+        const float scale = max(abs(edge.x), abs(edge.y));
+        const float2 unitScale = edge / scale;
+        const float2 delta = point - previous;
+        const float distance = abs(delta.x * unitScale.y - delta.y * unitScale.x) / length(unitScale);
+        if (distance <= tolerance && all(point >= min(previous, current))
+            && all(point <= max(previous, current))) { return true; }
+        if ((previous.y > point.y) != (current.y > point.y)) {
+            const float crossing = previous.x + ((point.y - previous.y) / edge.y) * edge.x;
+            if (point.x < crossing) { inside = !inside; }
+        }
+        previous = current;
+    }
+    return inside;
+}
+
+static bool voxeliaClippingContains(const float3 displacement, const device float4 *rows) {
+    const uint planeCount = uint(rows[0].x), prismCount = uint(rows[0].y);
+    uint offset = 1u;
+    for (uint plane = 0u; plane < planeCount; ++plane) {
+        const float4 point = rows[offset], normal = rows[offset + 1u];
+        const float distance = dot(displacement - point.xyz, normal.xyz);
+        if (normal.w > 0.5f ? distance < -point.w : distance > point.w) { return false; }
+        offset += 2u;
+    }
+    for (uint prism = 0u; prism < prismCount; ++prism) {
+        const float4 origin = rows[offset], xAxis = rows[offset + 1u], yAxis = rows[offset + 2u];
+        const float3 delta = displacement - origin.xyz;
+        const float2 point = float2(dot(delta, xAxis.xyz), dot(delta, yAxis.xyz));
+        const uint count = uint(origin.w);
+        const bool inside = voxeliaClippingPolygonContains(point, rows + offset + 3u, count, yAxis.w);
+        if (xAxis.w > 0.5f ? inside : !inside) { return false; }
+        offset += 3u + count;
+    }
+    return true;
+}
+
+// Byte addressing preserves independent, overlapping binary fields without
+// interpolating categorical values or expanding the source to floats.
+struct VoxeliaMaskLocation {
+    bool inside;
+    uint voxel;
+    uint stride;
+};
+
+static VoxeliaMaskLocation voxeliaMaskLocationRelative(const float3 delta, const device float4 *maskRows) {
+    const float3 maskIndex = float3(dot(delta, maskRows[2].xyz) / maskRows[2].w,
+        dot(delta, maskRows[3].xyz) / maskRows[3].w, dot(delta, maskRows[4].xyz) / maskRows[4].w);
+    const uint3 maskDimensions = uint3(maskRows[5].xyz);
+    const bool inside = all(isfinite(maskIndex)) && all(maskIndex >= float3(-0.5f))
+        && all(maskIndex < float3(maskDimensions) - 0.5f);
+    uint voxel = 0u;
+    if (inside) {
+        const float3 lower = floor(maskIndex);
+        const uint3 nearest = uint3(lower + select(float3(0.0f), float3(1.0f), maskIndex - lower >= 0.5f));
+        voxel = (nearest.z * maskDimensions.y + nearest.y) * maskDimensions.x + nearest.x;
+    }
+    return {inside, voxel, as_type<uint>(maskRows[0].w)};
+}
+
+static VoxeliaMaskLocation voxeliaMaskLocation(const float3 displacement, const device float4 *maskRows) {
+    return voxeliaMaskLocationRelative(displacement - maskRows[1].xyz, maskRows);
+}
+
+static bool voxeliaMaskBit(const device uchar *bytes, const uint mask, const uint stride, const uint voxel) {
+    return (bytes[mask * stride + voxel / 8u] & (1u << (voxel % 8u))) != 0u;
+}
+
+static uint voxeliaClippingRowCount(const device float4 *rows) {
+    uint offset = 1u + 2u * uint(rows[0].x);
+    for (uint prism = 0u; prism < uint(rows[0].y); ++prism) {
+        offset += 3u + uint(rows[offset].w);
+    }
+    return offset;
+}
+
 kernel void voxeliaVolumeRaycast(
     const device float *samples [[buffer(0)]],
     const device float4 *controlRows [[buffer(1)]],
@@ -253,6 +356,7 @@ kernel void voxeliaVolumeRaycast(
     const device uint4 *counts [[buffer(3)]],
     device float4 *output [[buffer(4)]],
     const device float2 *blockRanges [[buffer(5)]],
+    const device uchar *maskBytes [[buffer(6)]],
     uint2 position [[thread_position_in_grid]]
 ) {
     const uint3 dimensions = counts[0].xyz;
@@ -279,7 +383,14 @@ kernel void voxeliaVolumeRaycast(
     const float stepLength = vectors[8].x;
     const float referenceLength = vectors[8].y;
     const bool physicalGradientHeadlight = vectors[8].z >= 0.5f;
-    const bool hasStoredValueExclusion = vectors[8].w >= 0.5f;
+    const uint sampleOptions = uint(vectors[8].w);
+    const bool hasStoredValueExclusion = (sampleOptions & 1u) != 0u;
+    const bool hasRegion = (sampleOptions & 2u) != 0u;
+    const bool hasClipping = (sampleOptions & 4u) != 0u;
+    const bool hasMasking = (sampleOptions & 8u) != 0u;
+    const uint clippingOffset = 10u + (hasRegion ? 2u : 0u);
+    const uint maskOffset = clippingOffset + (hasClipping ? voxeliaClippingRowCount(vectors + clippingOffset) : 0u);
+    const device float4 *maskRows = vectors + maskOffset;
     // Tenth row: consumer-supplied headlight policy. A non-positive ramp keeps
     // the historical hard shading; the stencil radius is never below one.
     const float gradientConfidenceRamp = vectors[9].x;
@@ -321,6 +432,32 @@ kernel void voxeliaVolumeRaycast(
             dot(displacement, volumeYAxis) / volumeSpacing.y,
             dot(displacement, volumeZAxis) / volumeSpacing.z
         );
+        // Preserve the complete-ray sample lattice and original interpolation
+        // support. Cropping only decides whether this reconstruction position
+        // contributes; it does not create a new field or move the sample phase.
+        if (hasRegion && (any(index < vectors[10].xyz) || any(index > vectors[11].xyz))) {
+            travelled += sampleLength;
+            continue;
+        }
+        if (hasClipping && !voxeliaClippingContains(displacement, vectors + 10u + (hasRegion ? 2u : 0u))) {
+            travelled += sampleLength;
+            continue;
+        }
+        bool maskInside = false;
+        uint maskVoxel = 0u;
+        uint maskStride = 0u;
+        if (hasMasking) {
+            const VoxeliaMaskLocation location = voxeliaMaskLocation(displacement, maskRows);
+            maskInside = location.inside;
+            maskVoxel = location.voxel;
+            maskStride = location.stride;
+            if (maskRows[0].x >= 0.0f) {
+                const bool visible = maskInside
+                    ? (voxeliaMaskBit(maskBytes, uint(maskRows[0].x), maskStride, maskVoxel) != (maskRows[5].w > 0.5f))
+                    : maskRows[0].y > 0.5f;
+                if (!visible) { travelled += sampleLength; continue; }
+            }
+        }
         if (skipEnabled && all(index >= float3(0.0f)) && all(index < float3(dimensions))) {
             const uint3 block = uint3(index) / blockEdge;
             const float2 range = blockRanges[
@@ -371,6 +508,15 @@ kernel void voxeliaVolumeRaycast(
         const VoxeliaTrilinearSample scalar = trilinear(samples, dimensions, index);
         if (scalar.inside && scalar.coverage > 0.0f) {
             float4 classified = classify(controlRows, controlCount, scalar.value);
+            if (hasMasking && maskInside) {
+                for (uint style = uint(maskRows[0].z); style > 0u; --style) {
+                    const uint offset = 6u + (style - 1u) * 2u;
+                    if (voxeliaMaskBit(maskBytes, uint(maskRows[offset].x), maskStride, maskVoxel)) {
+                        classified = maskRows[offset + 1u];
+                        break;
+                    }
+                }
+            }
             if (physicalGradientHeadlight && classified.w > 0.001f) {
                 bool gradientAvailable = false;
                 const float3 gradient = physicalGradient(
@@ -686,4 +832,364 @@ fragment float4 voxeliaDisplayFragment(
 ) {
     const float4 linear = voxeliaReconstructPresentation(input, pixels, counts, vectors, history);
     return float4(min(voxeliaQuantizeDisplay(linear.xyz, uint2(input.position.xy)), linear.w), linear.w);
+}
+
+// Generic plane pass. Source samples already carry their explicit corner-value
+// transform and exclusion sentinel. No format or medical policy is inferred.
+// A large normal denominator can have a subnormal reciprocal, which the
+// device may flush to zero. Scaling by an exact power of two keeps this ratio
+// in normal range and also avoids overflowing a large opposite-sign difference.
+static float planeWindowRatio(float input, float centre, float width) {
+    if (width > 0x1p126f) {
+        const float scale = 0x1p-64f;
+        return (input * scale - centre * scale) / (width * scale);
+    }
+    return (input - centre) / width;
+}
+
+static float planeDisplayStage(
+    float input, uint4 header, float4 parameters, const device float4 *tables
+) {
+    if (header.x == 0) return input;
+    if (!isfinite(input)) return NAN;
+    float value;
+    if (header.x <= 3) {
+        float normalized;
+        const float centre = parameters.x;
+        const float width = parameters.y;
+        if (header.x == 1 && width == 1.0f) {
+            normalized = input <= centre - 0.5f ? 0.0f : 1.0f;
+        } else if (header.x <= 2) {
+            const float offset = header.x == 1 ? 0.5f : 0.0f;
+            const float span = header.x == 1 ? width - 1.0f : width;
+            normalized = clamp(planeWindowRatio(input, centre - offset, span) + 0.5f, 0.0f, 1.0f);
+        } else {
+            const float exponent = 4.0f * planeWindowRatio(input, centre, width);
+            const float exponential = exp(-abs(exponent));
+            normalized = exponent >= 0.0f ? 1.0f / (1.0f + exponential)
+                                         : exponential / (1.0f + exponential);
+        }
+        // Direct range interpolation avoids an additional invert subtraction.
+        if (header.y != 0) normalized = 1.0f - normalized;
+        return parameters.z + normalized * (parameters.w - parameters.z);
+    }
+    const device float4 *entries = tables + header.z;
+    const uint last = header.w - 1;
+    if (header.x <= 5) {
+        if (last == 0) value = entries[0].y;
+        else {
+            const float coordinate = (input - parameters.x) / parameters.y;
+            if (!isfinite(coordinate)) return NAN;
+            const float bounded = clamp(coordinate, 0.0f, float(last));
+            if (header.x == 4) value = entries[uint(floor(bounded + 0.5f))].y;
+            else {
+                const uint lower = uint(floor(bounded));
+                const uint upper = min(lower + 1, last);
+                value = entries[lower].y + (entries[upper].y - entries[lower].y) * (bounded - float(lower));
+            }
+        }
+    } else {
+        if (input <= entries[0].x) value = entries[0].y;
+        else if (input >= entries[last].x) value = entries[last].y;
+        else {
+            uint lower = 0;
+            uint upper = last;
+            while (upper - lower > 1) {
+                const uint middle = lower + (upper - lower) / 2;
+                if (input < entries[middle].x) upper = middle;
+                else lower = middle;
+            }
+            const float fraction = (input - entries[lower].x) / (entries[upper].x - entries[lower].x);
+            value = entries[lower].y + (entries[upper].y - entries[lower].y) * fraction;
+        }
+    }
+    return header.y == 0 ? value : parameters.z + parameters.w - value;
+}
+
+static uint planeDisplayStageCount(const device uint4 *counts) {
+    return (counts[2].w & 0x200u) != 0u ? 3u : 2u;
+}
+
+static float planeDisplayPipeline(
+    float value, uint channel, const device uint4 *counts,
+    const device float4 *vectors, const device float4 *tables
+) {
+    const uint stageCount = planeDisplayStageCount(counts);
+    const uint stage = channel * stageCount;
+    const float mapped = planeDisplayStage(value, counts[3 + stage], vectors[6 + stage], tables);
+    const float output = planeDisplayStage(mapped, counts[4 + stage], vectors[7 + stage], tables);
+    return stageCount == 3u ? planeDisplayStage(output, counts[5 + stage], vectors[8 + stage], tables) : output;
+}
+
+static float3 planeLinearRGB(float3 encoded) {
+    return select(pow((encoded + 0.055f) / 1.055f, float3(2.4f)),
+                  encoded / 12.92f, encoded <= float3(0.04045f));
+}
+
+static void planeInvalidOutput(device float4 *output, uint index, device atomic_uint *error) {
+    output[index] = float4(NAN);
+    atomic_store_explicit(error, 1u, memory_order_relaxed);
+}
+
+static float3 planeEncodedRGB(float3 linear) {
+    return select(1.055f * pow(linear, float3(1.0f / 2.4f)) - 0.055f,
+                  12.92f * linear, linear <= float3(0.0031308f));
+}
+
+// Plane masking uses the same categorical world geometry and packed lookup as
+// volume masking. The caller supplies a separate depth grid and any/all rule.
+static bool voxeliaPlaneMaskMembership(const device uchar *bytes, const device float4 *rows,
+    const device float4 *grid, const uint4 control, const uint2 pixel, const uint mask, const bool outside,
+    const float3 maskOrigin) {
+    const float3 base = float(pixel.x) * grid[0].xyz + float(pixel.y) * grid[1].xyz;
+    for (uint index = 0u; index < control.x; ++index) {
+        const float fraction = control.x == 1u ? 0.0f : float(index) / float(control.x - 1u);
+        const float offset = index == 0u ? grid[3].x :
+            (index == control.x - 1u ? grid[3].y : grid[3].x + (grid[3].y - grid[3].x) * fraction);
+        const VoxeliaMaskLocation location = voxeliaMaskLocationRelative(base + grid[2].xyz * offset - maskOrigin, rows);
+        const bool included = location.inside ? voxeliaMaskBit(bytes, mask, location.stride, location.voxel) : outside;
+        if (control.y == 0u && included) return true;
+        if (control.y == 1u && !included) return false;
+    }
+    return control.y == 1u;
+}
+
+// Preserve a small index fraction when the integer index is large. These
+// error terms require ordered arithmetic even when the rest of the shader uses
+// fast math. Only plane coordinate construction uses this two-Float expansion.
+struct VoxeliaPlaneCoordinate { float3 high; float3 low; };
+
+static VoxeliaPlaneCoordinate planeCoordinateAdd(VoxeliaPlaneCoordinate a, VoxeliaPlaneCoordinate b) {
+#pragma clang fp reassociate(off) contract(off)
+    const float3 sum = a.high + b.high;
+    const float3 v = sum - a.high;
+    const float3 error = (a.high - (sum - v)) + (b.high - v) + a.low + b.low;
+    const float3 high = sum + error;
+    return {high, error - (high - sum)};
+}
+
+static VoxeliaPlaneCoordinate planeCoordinateMultiply(VoxeliaPlaneCoordinate a, VoxeliaPlaneCoordinate b) {
+#pragma clang fp reassociate(off) contract(off)
+    const float3 product = a.high * b.high;
+    const float3 error = fma(a.high, b.high, -product) + a.high * b.low + a.low * b.high + a.low * b.low;
+    const float3 high = product + error;
+    return {high, error - (high - product)};
+}
+
+static VoxeliaPlaneCoordinate planePrecisePosition(
+    const device float4 *vectors, const device float4 *low, uint2 pixel, uint sample, uint sampleCount
+) {
+    const VoxeliaPlaneCoordinate origin = {vectors[0].xyz, low[0].xyz};
+    const VoxeliaPlaneCoordinate column = {vectors[1].xyz, low[1].xyz};
+    const VoxeliaPlaneCoordinate row = {vectors[2].xyz, low[2].xyz};
+    const VoxeliaPlaneCoordinate depth = {vectors[3].xyz, low[3].xyz};
+    VoxeliaPlaneCoordinate offset = {float3(vectors[4].x), float3(low[4].x)};
+    if (sample > 0u) {
+        if (sample == sampleCount - 1u) offset = {float3(vectors[4].y), float3(low[4].y)};
+        else offset = planeCoordinateAdd(offset, planeCoordinateMultiply(
+            {float3(low[4].z), float3(low[4].w)}, {float3(sample), float3(0.0f)}));
+    }
+    return planeCoordinateAdd(planeCoordinateAdd(planeCoordinateAdd(origin,
+        planeCoordinateMultiply(column, {float3(pixel.x), float3(0.0f)})),
+        planeCoordinateMultiply(row, {float3(pixel.y), float3(0.0f)})), planeCoordinateMultiply(depth, offset));
+}
+
+static VoxeliaTrilinearSample planePreciseSample(
+    const device float *samples, uint3 dimensions, VoxeliaPlaneCoordinate position
+) {
+#pragma clang fp reassociate(off) contract(off)
+    const float3 upper = float3(dimensions - 1u);
+    const float3 rim = upper + 0.5f;
+    if (any(position.high < -0.5f) || any(position.high > rim)
+        || any((position.high == -0.5f) & (position.low < 0.0f))
+        || any((position.high == rim) & (position.low > 0.0f))) return {0.0f, 0.0f, false};
+    const bool3 below = (position.high < 0.0f) | ((position.high == 0.0f) & (position.low < 0.0f));
+    const bool3 above = (position.high > upper) | ((position.high == upper) & (position.low > 0.0f));
+    const float3 high = select(select(position.high, float3(0.0f), below), upper, above);
+    const float3 low = select(position.low, float3(0.0f), below | above);
+    float3 cell = floor(high);
+    cell -= select(float3(0.0f), float3(1.0f), (high - cell) + low < 0.0f);
+    const uint3 base = min(uint3(cell), dimensions - min(dimensions, uint3(2u)));
+    const float3 fraction = (high - float3(base)) + low;
+    return trilinearCell(samples, dimensions, base, fraction, true);
+}
+
+// Source addresses follow the shared Imaging world query. The GPU still reads
+// original values and performs exclusions, calibration, projection and mapping.
+static VoxeliaTrilinearSample planeNearestAddressSample(
+    const device float *samples, const device float4 *tables,
+    const device uint4 *counts, uint2 pixel, uint sampleIndex
+) {
+    const uint4 descriptor = counts[3u + counts[2].x * planeDisplayStageCount(counts)];
+    const device uint *addresses = reinterpret_cast<const device uint *>(tables) + descriptor.y;
+    uint address;
+    if ((descriptor.x & 0x100u) != 0u) {
+        const ulong offset = ulong(sampleIndex) * counts[1].x * counts[1].y
+            + ulong(pixel.y) * counts[1].x + pixel.x;
+        address = addresses[offset];
+    } else {
+        const uint4 lengths = uint4(1u, counts[1].x, counts[1].y, counts[1].z);
+        const uint4 positions = uint4(0u, pixel.x, pixel.y, sampleIndex);
+        uint3 voxel;
+        ulong offset = 0;
+        for (uint axis = 0; axis < 3; ++axis) {
+            const uint binding = (descriptor.x >> (axis * 2u)) & 3u;
+            voxel[axis] = addresses[offset + positions[binding]];
+            offset += lengths[binding];
+        }
+        if (any(voxel == uint3(0xffffffffu))) return {0.0f, 0.0f, false};
+        address = voxel.x + voxel.y * counts[0].x + voxel.z * counts[0].x * counts[0].y;
+    }
+    if (address == 0xffffffffu) return {0.0f, 0.0f, false};
+    const float value = samples[address];
+    return isExcludedSample(value) ? VoxeliaTrilinearSample{0.0f, 0.0f, false}
+                                   : VoxeliaTrilinearSample{value, 1.0f, true};
+}
+
+// Optional row descriptor follows the existing nearest and mask controls.
+static uint4 planeRowGeometryDescriptor(const device uint4 *counts) {
+    const uint stages = counts[2].x * planeDisplayStageCount(counts);
+    return counts[3u + stages + (counts[0].w == 0u ? 1u : 0u)
+        + ((counts[2].w & 0x100u) != 0u ? 1u : 0u)];
+}
+
+kernel void voxeliaScalarPlane(
+    const device float *samples [[buffer(0)]],
+    const device float4 *vectors [[buffer(1)]],
+    const device uint4 *counts [[buffer(2)]],
+    const device float4 *tables [[buffer(3)]],
+    device float4 *output [[buffer(4)]],
+    device atomic_uint *error [[buffer(5)]],
+    const device uchar *maskBytes [[buffer(6)]],
+    uint2 pixel [[thread_position_in_grid]]
+) {
+    if (any(pixel >= counts[1].xy)) return;
+    const uint3 dimensions = counts[0].xyz;
+    float reduced = 0.0f;
+    float coverageSum = 0.0f;
+    for (uint index = 0; index < counts[1].z; ++index) {
+        VoxeliaTrilinearSample sample;
+        if (counts[0].w == 0u) {
+            sample = planeNearestAddressSample(samples, tables, counts, pixel, index);
+        } else {
+            const device float4 *high = vectors;
+            const device float4 *low = vectors + 6u + counts[2].x * planeDisplayStageCount(counts);
+            uint2 localPixel = pixel;
+            if ((counts[2].w & 0x400u) != 0u) {
+                const uint4 descriptor = planeRowGeometryDescriptor(counts);
+                high = vectors + descriptor.x + pixel.y * descriptor.y;
+                low = high + 5u;
+                localPixel.y = 0u;
+            }
+            const VoxeliaPlaneCoordinate precise = planePrecisePosition(high, low, localPixel, index, counts[1].z);
+            if (!all(isfinite(precise.high)) || !all(isfinite(precise.low))) {
+                planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return;
+            }
+            sample = planePreciseSample(samples, dimensions, precise);
+        }
+        if (!sample.inside || sample.coverage <= 0.0f) continue;
+        const float value = sample.value * vectors[4].z + vectors[4].w;
+        if (!isfinite(value)) { planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return; }
+        const float weight = coverageSum + sample.coverage;
+        if (coverageSum == 0.0f) reduced = value;
+        else if (counts[1].w == 0) reduced = max(reduced, value);
+        else if (counts[1].w == 1) reduced = min(reduced, value);
+        else {
+            // Relative interpolation preserves a repeated sample exactly and
+            // avoids separately rounding two large weighted offsets.
+            const float difference = value - reduced;
+            const float centered = reduced + difference * (sample.coverage / weight);
+            reduced = isfinite(difference) && isfinite(centered) ? centered
+                : reduced * (coverageSum / weight) + value * (sample.coverage / weight);
+        }
+        coverageSum = weight;
+    }
+    if (!isfinite(reduced) || !isfinite(coverageSum)) {
+        planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return;
+    }
+    float3 color = float3(0.0f);
+    float3 mappedColor = float3(0.0f);
+    float alpha = 0.0f;
+    if (coverageSum > 0.0f) {
+        color.x = planeDisplayPipeline(reduced, 0, counts, vectors, tables);
+        color.y = counts[2].x == 1 ? color.x : planeDisplayPipeline(reduced, 1, counts, vectors, tables);
+        color.z = counts[2].x == 1 ? color.x : planeDisplayPipeline(reduced, 2, counts, vectors, tables);
+        if (!all(isfinite(color)) || any(color < float3(0.0f)) || any(color > float3(1.0f))) {
+            planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return;
+        }
+        mappedColor = color;
+        if (counts[2].z != 0) color = planeLinearRGB(color);
+        alpha = counts[2].y == 0 ? 1.0f : clamp(coverageSum / float(counts[1].z), 0.0f, 1.0f);
+    }
+    bool tinted = false;
+    if (alpha > 0.0f && (counts[2].w & 0x100u) != 0u) {
+        const uint stages = counts[2].x * planeDisplayStageCount(counts);
+        const device float4 *grid = vectors + 6u + stages + 5u;
+        const device float4 *maskRows = grid + 4u;
+        float3 maskOrigin = maskRows[1].xyz;
+        uint2 maskPixel = pixel;
+        if ((counts[2].w & 0x400u) != 0u) {
+            const uint4 descriptor = planeRowGeometryDescriptor(counts);
+            grid = vectors + descriptor.x + pixel.y * descriptor.y + 10u;
+            maskOrigin = grid[4].xyz;
+            maskPixel.y = 0u;
+        }
+        const uint4 control = counts[3u + stages + (counts[0].w == 0u ? 1u : 0u)];
+        bool visible = true;
+        if (maskRows[0].x >= 0.0f) {
+            const bool inverted = maskRows[5].w > 0.5f;
+            const bool outside = (maskRows[0].y > 0.5f) != inverted;
+            const bool included = voxeliaPlaneMaskMembership(maskBytes, maskRows, grid,
+                control, maskPixel, uint(maskRows[0].x), outside, maskOrigin);
+            visible = included != inverted;
+        }
+        if (!visible) {
+            alpha = 0.0f;
+            color = float3(0.0f);
+        } else {
+            for (uint style = uint(maskRows[0].z); style > 0u; --style) {
+                const uint offset = 6u + (style - 1u) * 2u;
+                if (voxeliaPlaneMaskMembership(maskBytes, maskRows, grid, control, maskPixel,
+                    uint(maskRows[offset].x), false, maskOrigin)) {
+                    const float4 overlay = maskRows[offset + 1u];
+                    if (overlay.w > 0.0f) {
+                        color = color * (1.0f - overlay.w) + overlay.xyz * overlay.w;
+                        tinted = true;
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    const float backgroundWeight = vectors[5].w * (1.0f - alpha);
+    float4 result = float4(color * alpha + vectors[5].xyz * backgroundWeight, alpha + backgroundWeight);
+    if (!all(isfinite(result)) || any(result < float4(0.0f)) || any(result > float4(1.0f))) {
+        planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return;
+    }
+    // Explicit integer output: preserve already encoded opaque classification
+    // at ties. Composited values cross the forward transfer exactly once.
+    const uint rounding = counts[2].w & 0xFFu;
+    if (rounding != 0u) {
+        const float3 encoded = counts[2].z != 0u && alpha == 1.0f && !tinted
+            ? mappedColor : planeEncodedRGB(result.xyz);
+        const float4 scaled = clamp(float4(encoded, result.w), 0.0f, 1.0f) * 255.0f;
+        const float4 codes = rounding == 1u ? rint(scaled) : floor(scaled + 0.5f);
+        result = codes / 255.0f;
+    }
+    output[pixel.x + pixel.y * counts[1].x] = result;
+}
+
+// Pixel-exact presentation of already quantized sRGB8 components. The neutral
+// count header carries only the output extent. No history, reconstruction or
+// spatial dither applies. The attachment performs the inverse transfer's
+// matching forward conversion once when storing its sRGB8 code.
+fragment float4 voxeliaEncodedSRGB8Fragment(
+    VoxeliaPresentationVertex input [[stage_in]],
+    const device float4 *pixels [[buffer(0)]],
+    const device uint4 *counts [[buffer(1)]]
+) {
+    const uint2 pixel = uint2(input.position.xy);
+    if (any(pixel >= counts[0].xy)) return float4(0.0f);
+    const float4 encoded = pixels[pixel.x + pixel.y * counts[0].x];
+    return float4(planeLinearRGB(encoded.xyz), encoded.w);
 }

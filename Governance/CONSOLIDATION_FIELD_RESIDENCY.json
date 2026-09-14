@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "milestone": "VOX-CONSOLIDATION-2026-09-08",
+  "capabilities": [
+    "C02",
+    "C10",
+    "C14",
+    "C37"
+  ],
+  "entryCoreRevision": "bbe71d791970a506c326f259c6afcb2efe439e2c",
+  "sourceCopiedFromLegacy": false,
+  "status": "owner-verified-live-session-and-product-integration-pending",
+  "scope": "Retained original/derived scalar fields coexist with the volume slot in the existing Core Metal resource owner; the existing plane pass reuses their immutable buffers.",
+  "decisions": [
+    "One keyed entry store, one device/ledger, one physical allocation probe and one lease/eviction implementation. Volume compatibility retains its existing single slot and replacement behavior; scalar fields receive distinct opaque handles.",
+    "A shared corner uploader binds complete field identity, component and explicit pre-interpolation value pipeline. Stored and calibrated sampling share stored-corner buffers because calibration remains a per-sample kernel stage. Grid and display changes never invalidate source storage.",
+    "Preflight scans exact immutable source values and predicts a device-specific footprint before allocation/reservation. Publication memoizes only the last validated source identity and writes one final tracked buffer; inexact wide values refuse before reservation.",
+    "Retained execution uses the same plane kernel and frame path with four transient buffers. A separately scoped borrow is gone before its use token is released. Metadata separately reports already retained source bytes and per-call transient bytes.",
+    "The common release path updates copied entries in a synchronous helper before physical teardown. This preserves the historical volume lifetime ordering; a test failure exposed the need to retain that scope during refactoring.",
+    "Batch memory pressure closes every captured resource to new uses before awaiting borrowers and blocks new publication during the batch. Receipts are captured before waits so out-of-order final borrowers cannot drop evidence. Close drains all resources; its optional return retains the historical volume-slot receipt.",
+    "Scalar handles do not expose Metal objects or payloads. Old shader artifacts, existing volume conversion/scanner code and numerical plane tests remain byte-identical. No new queue, actor, scheduler, gate, presentation authority, backend or external dependency is added."
+  ],
+  "conceptualReuse": [
+    {
+      "path": "Sources/VoxeliaMetal/MetalVolumeResidency.swift",
+      "decision": "Generalize the existing allocation/lease/eviction owner instead of adding a second resource state machine."
+    },
+    {
+      "path": "Sources/VoxeliaMetal/MetalScalarPlaneExecutor.swift",
+      "decision": "Extract its corner upload and share its compute/frame path for transient and retained input."
+    },
+    {
+      "path": "Tests/VoxeliaCoreFoundationTests/PA04MetalResidencyTests.swift",
+      "decision": "Preserve and rerun the existing physical lifetime, replacement and resource-proof witnesses unchanged."
+    }
+  ],
+  "remaining": [
+    "Core context and session integration across live plane viewports",
+    "Physical plane presentation and output-depth/precision qualification",
+    "Cross-layer/product adoption and complete workload performance/memory gates",
+    "All remaining input cohorts, advanced visualization and legacy decommissioning requirements"
+  ],
+  "qualificationClaim": false,
+  "surfacePresentationClaim": false,
+  "legacyDecommissioningClaim": false,
+  "verification": {
+    "command": "DEVELOPER_DIR=/Applications/Xcode-26.2.app/Contents/Developer make verify",
+    "exitCode": 0,
+    "tests": 336,
+    "suites": 59,
+    "newResidencyTests": 7,
+    "isolatedPresentationTests": 3,
+    "isolatedReleaseToolchainTests": 2,
+    "currentCheckerMutationTests": 16,
+    "isolatedXunitValidatorTests": 5,
+    "gates": [
+      "lint",
+      "conformance",
+      "build",
+      "test",
+      "platform-probes",
+      "metal-artifact-replay"
+    ],
+    "logSHA256": "cd6e2a8d01fc99ef628dcecea3da2f30c3be2abc9240eb41643b7fa6290a155b"
+  },
+  "checks": [
+    {
+      "log": "voxelia-consolidation-field-residency-initial-tests.log",
+      "exitCode": 1,
+      "logSHA256": "ff583ded93eb02d685dde7dabf69bee23a35a115507151b45bfbc813dd026da1",
+      "reason": "New test helper comparison placed await on the right of an operator; split the awaited ledger value before comparison."
+    },
+    {
+      "log": "voxelia-consolidation-field-residency-lifecycle-tests.log",
+      "exitCode": 1,
+      "logSHA256": "1c848ba3dc45c86d3c6274397031399590e87c278bc7e22f28b1f60ad0aa287f",
+      "reason": "The existing volume replacement test and the new mixed close test caught a copied Entry retaining its buffer across async teardown; restored a synchronous lease-count update scope before physical release.",
+      "tests": 29,
+      "suites": 5,
+      "failures": 2
+    },
+    {
+      "log": "voxelia-consolidation-field-residency-scope-tests.log",
+      "exitCode": 0,
+      "logSHA256": "b4a14a70dac9eb94397ca962023912ca229acb98f2265245b2820cbc4376b9cf",
+      "reason": "Existing volume and new scalar-field lifetime tests pass after the synchronous release-scope correction.",
+      "tests": 29,
+      "suites": 5
+    },
+    {
+      "log": "voxelia-consolidation-field-residency-batch-tests.log",
+      "exitCode": 0,
+      "logSHA256": "c620e5298058cb604ca8e30f6abe3ab71a2651988e532f03899d8a53dfd00f59",
+      "reason": "Two-resource memory-pressure test releases the later key first and verifies both captured eviction receipts survive out-of-order completion.",
+      "tests": 12,
+      "suites": 2
+    },
+    {
+      "log": "voxelia-consolidation-field-residency-formatted-checker-tests.log",
+      "exitCode": 0,
+      "logSHA256": "652295db86ebe4e3670afbf60170669e03593244866d0e1d2c30987c8d7a249e",
+      "reason": "Current residency boundary, source binding, admission and lifetime mutation tests.",
+      "tests": 4
+    },
+    {
+      "log": "voxelia-consolidation-field-residency-release-tests.log",
+      "exitCode": 0,
+      "logSHA256": "9a730148298e9668f9efda94c13038fa0c7ee370cf527ca7c87ae5e5add0e80b",
+      "reason": "Optimized Release repeats all seven new physical-Metal residency tests, including child-task error unwind.",
+      "tests": 7,
+      "suites": 1,
+      "xunitSHA256": "6e88a53702a337275ead9b0a7200124a0f851453fb98c287696198129f850916",
+      "skips": 0,
+      "configuration": "release",
+      "toolchain": "Xcode 26.2 / Swift 6.2.3"
+    }
+  ],
+  "verificationScope": "Synthetic physical Metal source/resource and compute witnesses. The 100 changing-view renders retain one published source allocation; this is not whole-process memory, workload performance, live plane display or full G15 qualification."
+}

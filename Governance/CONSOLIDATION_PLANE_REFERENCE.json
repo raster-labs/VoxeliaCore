@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "milestone": "VOX-CONSOLIDATION-2026-09-08",
+  "capabilities": [
+    "C10",
+    "C14",
+    "C15",
+    "C16",
+    "C37"
+  ],
+  "entryCoreRevision": "47d0acf5e3d12fcd57cd845b7f451893343341eb",
+  "sourceCopiedFromLegacy": false,
+  "status": "owner-verified-metal-and-product-integration-pending",
+  "scope": "Explicit scalar-plane CPU reference output over the existing shared sampler, display mappings and RenderReadback. No live display or automatic fallback.",
+  "dependencyDecision": {
+    "products": 12,
+    "externalDependencies": 0,
+    "addedAcyclicEdges": [
+      "VoxeliaCPU -> VoxeliaRendering",
+      "VoxeliaCPU -> VoxeliaStorage"
+    ],
+    "rationale": "CPU execution consumes the Rendering request/mapping/readback contracts and adopts encoded Storage. Rendering does not depend on CPU."
+  },
+  "ordering": [
+    "source validity",
+    "per-corner value pipeline",
+    "interpolation",
+    "depth reduction",
+    "scalar display mapping and its resolved polarity",
+    "explicit mapping color decoding",
+    "coverage and background composition in linear light",
+    "requested output encoding"
+  ],
+  "references": [
+    {
+      "title": "W3C CSS Color 4 sample color conversion mathematics",
+      "url": "https://www.w3.org/TR/css-color-4/#color-conversion-code",
+      "use": "Independent implementation of the IEC sRGB inverse transfer equation; forward conversion delegates to the existing CPU reference encoding."
+    }
+  ],
+  "draftVerification": [
+    {
+      "tests": 6,
+      "suites": 1,
+      "logSHA256": "e654ac2299638d8ed6a9f6d4494bb375423b4a7f951d8545936a23b5229b8441"
+    },
+    {
+      "tests": 28,
+      "suites": 4,
+      "logSHA256": "1f27499fb824df4ea0129a8d56f2c2d334a5af35d74a147de10b0e4606aac82b"
+    }
+  ],
+  "initialDraftFailure": {
+    "reason": "Strict-memory-safety test-helper annotations and unnecessary varargs formatting; production build passed.",
+    "logSHA256": "d95e276f7abca34da8c8d7823d3bb65b59e4d166a89d7fc92782a909468dbf4f"
+  },
+  "remaining": [
+    "Metal scalar-plane execution and shared-session/surface integration",
+    "Medical planning and application facade adoption",
+    "Reference corpus comparison and full feature/performance/memory gates"
+  ],
+  "qualificationClaim": false,
+  "legacyDecommissioningClaim": false,
+  "verification": {
+    "command": "make verify",
+    "exitCode": 0,
+    "tests": 309,
+    "suites": 56,
+    "isolatedPresentationTests": 3,
+    "isolatedReleaseToolchainTests": 2,
+    "checkerMutationTests": 8,
+    "gates": [
+      "lint",
+      "conformance",
+      "build",
+      "test",
+      "platform-probes",
+      "metal-artifact-replay"
+    ],
+    "logSHA256": "7275dd904373f43e243c1d43c9265c1fbfa5db9860f67c71e9994c4cb862eeff",
+    "formatExitCode": 0,
+    "formatLogSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

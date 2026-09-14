@@ -158,11 +158,14 @@ private final class MetalCallbackBox<Value: Sendable>: @unchecked Sendable {
 public actor MetalVolumeExecutor {
   public nonisolated let deviceRegistryID: UInt64
 
-  private let device: any MTLDevice
-  private let commandQueue: any MTLCommandQueue
+  let device: any MTLDevice
+  let commandQueue: any MTLCommandQueue
+  let scalarPlanePipeline: any MTLComputePipelineState
   private let pipeline: any MTLComputePipelineState
   private let presentationPipeline: any MTLRenderPipelineState
-  private let shaderManifest: MetalShaderArtifactManifest
+  private let encodedSRGB8PresentationPipeline: any MTLRenderPipelineState
+  let shaderManifest: MetalShaderArtifactManifest
+  let presentationObservers = MetalPresentationObservers()
 
   public init() throws {
     guard let device = MTLCreateSystemDefaultDevice() else {
@@ -194,6 +197,14 @@ public actor MetalVolumeExecutor {
     } catch {
       throw MetalContractError.shaderEntryPointMissing
     }
+    guard let planeFunction = library.makeFunction(name: MetalShaderAuthority.scalarPlaneEntryPoint) else {
+      throw MetalContractError.shaderEntryPointMissing
+    }
+    do {
+      scalarPlanePipeline = try device.makeComputePipelineState(function: planeFunction)
+    } catch {
+      throw MetalContractError.shaderEntryPointMissing
+    }
     let presentationDescriptor = MTLRenderPipelineDescriptor()
     presentationDescriptor.vertexFunction = presentationVertex
     presentationDescriptor.fragmentFunction = presentationFragment
@@ -205,6 +216,14 @@ public actor MetalVolumeExecutor {
     } catch {
       throw MetalContractError.presentationPipelineUnavailable
     }
+    guard let encodedFragment = library.makeFunction(
+      name: MetalShaderAuthority.encodedSRGB8FragmentEntryPoint)
+    else { throw MetalContractError.shaderEntryPointMissing }
+    presentationDescriptor.fragmentFunction = encodedFragment
+    do {
+      encodedSRGB8PresentationPipeline = try device.makeRenderPipelineState(
+        descriptor: presentationDescriptor)
+    } catch { throw MetalContractError.presentationPipelineUnavailable }
     self.device = device
     deviceRegistryID = device.registryID
     self.commandQueue = commandQueue
@@ -271,7 +290,9 @@ public actor MetalVolumeExecutor {
     target: MetalLayerPresentationTarget,
     ledger: BoundedResourceLedger,
     reservationIdentity: ResourceReservationIdentity,
-    history: MetalPresentationHistory? = nil
+    history: MetalPresentationHistory? = nil,
+    evidence: RenderPresentationEvidence = .onGlass,
+    onGlass: OnGlassSink? = nil
   ) async throws -> MetalDirectPresentationDecision {
     try Task.checkCancellation()
     let request = scheduled.request
@@ -296,117 +317,68 @@ public actor MetalVolumeExecutor {
       reservationIdentity,
       requestedBytes: requestedBytes
     )
-    var drawableLease: MetalPresentationDrawableLease?
-    var committedPermit: RenderPresentationPermit?
     do {
-      let frame = try unsafe renderPreparedForPresentation(
-        request: request,
-        prepared: prepared,
-        permit: resourcePermit
-      )
-      let completionPermit: ExecutionCompletionPermit
-      switch try await executionGate.completionDecision(for: scheduled.ticket) {
-      case .suppressed(let reason):
-        try await ledger.release(resourcePermit)
-        return .executionSuppressed(reason)
-      case .completed(let value):
-        completionPermit = value
-      }
-      let result = try RenderResult(
-        request: request,
-        output: .presentationCompleted,
-        accountedSamples: request.maximumAdmittedSamples
-      )
-      let completion = try CompletedRenderExecution(
-        permit: completionPermit,
-        result: result
-      )
-      switch try await executionGate.outputDecision(for: completionPermit) {
-      case .suppressed(let reason):
-        try await ledger.release(resourcePermit)
-        return .executionSuppressed(reason)
-      case .authorized:
-        break
-      }
-      let presentationPermit: RenderPresentationPermit
-      switch try await presentationAuthority.admit(
-        completion,
-        on: targetDescriptor.surfaceIdentity
-      ) {
-      case .suppressed(let reason):
-        try await ledger.release(resourcePermit)
-        return .presentationSuppressed(reason)
-      case .admitted(let value):
-        presentationPermit = value
-      }
-      let semanticLease = try RenderPresentationTargetLeaseDescriptor(
-        target: targetDescriptor,
-        permit: presentationPermit
-      )
-      let acquired = try await target.acquire(
-        semantic: semanticLease,
-        expectedDeviceRegistryID: device.registryID
-      )
-      drawableLease = acquired
-      switch try await presentationAuthority.commitForPresentation(presentationPermit) {
-      case .suppressed(let reason):
-        try await target.finish(drawableID: acquired.drawableID)
-        drawableLease = nil
-        try await ledger.release(resourcePermit)
-        return .presentationSuppressed(reason)
-      case .committed(let value):
-        committedPermit = value
-      }
-      try Task.checkCancellation()
-      let presentation = try await unsafe present(
-        frame: frame,
-        lease: acquired,
-        history: historyBuffer
-      )
+      let decision = try await unsafe performTransientPresentationWork(
+        scheduled: scheduled, request: request, prepared: prepared,
+        permit: resourcePermit, executionGate: executionGate,
+        presentationAuthority: presentationAuthority, target: target,
+        targetDescriptor: targetDescriptor, history: history, historyBuffer: historyBuffer,
+        evidence: evidence, onGlass: onGlass)
+      try await ledger.release(resourcePermit)
+      return decision
+    } catch {
+      try? await ledger.release(resourcePermit)
+      throw error
+    }
+  }
+
+  /// Keep every transient Metal object within this scope before releasing the
+  /// enclosing ledger permit, on success, suppression and throwable unwind.
+  @unsafe
+  private func performTransientPresentationWork(
+    scheduled: ScheduledRenderRequest,
+    request: RenderRequest,
+    prepared: PreparedExecution,
+    permit: ResourceReservationPermit,
+    executionGate: LatestWinsExecutionGate,
+    presentationAuthority: RenderPresentationAuthority,
+    target: MetalLayerPresentationTarget,
+    targetDescriptor: RenderPresentationTargetDescriptor,
+    history: MetalPresentationHistory?,
+    historyBuffer: (any MTLBuffer)?,
+    evidence: RenderPresentationEvidence,
+    onGlass: OnGlassSink?
+  ) async throws -> MetalDirectPresentationDecision {
+    let frame = try unsafe renderPreparedForPresentation(
+      request: request, prepared: prepared, permit: permit)
+    let result = try RenderResult(
+      request: request, output: .presentationCompleted,
+      accountedSamples: request.maximumAdmittedSamples)
+    let decision = try await unsafe presentCompletedFrame(
+      ticket: scheduled.ticket, result: .volume(result), frame: frame,
+      executionGate: executionGate, presentationAuthority: presentationAuthority,
+      target: target, targetDescriptor: targetDescriptor, history: historyBuffer,
+      evidence: evidence, onGlass: onGlass)
+    switch decision {
+    case .executionSuppressed(let reason): return .executionSuppressed(reason)
+    case .presentationSuppressed(let reason): return .presentationSuppressed(reason)
+    case .presented(let observation):
       if request.quality.presentationHistoryWeight > 0 {
         history?.markPresented(
           camera: request.scene.camera,
           contentIdentity: request.scene.presentationContentIdentity,
-          rayRaster: request.rayRaster
-        )
+          rayRaster: request.rayRaster)
       }
-      let presented: RenderPresentedObservation
-      switch try await presentationAuthority.recordPresented(
-        presentationPermit,
-        at: presentation.instant
-      ) {
-      case .suppressed:
-        throw MetalContractError.drawableLeaseMismatch
-      case .recorded(let value):
-        presented = value
-      }
-      committedPermit = nil
-      try await target.finish(drawableID: acquired.drawableID)
-      drawableLease = nil
-      try await ledger.release(resourcePermit)
       return .presented(
         MetalDirectPresentationObservation(
-          result: result,
-          presented: presented,
+          result: result, presented: observation.presented,
           cpuEncodingDuration: frame.cpuEncodingDuration,
           gpuRenderDuration: frame.gpuRenderDuration,
-          gpuPresentationDuration: presentation.gpuDuration,
-          requestedResourceBytes: resourcePermit.footprint.requestedBytes,
-          accountedResourceBytes: resourcePermit.footprint.accountedBytes,
+          gpuPresentationDuration: observation.gpuDuration,
+          requestedResourceBytes: permit.footprint.requestedBytes,
+          accountedResourceBytes: permit.footprint.accountedBytes,
           actualAllocatedBytes: frame.actualAllocatedBytes,
-          shaderManifest: shaderManifest
-        )
-      )
-    } catch {
-      if let committedPermit {
-        try? await presentationAuthority.abandonPresentationCommit(committedPermit)
-        await target.invalidate()
-      }
-      if let drawableLease {
-        try? await target.finish(drawableID: drawableLease.drawableID)
-      }
-      try? await ledger.release(resourcePermit)
-      throw error
+          shaderManifest: shaderManifest))
     }
   }
 
@@ -423,7 +395,8 @@ public actor MetalVolumeExecutor {
     blockRanges: MetalResidentBlockRanges? = nil,
     evidence: RenderPresentationEvidence = .onGlass,
     onGlass: OnGlassSink? = nil,
-    historyDirective: RenderPresentationHistoryDirective = .blend
+    historyDirective: RenderPresentationHistoryDirective = .blend,
+    residentMaskData: MetalResidentMaskDataHandle? = nil
   ) async throws -> MetalResidentDirectPresentationDecision {
     try Task.checkCancellation()
     let request = scheduled.request
@@ -448,9 +421,18 @@ public actor MetalVolumeExecutor {
       expectedLedgerIdentity: ledger.ledgerIdentity
     )
     var transientPermit: ResourceReservationPermit?
+    var maskUseToken: MetalResidentMaskDataUseToken?
     var useReleased = false
     let physicalLifetime = MetalPhysicalAllocationLifetimeProbe()
     do {
+      if let masking = request.scene.masking {
+        guard let residentMaskData else { throw MetalContractError.residentVolumeMissing }
+        maskUseToken = try await residency.acquire(residentMaskData,
+          expectedDataIdentity: masking.data.contentIdentity,
+          expectedDeviceRegistryID: device.registryID, expectedLedgerIdentity: ledger.ledgerIdentity)
+      } else if residentMaskData != nil {
+        throw MetalContractError.residentVolumeContentMismatch
+      }
       let requestedBytes = try modeledResidentFrameResourceBytes(
         for: residentPresentationAllocationShape(request),
         perAllocationGranularityBytes: ledger.budget.allocationGranularityBytes
@@ -497,6 +479,7 @@ public actor MetalVolumeExecutor {
         request: request,
         prepared: prepared,
         useToken: useToken,
+        maskUseToken: maskUseToken,
         residency: residency,
         executionGate: executionGate,
         presentationAuthority: presentationAuthority,
@@ -526,6 +509,10 @@ public actor MetalVolumeExecutor {
       let accountedBytes = permit.footprint.accountedBytes
       try await ledger.release(permit)
       transientPermit = nil
+      if let token = maskUseToken {
+        try await residency.release(token)
+        maskUseToken = nil
+      }
       try await residency.release(useToken)
       useReleased = true
       switch decision {
@@ -562,6 +549,7 @@ public actor MetalVolumeExecutor {
       if physicalOwnershipEnded, let transientPermit {
         try? await ledger.release(transientPermit)
       }
+      if let maskUseToken { try? await residency.release(maskUseToken) }
       if !useReleased {
         try? await residency.release(useToken)
       }
@@ -578,6 +566,7 @@ public actor MetalVolumeExecutor {
     request: RenderRequest,
     prepared: PreparedResidentExecution,
     useToken: MetalResidentVolumeUseToken,
+    maskUseToken: MetalResidentMaskDataUseToken?,
     residency: MetalVolumeResidency,
     executionGate: LatestWinsExecutionGate,
     presentationAuthority: RenderPresentationAuthority,
@@ -591,111 +580,31 @@ public actor MetalVolumeExecutor {
     onGlass: OnGlassSink? = nil
   ) async throws -> ResidentPresentationWorkDecision {
     let residentLease = try await residency.borrow(useToken)
-    var drawableLease: MetalPresentationDrawableLease?
-    var committedPermit: RenderPresentationPermit?
-    do {
-      let frame = try unsafe renderResidentForPresentation(
-        request: request,
-        prepared: prepared,
-        resident: residentLease,
-        permit: permit,
-        physicalLifetime: physicalLifetime,
-        blockRanges: blockRanges
-      )
-      let completionPermit: ExecutionCompletionPermit
-      switch try await executionGate.completionDecision(for: scheduled.ticket) {
-      case .suppressed(let reason):
-        return .executionSuppressed(reason)
-      case .completed(let value):
-        completionPermit = value
-      }
-      let result = try RenderResult(
-        request: request,
-        output: .presentationCompleted,
-        accountedSamples: request.maximumAdmittedSamples
-      )
-      let completion = try CompletedRenderExecution(
-        permit: completionPermit,
-        result: result
-      )
-      switch try await executionGate.outputDecision(for: completionPermit) {
-      case .suppressed(let reason):
-        return .executionSuppressed(reason)
-      case .authorized:
-        break
-      }
-      let presentationPermit: RenderPresentationPermit
-      switch try await presentationAuthority.admit(
-        completion,
-        on: targetDescriptor.surfaceIdentity
-      ) {
-      case .suppressed(let reason):
-        return .presentationSuppressed(reason)
-      case .admitted(let value):
-        presentationPermit = value
-      }
-      let semanticLease = try RenderPresentationTargetLeaseDescriptor(
-        target: targetDescriptor,
-        permit: presentationPermit
-      )
-      let acquired = try await target.acquire(
-        semantic: semanticLease,
-        expectedDeviceRegistryID: device.registryID
-      )
-      drawableLease = acquired
-      switch try await presentationAuthority.commitForPresentation(presentationPermit) {
-      case .suppressed(let reason):
-        try await target.finish(drawableID: acquired.drawableID)
-        drawableLease = nil
-        return .presentationSuppressed(reason)
-      case .committed(let value):
-        committedPermit = value
-      }
-      try Task.checkCancellation()
-      let presentation = try await unsafe present(
-        frame: frame,
-        lease: acquired,
-        history: historyBuffer,
-        permitsResidentScheduledFallback:
-          scheduled.ticket.generation.rawValue > 1
-          || acquired.permitsScheduledFallback,
-        evidence: evidence,
-        onGlass: onGlass
-      )
-      let presented: RenderPresentedObservation
-      switch try await presentationAuthority.recordPresented(
-        presentationPermit,
-        at: presentation.instant,
-        evidence: presentation.evidence
-      ) {
-      case .suppressed:
-        throw MetalContractError.drawableLeaseMismatch
-      case .recorded(let value):
-        presented = value
-      }
-      committedPermit = nil
-      try await target.finish(drawableID: acquired.drawableID)
-      drawableLease = nil
+    let maskLease: MetalResidentMaskDataLease?
+    if let maskUseToken { maskLease = try await residency.borrow(maskUseToken) } else { maskLease = nil }
+    let frame = try unsafe renderResidentForPresentation(
+      request: request, prepared: prepared, resident: residentLease,
+      permit: permit, physicalLifetime: physicalLifetime, blockRanges: blockRanges, maskLease: maskLease)
+    let result = try RenderResult(
+      request: request, output: .presentationCompleted,
+      accountedSamples: request.maximumAdmittedSamples)
+    let decision = try await unsafe presentCompletedFrame(
+      ticket: scheduled.ticket, result: .volume(result), frame: frame,
+      executionGate: executionGate, presentationAuthority: presentationAuthority,
+      target: target, targetDescriptor: targetDescriptor, history: historyBuffer,
+      evidence: evidence, onGlass: onGlass)
+    switch decision {
+    case .executionSuppressed(let reason): return .executionSuppressed(reason)
+    case .presentationSuppressed(let reason): return .presentationSuppressed(reason)
+    case .presented(let observation):
       return .presented(
         ResidentPresentationFacts(
-          result: result,
-          presented: presented,
+          result: result, presented: observation.presented,
           cpuEncodingDuration: frame.cpuEncodingDuration,
           gpuRenderDuration: frame.gpuRenderDuration,
-          gpuPresentationDuration: presentation.gpuDuration,
+          gpuPresentationDuration: observation.gpuDuration,
           transientActualAllocatedBytes: frame.actualAllocatedBytes,
-          residentActualAllocatedBytes: residentLease.actualAllocatedBytes
-        )
-      )
-    } catch {
-      if let committedPermit {
-        try? await presentationAuthority.abandonPresentationCommit(committedPermit)
-        await target.invalidate()
-      }
-      if let drawableLease {
-        try? await target.finish(drawableID: drawableLease.drawableID)
-      }
-      throw error
+          residentActualAllocatedBytes: residentLease.actualAllocatedBytes + (maskLease?.actualAllocatedBytes ?? 0)))
     }
   }
 
@@ -733,15 +642,17 @@ public actor MetalVolumeExecutor {
     let vectors: [SIMD4<Float>]
     let counts: [SIMD4<UInt32>]
     let outputByteCount: Int
+    let masking: RenderVolumeMasking?
   }
 
-  private final class PreparedPresentationFrame: @unchecked Sendable {
+  final class PreparedPresentationFrame: @unchecked Sendable {
     let outputBuffer: any MTLBuffer
     let countBuffer: any MTLBuffer
     let vectorBuffer: any MTLBuffer
     let cpuEncodingDuration: RenderPolicyDuration
     let gpuRenderDuration: RenderPolicyDuration
     let actualAllocatedBytes: UInt64
+    let displayEncoding: MetalFrameDisplayEncoding
     private let retainedBuffers: [any MTLBuffer]
     private let physicalLifetime: MetalPhysicalAllocationLifetimeProbe?
     private let trackedAllocationCount: Int
@@ -755,7 +666,8 @@ public actor MetalVolumeExecutor {
       actualAllocatedBytes: UInt64,
       retainedBuffers: [any MTLBuffer] = [],
       physicalLifetime: MetalPhysicalAllocationLifetimeProbe? = nil,
-      trackedAllocationCount: Int = 0
+      trackedAllocationCount: Int = 0,
+      displayEncoding: MetalFrameDisplayEncoding = .linearWithSpatialDither
     ) {
       self.outputBuffer = outputBuffer
       self.countBuffer = countBuffer
@@ -763,6 +675,7 @@ public actor MetalVolumeExecutor {
       self.cpuEncodingDuration = cpuEncodingDuration
       self.gpuRenderDuration = gpuRenderDuration
       self.actualAllocatedBytes = actualAllocatedBytes
+      self.displayEncoding = displayEncoding
       self.retainedBuffers = retainedBuffers
       self.physicalLifetime = physicalLifetime
       self.trackedAllocationCount = trackedAllocationCount
@@ -1082,7 +995,19 @@ public actor MetalVolumeExecutor {
     case presentationSuppressed(RenderPresentationSuppressionReason)
   }
 
-  private struct PresentedFrame {
+  /// A dropped on-demand drawable must be replaced before another idle interval.
+  /// The final attempt keeps the established long observation deadline.
+  enum PresentationObservationAttempt {
+    case initial, terminal
+
+    var pollCount: Int { self == .initial ? 25 : 250 }
+  }
+
+  struct UnobservedPresentationAttempt: Error {
+    let gpuDuration: RenderPolicyDuration
+  }
+
+  struct PresentedFrame {
     let instant: RenderPresentedInstant
     let evidence: RenderPresentationEvidence
     let gpuDuration: RenderPolicyDuration
@@ -1090,7 +1015,7 @@ public actor MetalVolumeExecutor {
 
   /// Receives a drawable's on-glass instant after a scheduled-evidence frame
   /// has already returned.
-  public typealias OnGlassSink = @Sendable (RenderPresentedInstant) -> Void
+  public typealias OnGlassSink = @Sendable (RenderPresentedInstant) async -> Void
 
   private func prepare(
     _ request: RenderRequest,
@@ -1108,6 +1033,9 @@ public actor MetalVolumeExecutor {
             let sample = Float(calibrated)
             guard sample.isFinite else {
               throw MetalContractError.deviceScalarConversionNotFinite
+            }
+            if volume.layout.encoding.bytesPerComponent == 4 {
+              try MetalWideScalarConversion.requireExact(calibrated, converted: sample)
             }
             samples.append(sample)
           } else {
@@ -1138,7 +1066,7 @@ public actor MetalVolumeExecutor {
     }
     let geometry = volume.geometry
     let camera = request.scene.camera
-    let vectors: [SIMD4<Float>] = [
+    var vectors: [SIMD4<Float>] = [
       point(geometry.frame.origin),
       vector(geometry.frame.xAxis, w: geometry.spacing.x),
       vector(geometry.frame.yAxis, w: geometry.spacing.y),
@@ -1151,7 +1079,10 @@ public actor MetalVolumeExecutor {
         Float(request.quality.sampleStepLength),
         Float(request.quality.referenceSampleLength),
         Self.packedLighting(request.scene),
-        volume.storedValueExclusion.lowerBound == nil ? 0 : 1
+        (volume.storedValueExclusion.lowerBound == nil ? 0 : 1)
+          + (request.scene.region == nil ? 0 : 2)
+          + (request.scene.clipping == nil ? 0 : 4)
+          + (request.scene.masking == nil ? 0 : 8)
       ),
       Self.presentationPolicyRow(
         Self.headlightPolicyRow(request.scene.headlightPolicy, quality: request.quality),
@@ -1159,6 +1090,9 @@ public actor MetalVolumeExecutor {
         history: history
       ),
     ]
+    vectors += try MetalVoxelRegion.rows(request.scene.region)
+    vectors += try MetalVolumeClipping.rows(request.scene.clipping, origin: geometry.frame.origin)
+    vectors += try MetalVolumeMasking.rows(request.scene.masking, origin: geometry.frame.origin)
     guard
       let x = UInt32(exactly: dimensions.x),
       let y = UInt32(exactly: dimensions.y),
@@ -1195,7 +1129,8 @@ public actor MetalVolumeExecutor {
         SIMD4(columns, rows, sampleCount, reconstructionRadius),
         SIMD4(columns, rows, request.quality.presentationHistoryWeight > 0 ? 1 : 0, 0),
       ],
-      outputByteCount: outputByteCount
+      outputByteCount: outputByteCount,
+      masking: request.scene.masking
     )
   }
 
@@ -1210,6 +1145,7 @@ public actor MetalVolumeExecutor {
     blockRanges: MetalResidentBlockRanges? = nil
   ) throws -> PreparedResidentExecution {
     let allocationShape = try residentPresentationAllocationShape(request)
+    let blockRanges = request.scene.masking?.appearances.isEmpty == false ? nil : blockRanges
     let spans: (below: Float, above: Float) = blockRanges == nil
       ? (below: 0, above: 0)
       : Self.zeroOpacitySpans(of: request.scene.transferFunction)
@@ -1242,7 +1178,7 @@ public actor MetalVolumeExecutor {
     volumeOriginRow.w = spans.below
     var cameraOriginRow = point(camera.nearPlaneOrigin)
     cameraOriginRow.w = spans.above
-    let vectors: [SIMD4<Float>] = [
+    var vectors: [SIMD4<Float>] = [
       volumeOriginRow,
       vector(geometry.frame.xAxis, w: geometry.spacing.x),
       vector(geometry.frame.yAxis, w: geometry.spacing.y),
@@ -1255,7 +1191,10 @@ public actor MetalVolumeExecutor {
         Float(request.quality.sampleStepLength),
         Float(request.quality.referenceSampleLength),
         Self.packedLighting(request.scene),
-        volume.storedValueExclusion.lowerBound == nil ? 0 : 1
+        (volume.storedValueExclusion.lowerBound == nil ? 0 : 1)
+          + (request.scene.region == nil ? 0 : 2)
+          + (request.scene.clipping == nil ? 0 : 4)
+          + (request.scene.masking == nil ? 0 : 8)
       ),
       try Self.presentationPolicyRow(
         Self.headlightPolicyRow(request.scene.headlightPolicy, quality: request.quality),
@@ -1264,6 +1203,9 @@ public actor MetalVolumeExecutor {
         directive: directive
       ),
     ]
+    vectors += try MetalVoxelRegion.rows(request.scene.region)
+    vectors += try MetalVolumeClipping.rows(request.scene.clipping, origin: geometry.frame.origin)
+    vectors += try MetalVolumeMasking.rows(request.scene.masking, origin: geometry.frame.origin)
     guard
       let reconstructionRadius = UInt32(
         exactly: request.quality.presentationReconstructionRadius
@@ -1373,7 +1315,9 @@ public actor MetalVolumeExecutor {
       presentationRows: presentationRows,
       samplesPerRay: sampleCount,
       controlRowCount: controlRowCount,
-      vectorRowCount: Self.vectorRowCount,
+      vectorRowCount: Self.vectorRowCount + (try MetalVoxelRegion.rows(request.scene.region)).count
+        + (try MetalVolumeClipping.rows(request.scene.clipping, origin: request.scene.volume.geometry.frame.origin)).count
+        + (try MetalVolumeMasking.rows(request.scene.masking, origin: request.scene.volume.geometry.frame.origin)).count,
       countRowCount: Self.presentationCountRowCount,
       outputByteCount: try checkedByteCount(
         count: request.rayRaster.pixelCount,
@@ -1387,7 +1331,7 @@ public actor MetalVolumeExecutor {
     outputOptions: MTLResourceOptions,
     perAllocationGranularityBytes: UInt64? = nil
   ) throws -> UInt64 {
-    let allocations: [(length: Int, options: MTLResourceOptions)] = [
+    var allocations: [(length: Int, options: MTLResourceOptions)] = [
       (try checkedByteCount(
         count: prepared.samples.count,
         stride: MemoryLayout<Float>.stride
@@ -1406,6 +1350,9 @@ public actor MetalVolumeExecutor {
       ), .storageModeShared),
       (prepared.outputByteCount, outputOptions),
     ]
+    if let masking = prepared.masking {
+      allocations.append((masking.data.packedByteCount, .storageModeShared))
+    }
     var total: UInt64 = 0
     for allocation in allocations {
       let modeled = device.heapBufferSizeAndAlign(
@@ -1553,6 +1500,18 @@ public actor MetalVolumeExecutor {
   }
 
   @unsafe
+  private func makeMaskBuffer(_ masking: RenderVolumeMasking?) throws -> (any MTLBuffer)? {
+    guard let masking else { return nil }
+    let source = MetalVolumeMaskSource(data: masking.data)
+    try source.validateValues()
+    guard let buffer = device.makeBuffer(length: source.byteCount, options: .storageModeShared) else {
+      throw MetalContractError.resourceAllocationFailed
+    }
+    try unsafe source.fill(buffer)
+    return buffer
+  }
+
+  @unsafe
   private func executePrepared(
     request: RenderRequest,
     prepared: PreparedExecution,
@@ -1571,9 +1530,10 @@ public actor MetalVolumeExecutor {
     else {
       throw MetalContractError.resourceAllocationFailed
     }
+    let maskBuffer = try unsafe makeMaskBuffer(prepared.masking)
     let actualAllocated = try allocatedBytes([
       sampleBuffer, controlBuffer, vectorBuffer, countBuffer, outputBuffer,
-    ])
+    ] + (maskBuffer.map { [$0] } ?? []))
     guard let commandBuffer = commandQueue.makeCommandBuffer() else {
       throw MetalContractError.commandEncodingFailed
     }
@@ -1589,6 +1549,7 @@ public actor MetalVolumeExecutor {
     // A transient frame packs no block edge; the kernel never reads slot
     // five and the count buffer stands in for the binding.
     encoder.setBuffer(countBuffer, offset: 0, index: 5)
+    encoder.setBuffer(maskBuffer ?? countBuffer, offset: 0, index: 6)
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
     let threadHeight = max(
       1,
@@ -1666,9 +1627,10 @@ public actor MetalVolumeExecutor {
     else {
       throw MetalContractError.resourceAllocationFailed
     }
+    let maskBuffer = try unsafe makeMaskBuffer(prepared.masking)
     let actualAllocated = try allocatedBytes([
       sampleBuffer, controlBuffer, vectorBuffer, countBuffer, outputBuffer,
-    ])
+    ] + (maskBuffer.map { [$0] } ?? []))
     guard actualAllocated <= permit.footprint.accountedBytes else {
       throw MetalContractError.resourceAllocationFailed
     }
@@ -1686,6 +1648,7 @@ public actor MetalVolumeExecutor {
     // A transient frame packs no block edge; the kernel never reads slot
     // five and the count buffer stands in for the binding.
     encoder.setBuffer(countBuffer, offset: 0, index: 5)
+    encoder.setBuffer(maskBuffer ?? countBuffer, offset: 0, index: 6)
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, request.viewport.columns))
     let threadHeight = max(
       1,
@@ -1721,7 +1684,8 @@ public actor MetalVolumeExecutor {
     resident: MetalResidentVolumeLease,
     permit: ResourceReservationPermit,
     physicalLifetime: MetalPhysicalAllocationLifetimeProbe,
-    blockRanges: (any MTLBuffer)? = nil
+    blockRanges: (any MTLBuffer)? = nil,
+    maskLease: MetalResidentMaskDataLease? = nil
   ) throws -> PreparedPresentationFrame {
     let filter = request.scene.headlightPolicy?.gradientFieldFilter ?? .none
     guard filter == .none || resident.useToken.handle.gradientFieldFilter == filter else {
@@ -1764,6 +1728,7 @@ public actor MetalVolumeExecutor {
     // Without block ranges the packed edge is zero and the kernel never reads
     // slot five; the count buffer stands in so every binding is satisfied.
     encoder.setBuffer(blockRanges ?? countBuffer, offset: 0, index: 5)
+    encoder.setBuffer(maskLease?.buffer.buffer ?? countBuffer, offset: 0, index: 6)
     let rayColumns = Int(prepared.allocationShape.viewportColumns)
     let rayRows = Int(prepared.allocationShape.viewportRows)
     let threadWidth = max(1, min(pipeline.threadExecutionWidth, rayColumns))
@@ -1798,13 +1763,14 @@ public actor MetalVolumeExecutor {
   }
 
   @unsafe
-  private func present(
+  func present(
     frame: PreparedPresentationFrame,
     lease: MetalPresentationDrawableLease,
+    observationOwner: ExecutionSessionIdentity,
     history: (any MTLBuffer)? = nil,
-    permitsResidentScheduledFallback: Bool = false,
     evidence: RenderPresentationEvidence = .onGlass,
-    onGlass: OnGlassSink? = nil
+    onGlass: OnGlassSink? = nil,
+    observationAttempt: PresentationObservationAttempt = .terminal
   ) async throws -> PresentedFrame {
     let pass = MTLRenderPassDescriptor()
     pass.colorAttachments[0].texture = lease.drawable.texture
@@ -1816,7 +1782,10 @@ public actor MetalVolumeExecutor {
     else {
       throw MetalContractError.presentationCommandEncodingFailed
     }
-    encoder.setRenderPipelineState(presentationPipeline)
+    switch frame.displayEncoding {
+    case .linearWithSpatialDither: encoder.setRenderPipelineState(presentationPipeline)
+    case .quantizedSRGB8: encoder.setRenderPipelineState(encodedSRGB8PresentationPipeline)
+    }
     encoder.setFragmentBuffer(frame.outputBuffer, offset: 0, index: 0)
     encoder.setFragmentBuffer(frame.countBuffer, offset: 0, index: 1)
     encoder.setFragmentBuffer(frame.vectorBuffer, offset: 0, index: 2)
@@ -1834,9 +1803,8 @@ public actor MetalVolumeExecutor {
     #if !targetEnvironment(simulator)
       // The simulator SDK omits addPresentedHandler/presentedTime entirely
       // (TARGET_OS_SIMULATOR exclusion): simulator frames can never carry
-      // on-glass evidence and always bind the scheduled compatibility path
-      // below. The simulator is a development surface, never an evidence or
-      // qualification source.
+      // on-glass evidence. The common transaction requires an explicit
+      // scheduled request on that development surface.
       lease.drawable.addPresentedHandler { drawable in
         presentedCallback.record(drawable.presentedTime)
       }
@@ -1861,7 +1829,8 @@ public actor MetalVolumeExecutor {
       // presented handler or, on hosts that never invoke it, from the
       // drawable's presented-time property observed in the background.
       if let onGlass {
-        Self.observeOnGlass(
+        await presentationObservers.start(owner: observationOwner) {
+          await Self.pollOnGlass(
           readCallback: { presentedCallback.recordedValue() },
           readProperty: {
             #if targetEnvironment(simulator)
@@ -1871,7 +1840,8 @@ public actor MetalVolumeExecutor {
             #endif
           },
           onGlass: onGlass
-        )
+          )
+        }
       }
       return PresentedFrame(
         instant: try Self.presentedInstant(from: CACurrentMediaTime()),
@@ -1883,8 +1853,7 @@ public actor MetalVolumeExecutor {
     // Metal's callback and timestamp property because embedded CAMetalLayer
     // hosts are not consistent about which one becomes observable first.
     var presentedSeconds: Double?
-    let observationAttempts = permitsResidentScheduledFallback ? 4 : 250
-    for _ in 0..<observationAttempts {
+    for _ in 0..<observationAttempt.pollCount {
       if let callbackSeconds = presentedCallback.recordedValue(),
         callbackSeconds.isFinite, callbackSeconds > 0
       {
@@ -1902,15 +1871,10 @@ public actor MetalVolumeExecutor {
       #endif
       try await Task.sleep(for: .milliseconds(8))
     }
-    if presentedSeconds == nil, permitsResidentScheduledFallback {
-      // Some embedded CAMetalLayer hosts leave both timestamp APIs at zero even
-      // though the drawable advances on a visibly hosted layer. Resident frames
-      // after generation one, and generation one only when the target proved a
-      // visible AppKit host at acquisition, may bind this compatibility path to
-      // the host-time instant after command completion.
-      presentedSeconds = CACurrentMediaTime()
-    }
     guard let seconds = presentedSeconds else {
+      if observationAttempt == .initial {
+        throw UnobservedPresentationAttempt(gpuDuration: try gpuDuration(commandBuffer))
+      }
       throw MetalContractError.presentationTimeout
     }
     let instant = try Self.presentedInstant(from: seconds)
@@ -1924,34 +1888,47 @@ public actor MetalVolumeExecutor {
   /// Delivers a scheduled frame's on-glass instant to `onGlass` exactly once,
   /// from the presented handler when the host invokes it or otherwise from
   /// the drawable's presented-time property, polled off the critical path.
+  @discardableResult
   static func observeOnGlass(
     readCallback: @escaping @Sendable () -> Double?,
     readProperty: @escaping @Sendable () async -> Double,
     onGlass: @escaping OnGlassSink,
     attempts: Int = 250,
     interval: Duration = .milliseconds(8)
-  ) {
-    Task.detached(priority: .utility) {
-      for _ in 0..<attempts {
-        if let seconds = readCallback(), seconds.isFinite, seconds > 0,
-          let instant = try? Self.presentedInstant(from: seconds)
-        {
-          onGlass(instant)
-          return
-        }
-        let propertySeconds = await readProperty()
-        if propertySeconds.isFinite, propertySeconds > 0,
-          let instant = try? Self.presentedInstant(from: propertySeconds)
-        {
-          onGlass(instant)
-          return
-        }
-        try? await Task.sleep(for: interval)
-      }
+  ) -> Task<Void, Never> {
+    Task {
+      await pollOnGlass(readCallback: readCallback, readProperty: readProperty,
+        onGlass: onGlass, attempts: attempts, interval: interval)
     }
   }
 
-  private func gpuDuration(_ commandBuffer: any MTLCommandBuffer) throws
+  nonisolated static func pollOnGlass(
+    readCallback: @Sendable () -> Double?,
+    readProperty: @Sendable () async -> Double,
+    onGlass: OnGlassSink,
+    attempts: Int = 250,
+    interval: Duration = .milliseconds(8)
+  ) async {
+    for _ in 0..<max(0, attempts) {
+      guard !Task.isCancelled else { return }
+      if let seconds = readCallback(), seconds.isFinite, seconds > 0,
+        let instant = try? Self.presentedInstant(from: seconds) {
+        guard !Task.isCancelled else { return }
+        await onGlass(instant)
+        return
+      }
+      let propertySeconds = await readProperty()
+      guard !Task.isCancelled else { return }
+      if propertySeconds.isFinite, propertySeconds > 0,
+        let instant = try? Self.presentedInstant(from: propertySeconds) {
+        await onGlass(instant)
+        return
+      }
+      do { try await Task.sleep(for: interval) } catch { return }
+    }
+  }
+
+  func gpuDuration(_ commandBuffer: any MTLCommandBuffer) throws
     -> RenderPolicyDuration
   {
     let nanoseconds = (commandBuffer.gpuEndTime - commandBuffer.gpuStartTime)
@@ -2092,7 +2069,7 @@ public actor MetalVolumeExecutor {
   }
 
   @unsafe
-  private func makeBuffer<Element>(_ values: [Element]) -> (any MTLBuffer)? {
+  func makeBuffer<Element>(_ values: [Element]) -> (any MTLBuffer)? {
     unsafe values.withUnsafeBytes { bytes in
       guard let address = bytes.baseAddress else { return nil }
       return unsafe device.makeBuffer(
@@ -2104,7 +2081,7 @@ public actor MetalVolumeExecutor {
   }
 
   @unsafe
-  private func outputPixels(
+  func outputPixels(
     buffer: any MTLBuffer,
     count: Int
   ) throws -> [SIMD4<Float>] {
@@ -2112,7 +2089,7 @@ public actor MetalVolumeExecutor {
     return unsafe Array(UnsafeBufferPointer(start: pointer, count: count))
   }
 
-  private func binary64Bytes(_ pixels: [SIMD4<Float>]) throws -> [UInt8] {
+  func binary64Bytes(_ pixels: [SIMD4<Float>]) throws -> [UInt8] {
     var bytes = [UInt8]()
     bytes.reserveCapacity(pixels.count * MemoryLayout<Double>.stride * 4)
     for pixel in pixels {
@@ -2135,7 +2112,7 @@ public actor MetalVolumeExecutor {
     return value
   }
 
-  private func allocatedBytes(_ buffers: [any MTLBuffer]) throws -> UInt64 {
+  func allocatedBytes(_ buffers: [any MTLBuffer]) throws -> UInt64 {
     var total: UInt64 = 0
     for buffer in buffers {
       guard let bytes = UInt64(exactly: buffer.allocatedSize) else {

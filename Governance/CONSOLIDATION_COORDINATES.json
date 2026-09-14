@@ -1,0 +1,14 @@
+{
+  "baseCommit": "0556ca1f1b4f0f66407c36aea8d7136016b72e3f",
+  "sourceCopiedFromLegacy": false,
+  "conceptualReuse": {
+    "sourceRepository": "RasterOneImage",
+    "sourceCommit": "9a64bc0c3d84b11740a9bd892e1ac3cb08ce6ec4",
+    "sourcePath": "Apps/OneImage-macOS/Sources/OneImageMac/MPRVolumeView+Geometry.swift",
+    "concept": "Continuous displayed-plane coordinates and original-volume applicability for interaction.",
+    "implementation": "Independent affine unit-basis inverse; half-open plane/voxel support; explicit nearest-plane endpoint policy.",
+    "tests": "Analytical rotated/reflected anisotropy, subpixels, integer compatibility, large offsets, extreme spacing, overflow, oblique support, nearest ties/endpoints/singletons."
+  },
+  "qualificationClaim": false,
+  "legacyDecommissioningClaim": false
+}

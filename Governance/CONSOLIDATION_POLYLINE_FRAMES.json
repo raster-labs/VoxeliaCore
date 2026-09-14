@@ -1,0 +1,108 @@
+{
+  "baseCommit": "74c800a78e4e480fd2ca12c3cb88df75e1553917",
+  "boundedArcStations": true,
+  "exactEndpointsPreserved": true,
+  "explicitInitialNormal": true,
+  "minimalTangentRotation": true,
+  "ambiguousReversalsRefused": true,
+  "checkedFiniteArithmetic": true,
+  "shaderArtifactsUnchanged": true,
+  "sourceCopiedFromLegacy": false,
+  "sourceSamplesChanged": false,
+  "rendererAdded": false,
+  "inputProfileExpanded": false,
+  "productAdopted": false,
+  "medicalApplicabilityEstablished": false,
+  "acceptanceClaim": false,
+  "releaseClaim": false,
+  "performanceQualification": false,
+  "sourceSHA256": {
+    "Sources/VoxeliaSpatial/Polyline3D.swift": "bde249c5dcf47d04388bfacdcba64a631552c8e915ddd26f12652011a20b83b7",
+    "Sources/VoxeliaSpatial/PolylineFrameField3D.swift": "4dc29cbcb644d7bba0ef590a8ae4f1c9f64e3529370b0cfc8f1d7ace9053fdf3",
+    "Tests/VoxeliaCoreFoundationTests/PolylineFrameFieldTests.swift": "87f3da50cc912ece44eaa0bb7cdbb94bbeb329fda0ec140de4ce94d1a8cdbe1e"
+  },
+  "verification": {
+    "status": "fullOwnerVerificationPassedDownstreamAdoptionPending",
+    "date": "2026-09-11T23:37:21.241639+00:00",
+    "ordinaryTestFunctionsReported": 549,
+    "ordinarySuites": 100,
+    "existingSkippedFunctions": 4,
+    "newSkips": 0,
+    "newSyntheticTestFunctions": 8,
+    "isolatedNativeTestsPassed": 4,
+    "isolatedOptimizedReleaseLifetimeTestsPassed": 2,
+    "focusedOptimizedReleaseTestsPassed": 13,
+    "focusedOptimizedReleaseSuites": 2,
+    "deterministicFrameRepetitions": 100,
+    "platformBuildsPassed": [
+      "macos",
+      "ios",
+      "ios-simulator",
+      "tvos",
+      "visionos"
+    ],
+    "shaderArtifactReplaysPassed": 5,
+    "successorCheckerTestsPassed": 5,
+    "localGates": {
+      "lint": {
+        "path": "/tmp/voxelia-core-polyline-final-verification/lint.json",
+        "sha256": "1147bd494cda055514908b71bbb3a7f4a7f7ef68bc2d3f16605e7a8e69102eb3"
+      },
+      "conformance": {
+        "path": "/tmp/voxelia-core-polyline-final-verification/conformance.json",
+        "sha256": "14d1fd6d32c0393f82f1a84281031e0a81e994d2d1bf6a28e9975038fd0da2df"
+      },
+      "build": {
+        "path": "/tmp/voxelia-core-polyline-final-verification/build.json",
+        "sha256": "303607ad5b05ba0e6a93089a3573ab53904d17d1355fe36ab675170977500ca0"
+      },
+      "test": {
+        "path": "/tmp/voxelia-core-polyline-final-verification/test.json",
+        "sha256": "a4f4c8f9433170a730fec97474526a700a1e1e2103a3365bdec2a93ce262d5e1"
+      },
+      "platform-probes": {
+        "path": "/tmp/voxelia-core-polyline-final-verification/platform-probes.json",
+        "sha256": "4bb71eff2bcd370f8fe1536d3aadddeab6d11142ed11e6500abf924b8a83911c"
+      },
+      "metal-artifact-replay": {
+        "path": "/tmp/voxelia-core-polyline-final-verification/metal-artifact-replay.json",
+        "sha256": "aa1110d14c1ff528068966275bff1a845096facf6147b3025f1991e5c11cf806"
+      },
+      "verify": {
+        "path": "/tmp/voxelia-core-polyline-final-verification/verify.json",
+        "sha256": "79b7dd0bfb5c336d5c77e52d9c0a615760e8bad002dba2d6be4a1b195fdc333d"
+      }
+    },
+    "fullRun": {
+      "path": "/tmp/voxelia-core-polyline-verify.log",
+      "sha256": "82fa6e32a93364df1ee0ee3e3d5d8f78f184776b09dee429ef57a3ced55efc35"
+    },
+    "fullRunResult": {
+      "path": "/tmp/voxelia-core-polyline-verify-result.json",
+      "sha256": "a335a0f0b11260cae5cb806fa12d6a9cd51c203b8398ab68ad5a3d014cba013f"
+    },
+    "focusedDebug": {
+      "path": "/tmp/voxelia-core-polyline-focused-final.log",
+      "sha256": "8893ac36f1dae7cf2e46f687aad47a1e5c822e2bae4c3a20140a58d05b184eee"
+    },
+    "focusedRelease": {
+      "path": "/tmp/voxelia-core-polyline-release-final.log",
+      "sha256": "d89988f9da9b0fc39dac6f6cec29478ef0de32b1cabea505ba0a6cfd253ed22c"
+    },
+    "focusedReleaseBuildOrigin": "Executed with --skip-build against the fresh support scratch immediately after the full owner primary optimized lifetime test. All final Swift sources were unchanged.",
+    "primaryToolchain": "Xcode 26.2",
+    "secondaryToolchain": "CommandLineTools Apple Swift 6.3.2 with Xcode 26.2 SDK",
+    "limitations": [
+      "No Medical source binding, CPR sampling, native CPR controls, input qualification or legacy exit is established.",
+      "Station distances are evaluated in binary64; the nominal uniform spacing and original endpoint retention are explicit.",
+      "Exact reversals and degenerate geometry refuse; no smoothing or anatomical roll is inferred.",
+      "Output count ceilings bound pure geometry payload; no GPU allocation or performance/memory qualification is claimed."
+    ]
+  },
+  "pending": "Medical source-bound centerlines, CPR interpretation and shared sampling, native controls, qualification and both original legacy exits.",
+  "legacyDifferences": [
+    "Uniform nominal arc stations redistribute the residual interval instead of retaining the legacy step and shorter final interval.",
+    "Initial reference direction is explicit rather than selecting a world axis inside the frame builder.",
+    "Minimal tangent rotation replaces repeated normal projection; exact reversal is refused."
+  ]
+}

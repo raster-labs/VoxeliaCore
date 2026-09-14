@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "milestone": "VOX-CONSOLIDATION-2026-09-08",
+  "capabilities": [
+    "C07",
+    "C14",
+    "C15"
+  ],
+  "entryCoreRevision": "8bd2c9b7dcaac5d8f73902d5219b15a4b66e650e",
+  "status": "owner-verified-medical-and-product-adoption-pending",
+  "sourceCopiedFromLegacy": false,
+  "qualificationClaim": false,
+  "liveProductAdoptionClaim": false,
+  "legacyDecommissioningClaim": false,
+  "scope": "Generic complete-support projection and explicitly bounded virtual source plane stacks; no sampling, rendering, anatomy, device or source-storage owner.",
+  "decisions": [
+    "Project the affine centre and absolute half-extents in a supplied frame. Distinguish sample-centre bounds from physical voxel support and refuse unrepresentable coordinates.",
+    "Fit x/y physical support with spacing no greater than explicit maxima; span projected sample centres in depth, retaining singleton axes. Count limits refuse instead of silently coarsening.",
+    "Construct grids on demand, reusing Core sampling-grid and depth contracts. Bind geometry and caller spacing/count policies in deterministic identities.",
+    "Preserve every existing production source, test, checker, shader, manifest and historical record. Append conceptual reuse and replay all predecessor lint/conformance checks at the exact entry revision."
+  ],
+  "remaining": [
+    "Medical anatomical framing and source applicability binding, then facade/product adoption.",
+    "Full visual, geometry, performance and memory qualification; both legacy production exits."
+  ],
+  "checks": [
+    {
+      "command": "TMPDIR=/tmp DEVELOPER_DIR=/Applications/Xcode-26.2.app/Contents/Developer bash Scripts/verify.sh",
+      "exitCode": 0,
+      "gates": [
+        "lint",
+        "conformance",
+        "build",
+        "test",
+        "platform-probes",
+        "metal-artifact-replay"
+      ],
+      "testRuns": [
+        {
+          "functions": 375,
+          "suites": 67
+        },
+        {
+          "functions": 1,
+          "suites": 1
+        },
+        {
+          "functions": 1,
+          "suites": 1
+        },
+        {
+          "functions": 1,
+          "suites": 1
+        },
+        {
+          "functions": 1,
+          "suites": 1
+        },
+        {
+          "functions": 1,
+          "suites": 1
+        },
+        {
+          "functions": 1,
+          "suites": 1
+        }
+      ],
+      "sourceLogSHA256": "5d7624e0fed92a7eaadeb2d55285572e0490dcc00e2a2e90f14ae41d23c2760d",
+      "reportSHA256": "a3e102bdbaf279b998b11a085eb201c9db99a4aa7fe9d46226ea218a921e7b82"
+    },
+    {
+      "command": "Strict Xcode 26.2 ScalarVolumePlaneStackTests Debug and Release",
+      "exitCode": 0,
+      "testFunctionsPerConfiguration": 8,
+      "debugLogSHA256": "acfc7d181d5c261b139d0afda05f9adc360e7c35b3de91dcf75bdc3cf4afa79f",
+      "releaseLogSHA256": "c9f3b24eb0d714ef76164457609e36b6af995b9f5f0d33676c00950279966318"
+    },
+    {
+      "command": "Reference-plane boundary mutation tests",
+      "exitCode": 0,
+      "testFunctions": 7,
+      "logSHA256": "bc8e6cb14ecaa458caee4f3b488fa22e61ccf9bcc2a1353da3ad3f85e41c89e1"
+    }
+  ],
+  "corrections": [
+    {
+      "description": "The initial test compile used an incorrect argument label for the existing viewport mapping API. Corrected to for:; production geometry did not change.",
+      "logSHA256": "4f1a278ee135a4e4d477ff6a40d69c06c913cfc7e4d6a8ad85d543ce3f6f239b"
+    }
+  ],
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/VoxelGridProjection.swift": "cf1c8f57eefb062c50e0531b8c9b25d8c1907a89755c6924de287c89d37cf68c",
+    "Sources/VoxeliaImaging/ScalarVolumePlaneStack.swift": "dfb3d5dd86a13db2bbf231fdc5da09296198b7bfa37915418f5556d4cda9d542",
+    "Tests/VoxeliaCoreFoundationTests/ScalarVolumePlaneStackTests.swift": "a25331ffdb44aa2df58158ef17e9838c9656e58588061c0b717edfeeffa774dd",
+    "Tools/consolidation_reference_check.py": "419bb80e382ef56850bb7069a8396a3c48b97fa662f56daa401839dc2a0fcfa6",
+    "Tools/Tests/test_consolidation_reference_check.py": "5e7a268a6bc2df36ba6721e5323480c57f0b3450bf0a06ed37f43f9c76d4b3c7",
+    "Scripts/lint.sh": "739cb1923edaf55e5e615d8d4fb6262d61686a729b00a84759fb18e79ef6cebc",
+    "Scripts/conformance.sh": "fac42438b20290db264c49cdf95ee90bd837f9bca90b5285b645c5bf0da5d56b"
+  }
+}
