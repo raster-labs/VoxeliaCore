@@ -1646,3 +1646,18 @@ external public client, successor checker and exact-predecessor replay. Complete
 full owner verification before downstream adoption. Product acquisition routing,
 transport controls, parent restart, all qualification and both legacy production
 exits remain required; no release or clinical claim follows from this increment.
+
+
+## Completed-path support-labeling performance
+
+The owner's 2026-09-14 direction prioritizes performance of completed Voxelia
+paths before RasterOneImage legacy removal. From Core 01a795dfbf02be4a06d37931da6fe0789b36b1d2,
+replace the internal per-voxel support-component traversal with exact row-span
+26-connectivity. Preserve threshold interpretation, stable component labels,
+dense/size/face reports, sentinel decisions, source values, public APIs, shader
+artifacts and graph. Queue one Int32 per fully labelled run; preserve cancellation
+and the existing voxel-count bound. Validate against independent pairwise
+connectivity and all existing public exclusion tests. Append Core concept reuse
+and successor checks; preserve and replay predecessor checks before adoption.
+Private-input profiling remains outside Core Git. No release or full performance
+qualification claim follows from this internal optimization.

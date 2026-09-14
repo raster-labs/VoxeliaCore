@@ -208,64 +208,12 @@ public enum ScalarVolumeSupportExclusion {
                 adoptedSentinelStoredValue: nil
             ))
         }
-        // 26-connected labelling with per-component size, dense count and
-        // the set of field faces it touches.
-        var labels = [Int32](repeating: 0, count: voxelCount)
-        var sizes = [Int]()
-        var denseCounts = [Int]()
-        var faces = [UInt8]()
-        var queue = [Int32]()
-        queue.reserveCapacity(1 << 16)
-        let nx = dimensions.x
-        let ny = dimensions.y
-        let nz = dimensions.z
-        let plane = nx * ny
-        for seed in 0..<voxelCount where flags[seed] != 0 && labels[seed] == 0 {
-            let label = Int32(sizes.count + 1)
-            var size = 0
-            var dense = 0
-            var touched: UInt8 = 0
-            queue.removeAll(keepingCapacity: true)
-            queue.append(Int32(seed))
-            labels[seed] = label
-            var head = 0
-            while head < queue.count {
-                if head & 0xFFFF == 0 { try Task.checkCancellation() }
-                let index = Int(queue[head])
-                head += 1
-                size += 1
-                if flags[index] & 2 != 0 { dense += 1 }
-                let x = index % nx
-                let y = (index / nx) % ny
-                let z = index / plane
-                if x == 0 { touched |= 1 }
-                if x == nx - 1 { touched |= 2 }
-                if y == 0 { touched |= 4 }
-                if y == ny - 1 { touched |= 8 }
-                if z == 0 { touched |= 16 }
-                if z == nz - 1 { touched |= 32 }
-                for dz in -1...1 {
-                    let nzIndex = z + dz
-                    if nzIndex < 0 || nzIndex >= nz { continue }
-                    for dy in -1...1 {
-                        let nyIndex = y + dy
-                        if nyIndex < 0 || nyIndex >= ny { continue }
-                        for dx in -1...1 {
-                            let nxIndex = x + dx
-                            if nxIndex < 0 || nxIndex >= nx { continue }
-                            let neighbour = (nzIndex * ny + nyIndex) * nx + nxIndex
-                            if flags[neighbour] != 0, labels[neighbour] == 0 {
-                                labels[neighbour] = label
-                                queue.append(Int32(neighbour))
-                            }
-                        }
-                    }
-                }
-            }
-            sizes.append(size)
-            denseCounts.append(dense)
-            faces.append(touched)
-        }
+        let nx = dimensions.x, ny = dimensions.y, nz = dimensions.z
+        let components = try ScalarSupportComponents.label(flags, dimensions: dimensions)
+        let labels = components.labels
+        let sizes = components.sizes
+        let denseCounts = components.denseCounts
+        let faces = components.faces
         let componentCount = sizes.count
         var primary = 0
         for component in 1..<componentCount where denseCounts[component] > denseCounts[primary] {

@@ -445,6 +445,22 @@
       "implementation": "Independent state machine using ScalarFrameTimeline directly, strict frame seek, failure-atomic finite-time validation and overflow-safe all-Int delta reduction. No legacy schedule, source interpretation, public error codes or implementation copied.",
       "sourceCopiedFromLegacy": false,
       "tests": "Independent boundary tables, anchored repetition, reverse pause/reconstruction, explicit once replay, all-Int steps, singleton/two-frame behavior and invalid-input state equality; external public API client."
+    },
+    {
+      "id": "C28-exact-support-span-labeling",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "01a795dfbf02be4a06d37931da6fe0789b36b1d2",
+      "sourcePaths": [
+        "Sources/VoxeliaImaging/ScalarVolumeSupportExclusion.swift"
+      ],
+      "sourceSHA256": {
+        "Sources/VoxeliaImaging/ScalarVolumeSupportExclusion.swift": "8bf57a12c8f33f7b8bcf783d098dc4e080c24e77c160d2db2b150a6fa6852de3"
+      },
+      "concept": "Existing Core 26-connected candidate components, dense counts, field-face membership and stable seed-order component identities.",
+      "destination": "VoxeliaImaging internal ScalarSupportComponents",
+      "implementation": "Row-span traversal independently labels complete contiguous runs before enqueueing them. Classification and public exclusion policy/output remain unchanged. Queue contains one Int32 per run, bounded by the prior per-voxel queue.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Independent pairwise Chebyshev-connectivity union-find, dense counts/face sets, solid-run queue bound, thin fields, cancellation, and unchanged public support-exclusion/sentinel suites."
     }
   ]
 }
