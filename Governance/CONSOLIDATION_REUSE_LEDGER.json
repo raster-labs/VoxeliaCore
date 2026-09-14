@@ -461,6 +461,22 @@
       "implementation": "Row-span traversal independently labels complete contiguous runs before enqueueing them. Classification and public exclusion policy/output remain unchanged. Queue contains one Int32 per run, bounded by the prior per-voxel queue.",
       "sourceCopiedFromLegacy": false,
       "tests": "Independent pairwise Chebyshev-connectivity union-find, dense counts/face sets, solid-run queue bound, thin fields, cancellation, and unchanged public support-exclusion/sentinel suites."
+    },
+    {
+      "id": "C42-exact-gradient-preparation",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "be5f017fa788633012215eef0946969622b0f350",
+      "sourcePaths": [
+        "Sources/VoxeliaMetal/MetalGradientField.swift"
+      ],
+      "sourceSHA256": {
+        "Sources/VoxeliaMetal/MetalGradientField.swift": "bea4b6e781c5c9d0a6d930cc5accc743a6b4e457346e81770ec19949928b97c5"
+      },
+      "concept": "Existing axis-ordered exclusion-aware seven-tap gradient field; preserve each line arithmetic and source plane.",
+      "destination": "VoxeliaMetal internal MetalGradientField",
+      "implementation": "Cache-friendly independent-line order and at most four synchronous workers with bounded per-line scratch and cancellation between batches.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Frozen Core predecessor bit patterns, exclusions, extreme finite values, source preservation, repeated parallel execution, cancellation, and existing independent tensor/GPU witnesses."
     }
   ]
 }

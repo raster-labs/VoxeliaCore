@@ -1661,3 +1661,18 @@ connectivity and all existing public exclusion tests. Append Core concept reuse
 and successor checks; preserve and replay predecessor checks before adoption.
 Private-input profiling remains outside Core Git. No release or full performance
 qualification claim follows from this internal optimization.
+
+
+## Completed-path gradient preparation performance
+
+The owner's 2026-09-14 instruction to complete loading and interaction performance
+authorizes this successor from Core be5f017fa788633012215eef0946969622b0f350. Optimize the
+existing internal lighting-field preparation using cache-friendly independent
+line traversal and no more than four synchronous workers. Preserve axis order,
+per-line arithmetic, exact source and filtered bits, exclusion, boundaries, public
+contracts and every shader artifact. Bound scratch to four longest-axis Float
+lines; join each batch before cancellation or the next axis. No partial resident
+publication is permitted. Preserve historical checks, append Core reuse and exact
+predecessor references, and run full owner verification before product adoption.
+Real-input measurements stay in product-side private-input tooling, never Core
+fixtures. This is not broader qualification or release authorization.

@@ -8,6 +8,7 @@
   #error("VoxeliaMetal requires Apple Silicon ARM64.")
 #endif
 
+import Dispatch
 import VoxeliaImaging
 import VoxeliaRendering
 
@@ -38,30 +39,56 @@ enum MetalGradientField {
     }
     let extents = [dimensions.x, dimensions.y, dimensions.z]
     let strides = [1, dimensions.x, dimensions.x * dimensions.y]
-    var line = [Float](repeating: 0, count: max(dimensions.x, dimensions.y, dimensions.z))
-    // Axis order is part of the definition where exclusion changes coverage.
-    // Each pass leaves excluded centres untouched and renormalizes included
-    // neighbours. A later pass cannot fill a hole or read across it as data.
+    let shared = unsafe IndependentLines(samples: samples)
+    // Each worker touches whole disjoint lines. No line reads another line
+    // within a pass; the synchronous barrier completes one axis before the next.
+    // Four fixed workers bound scratch to four longest-axis Float lines.
+    let workerCount = count >= 1_048_576 ? 4 : 1
+    let linesPerWorker = 256
     for axis in 0..<3 {
       let stride = strides[axis]
       let extent = extents[axis]
-      let other = (axis + 1) % 3
-      let last = (axis + 2) % 3
-      for outer in 0..<extents[last] {
+      let other = axis == 0 ? 1 : 0
+      let last = axis == 2 ? 1 : 2
+      let lineCount = extents[other] * extents[last]
+      for first in Swift.stride(from: 0, to: lineCount, by: workerCount * linesPerWorker) {
         try Task.checkCancellation()
-        for inner in 0..<extents[other] {
-          let base = count + outer * strides[last] + inner * strides[other]
-          for position in 0..<extent {
-            line[position] = unsafe samples[base + position * stride]
-          }
-          for position in 0..<extent where line[position].isFinite {
-            unsafe samples[base + position * stride] = filtered(line, at: position, extent: extent)
+        let process: @Sendable (Int) -> Void = { worker in
+          let start = first + worker * linesPerWorker
+          let end = min(start + linesPerWorker, lineCount)
+          guard start < end else { return }
+          var line = [Float](repeating: 0, count: extent)
+          for ordinal in start..<end {
+            let base = count + (ordinal / extents[other]) * strides[last]
+              + (ordinal % extents[other]) * strides[other]
+            unsafe shared.filterLine(base: base, stride: stride, line: &line)
           }
         }
+        if workerCount == 1 { process(0) }
+        else { DispatchQueue.concurrentPerform(iterations: workerCount, execute: process) }
+      }
+    }
+    try Task.checkCancellation()
+  }
+
+  /// Sendability is limited to synchronous, disjoint-line workers above.
+  /// The caller owns the buffer until all workers join; the source plane is read-only.
+  @unsafe
+  private struct IndependentLines: @unchecked Sendable {
+    let samples: UnsafeMutableBufferPointer<Float>
+
+    @unsafe
+    func filterLine(base: Int, stride: Int, line: inout [Float]) {
+      for position in line.indices {
+        line[position] = unsafe samples[base + position * stride]
+      }
+      for position in line.indices where line[position].isFinite {
+        unsafe samples[base + position * stride] = filtered(line, at: position, extent: line.count)
       }
     }
   }
 
+  @inline(__always)
   private static func filtered(_ line: [Float], at position: Int, extent: Int) -> Float {
     let weights: [Double] = [1, 6, 15, 20, 15, 6, 1]
     let anchor = Double(line[position])
