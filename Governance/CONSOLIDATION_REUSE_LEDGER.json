@@ -477,6 +477,20 @@
       "implementation": "Cache-friendly independent-line order and at most four synchronous workers with bounded per-line scratch and cancellation between batches.",
       "sourceCopiedFromLegacy": false,
       "tests": "Frozen Core predecessor bit patterns, exclusions, extreme finite values, source preservation, repeated parallel execution, cancellation, and existing independent tensor/GPU witnesses."
+    },
+    {
+      "id": "C43-contiguous-scalar-preparation",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "9d13561bebb456fd1ac8a60dbc8aa3170b48d460",
+      "sourcePaths": [
+        "Sources/VoxeliaMetal/MetalScalarFieldSource.swift",
+        "Sources/VoxeliaMetal/MetalVolumeResidency.swift"
+      ],
+      "concept": "D83 validated immutable contiguous-byte traversal and existing scalar conversion checks.",
+      "destination": "VoxeliaMetal internal MetalScalarFieldSource",
+      "implementation": "Borrow immutable bytes once and advance by validated interleaved voxel stride. Preserve both preflight validation and final-buffer fill without intermediate source allocation.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Independent packed integer values and frozen predecessor; six encodings, both endian orders, all components, shifted significant bits, exclusions, exact device bits, cancellation and bounded synthetic timing."
     }
   ]
 }

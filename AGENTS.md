@@ -1676,3 +1676,20 @@ publication is permitted. Preserve historical checks, append Core reuse and exac
 predecessor references, and run full owner verification before product adoption.
 Real-input measurements stay in product-side private-input tooling, never Core
 fixtures. This is not broader qualification or release authorization.
+
+
+## Contiguous scalar-field loading performance
+
+The owner's 2026-09-15 request to fix loading of a 2,580-image MPR volume
+supports this bounded successor from Core 9d13561bebb456fd1ac8a60dbc8aa3170b48d460.
+Replace only the internal scalar-field upload traversal with a linear scan of
+the already validated immutable contiguous layout. Preserve component selection,
+byte order, significant bits, signed interpretation, exclusions, pipeline and
+wide-scalar exactness checks, cancellation cadence, both validation and fill
+passes, source identity, reservation/publication ordering and all shader bytes.
+No new source buffer, public API, decoder, source authority or fallback is added.
+Reuse Core's D83 contiguous-buffer traversal concept. Test all supported integer
+encodings, endian orders and component counts against independent packed inputs
+and the exact frozen predecessor. Keep historical gates intact and replay the
+predecessor; full owner verification precedes adoption. Private clinical profiling
+stays outside this owner repository. No release or clinical qualification claim.

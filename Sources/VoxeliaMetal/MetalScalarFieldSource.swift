@@ -64,36 +64,53 @@ struct MetalScalarFieldSource: Sendable {
 
   private func forEachSample(_ body: (Int, Float) throws -> Void) throws {
     let volume = field.volume
-    let d = volume.layout.dimensions
-    var index = 0
-    for z in 0..<d.z {
-      for y in 0..<d.y {
-        for x in 0..<d.x {
-          if index & 255 == 0 { try Task.checkCancellation() }
-          let stored = try volume.storedInteger(x: x, y: y, z: z, component: component)
-          let value: Double?
-          if volume.storedValueExclusion.excludes(stored) {
-            value = nil
-          } else if case .pipeline(let pipeline) = values {
-            value = try pipeline.apply(toStoredValue: stored)
-          } else {
-            value = Double(stored)
-          }
-          let converted: Float
-          if let value {
-            converted = Float(value)
-            guard converted.isFinite else {
-              throw MetalContractError.deviceScalarConversionNotFinite
-            }
-            if volume.layout.encoding.bytesPerComponent == 4 {
-              try MetalWideScalarConversion.requireExact(value, converted: converted)
-            }
-          } else {
-            converted = MetalScalarSampleEncoding.excluded
-          }
-          try body(index, converted)
-          index += 1
+    let layout = volume.layout
+    let count = layout.voxelCount
+    let bytesPerComponent = layout.componentStrideBytes
+    let lowBit = UInt32(volume.significantBits.highBit + 1 - volume.significantBits.bitsStored)
+    let bitsStored = volume.significantBits.bitsStored
+    let mask = UInt32((UInt64(1) << UInt64(bitsStored)) - 1)
+    let signBit = UInt32(1) << UInt32(bitsStored - 1)
+    let signedRange = Int64(1) << Int64(bitsStored)
+    let littleEndian = volume.byteOrder == .littleEndian
+    // NativeScalarVolume proves exact storage length and contiguous strides;
+    // init validates the component. Walking that immutable layout needs no
+    // per-voxel XYZ arithmetic, allocation, or additional source buffer.
+    try unsafe volume.storage.withUnsafeBytes { bytes in
+      var offset = component * bytesPerComponent
+      for index in 0..<count {
+        if index & 255 == 0 { try Task.checkCancellation() }
+        var raw: UInt32 = 0
+        for byte in 0..<bytesPerComponent {
+          let shift = littleEndian ? byte * 8 : (bytesPerComponent - 1 - byte) * 8
+          raw |= unsafe UInt32(bytes[offset + byte]) << UInt32(shift)
         }
+        let significant = (raw >> lowBit) & mask
+        let stored = layout.encoding.isSigned && significant & signBit != 0
+          ? Int64(significant) - signedRange : Int64(significant)
+        let value: Double?
+        if volume.storedValueExclusion.excludes(stored) {
+          value = nil
+        } else if case .pipeline(let pipeline) = values {
+          value = try pipeline.apply(toStoredValue: stored)
+        } else {
+          value = Double(stored)
+        }
+        let converted: Float
+        if let value {
+          converted = Float(value)
+          guard converted.isFinite else {
+            throw MetalContractError.deviceScalarConversionNotFinite
+          }
+          if volume.layout.encoding.bytesPerComponent == 4 {
+            try MetalWideScalarConversion.requireExact(value, converted: converted)
+          }
+        } else {
+          converted = MetalScalarSampleEncoding.excluded
+        }
+        try body(index, converted)
+        // Do not advance past the last component of the final voxel.
+        if index + 1 < count { offset += layout.xStrideBytes }
       }
     }
     try Task.checkCancellation()
