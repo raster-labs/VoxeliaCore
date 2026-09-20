@@ -491,6 +491,20 @@
       "implementation": "Borrow immutable bytes once and advance by validated interleaved voxel stride. Preserve both preflight validation and final-buffer fill without intermediate source allocation.",
       "sourceCopiedFromLegacy": false,
       "tests": "Independent packed integer values and frozen predecessor; six encodings, both endian orders, all components, shifted significant bits, exclusions, exact device bits, cancellation and bounded synthetic timing."
+    },
+    {
+      "id": "C44-simultaneous-camera-rotation",
+      "sourceRepository": "RasterOneImage",
+      "sourceCommit": "ab6904ead4246f20b8dbece203ee5f5c053e22f4",
+      "sourcePaths": ["Packages/OneVoxeliaRender/Sources/OneVoxeliaRender/OneVoxeliaCameraTumble.swift"],
+      "sourceSHA256": {
+        "Packages/OneVoxeliaRender/Sources/OneVoxeliaRender/OneVoxeliaCameraTumble.swift": "e7a26405e4109d89896ed83b49653a17a8b4efb37aec7a383e95357de9088a96"
+      },
+      "concept": "Simultaneous rotation vector in the camera column/up plane, preserving the finite ray midpoint and raster aspect.",
+      "destination": "VoxeliaRendering ParallelRenderCamera.tumbled",
+      "implementation": "Independently authored using Core checked vector rotations and scale-safe axis coefficients; no product limits, input mapping, gesture code or copied source.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Independent analytic diagonal pose, straight-vector subdivision, reversal, odd/even/singleton anisotropic rasters, repeated orthonormality/midpoint preservation, zero identity and nonfinite/overflow refusals."
     }
   ]
 }

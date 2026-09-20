@@ -1693,3 +1693,25 @@ encodings, endian orders and component counts against independent packed inputs
 and the exact frozen predecessor. Keep historical gates intact and replay the
 predecessor; full owner verification precedes adoption. Private clinical profiling
 stays outside this owner repository. No release or clinical qualification claim.
+
+## Segmentation completion camera ownership
+
+The owner's 2026-09-20 authorization for coordinated Core, Medical and Adapter
+changes supports this additive successor from Core
+d180b72d588fa8344c9631a781da14e492d2041a. Core owns a simultaneous camera-basis
+rotation about the central finite ray midpoint. Preserve ordered yaw/pitch and
+all prior runtime files, tests, graph and shader artifacts. Product callers retain
+gesture recognition, signs, limits, zoom policy and batching. Reimplement the
+rotation concept with checked Core geometry; do not copy product source.
+Append item-level conceptual provenance, independent analytic/invariant/refusal
+tests and a successor checker with exact predecessor replay. Full owner
+verification must precede downstream pin adoption. This does not qualify clinical
+use, interaction cadence, performance, a release or the whole segmentation goal.
+
+The missing secondary Xcode is an environment failure, not a passed witness.
+The existing explicit standalone-toolchain option may additionally recognize the
+current `usr/lib/swift/macosx/testing` layout, binding that compiler's modules and
+runtime. Preserve the default and historical framework branches, argument/exit
+propagation, distinct scratch directories and both optimized witness executions.
+Test both layouts independently, retain failed attempts, and identify the actual
+secondary compiler/SDK rather than claiming an unavailable version was verified.
