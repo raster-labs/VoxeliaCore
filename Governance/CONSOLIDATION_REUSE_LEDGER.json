@@ -505,6 +505,17 @@
       "implementation": "Independently authored using Core checked vector rotations and scale-safe axis coefficients; no product limits, input mapping, gesture code or copied source.",
       "sourceCopiedFromLegacy": false,
       "tests": "Independent analytic diagonal pose, straight-vector subdivision, reversal, odd/even/singleton anisotropic rasters, repeated orthonormality/midpoint preservation, zero identity and nonfinite/overflow refusals."
+    },
+    {
+      "id": "C45-bounded-mask-membership-editing",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "ec36da489b5b580cb7797fe521942cc2ca907612",
+      "sourcePaths": ["Sources/VoxeliaImaging/BinaryVoxelMask.swift", "Sources/VoxeliaCore/CanonicalDigest.swift", "Sources/VoxeliaImaging/ScalarMaskGenerationContracts.swift"],
+      "concept": "Existing immutable packed binary masks, checked voxel coordinates and streaming canonical operation identity.",
+      "destination": "VoxeliaImaging BinaryVoxelMask.applying",
+      "implementation": "Independently authored ordered membership assignment with complete coordinate preflight, caller edit ceiling, one packed output, cancellation and unchanged original geometry. No gesture, medical, review or persistence policy.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Independent three-dimensional packed-byte expectations, duplicate last-write order, partial-byte padding, unchanged input, content versus operation identity, budget-independent identity, coordinate and budget refusals, pre-cancellation."
     }
   ]
 }

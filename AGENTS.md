@@ -1715,3 +1715,16 @@ runtime. Preserve the default and historical framework branches, argument/exit
 propagation, distinct scratch directories and both optimized witness executions.
 Test both layouts independently, retain failed attempts, and identify the actual
 secondary compiler/SDK rather than claiming an unavailable version was verified.
+
+## Segmentation completion bounded membership editing
+
+The owner's coordinated-repository authorization extends the additive candidate
+from ec36da489b5b580cb7797fe521942cc2ca907612 to exact index-space binary membership
+assignments. Core owns ordered membership, packed storage, geometry preservation,
+bounded work/output, cancellation and deterministic provenance. Medical owns source
+assessment; the app owns brush gestures, transactions, history and review. Preserve
+all historical source/tests/checkers, dependency graph and shader artifacts. Reuse
+the existing packed-mask and canonical digest contracts with item-level provenance,
+independent synthetic witnesses and an additive successor checker with predecessor
+replay. Complete owner verification before downstream pin adoption. This is not
+full segmentation, clinical, performance or release qualification.

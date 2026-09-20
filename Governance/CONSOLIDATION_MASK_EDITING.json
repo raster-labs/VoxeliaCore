@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0.0",
+  "baseCommit": "ec36da489b5b580cb7797fe521942cc2ca907612",
+  "additiveAPI": true,
+  "originalGeometryPreserved": true,
+  "orderedAssignments": true,
+  "productPolicyIncluded": false,
+  "shaderArtifactsUnchanged": true,
+  "qualificationClaim": false,
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/BinaryMaskMembershipEditing.swift": "8a551355b73788fde916fbbcab94697fe892fa33caa3c2057ad07f5e5598aa55",
+    "Tests/VoxeliaCoreFoundationTests/BinaryMaskMembershipEditingTests.swift": "978f8ca6019331303d07350a54e7fa6fc014092364aa8ee5e02467d182b78ce1"
+  }
+}
