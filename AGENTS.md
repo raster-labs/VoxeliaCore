@@ -1728,3 +1728,17 @@ the existing packed-mask and canonical digest contracts with item-level provenan
 independent synthetic witnesses and an additive successor checker with predecessor
 replay. Complete owner verification before downstream pin adoption. This is not
 full segmentation, clinical, performance or release qualification.
+
+## Segmentation completion planar brush geometry
+
+The same coordinated-owner authorization extends the additive candidate from
+0ec2fa544543463ee4ebc618226090dfb3b9a631 with neutral planar stroke geometry.
+Core owns continuous capsule membership, explicit depth-band tests, source-grid
+enumeration, deterministic assignment order and checked work/output ceilings.
+Medical still owns source/assessment/plane applicability. Product code owns
+gesture capture, stale presentation refusal, transaction history and review.
+Preserve historical runtime/tests/checkers, graph and shaders. Append conceptual
+reuse, numerical/refusal/cancellation witnesses and exact-predecessor successor
+verification. Full owner verification is required before dependency adoption.
+The initial bounded scan is not a latency or large-volume qualification claim;
+candidate pruning and broader brush qualification remain required work.

@@ -516,6 +516,17 @@
       "implementation": "Independently authored ordered membership assignment with complete coordinate preflight, caller edit ceiling, one packed output, cancellation and unchanged original geometry. No gesture, medical, review or persistence policy.",
       "sourceCopiedFromLegacy": false,
       "tests": "Independent three-dimensional packed-byte expectations, duplicate last-write order, partial-byte padding, unchanged input, content versus operation identity, budget-independent identity, coordinate and budget refusals, pre-cancellation."
+    },
+    {
+      "id": "C46-planar-voxel-brush-stroke",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "0ec2fa544543463ee4ebc618226090dfb3b9a631",
+      "sourcePaths": ["Sources/VoxeliaSpatial/SpatialClipping.swift", "Sources/VoxeliaSpatial/OutwardInterval.swift", "Sources/VoxeliaImaging/CalibrationAndGeometry.swift", "Sources/VoxeliaImaging/BinaryMaskMembershipEditing.swift"],
+      "concept": "Checked frame projection, world voxel centres, scale-normalized geometric distance, outward interval arithmetic and bounded ordered membership assignments.",
+      "destination": "VoxeliaImaging PlanarVoxelBrushStroke",
+      "implementation": "Independent continuous planar capsule union with explicit closed depth band, conservative forward-interval subdivision and unique x-fastest assignments. No rounded inverse, geometric epsilon, UI gesture or medical applicability policy; no source copied from the product brush engine.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Analytic continuous-path and endpoint coverage, repeated points, physical radius on rotated anisotropic grids, oblique depth, exact work/output bounds, invalid/extreme numerical input, pre-cancellation, full-grid equivalence across 48 boundary/geometry combinations and sparse candidate count. Full owner verification is pending."
     }
   ]
 }
