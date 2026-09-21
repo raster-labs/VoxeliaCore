@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0.0",
+  "baseCommit": "0b01337ed862810216f34de42572b24577314532",
+  "exactStoredBytes": true,
+  "immutableSourceReads": true,
+  "domainMeaning": false,
+  "productAdopted": false,
+  "qualificationClaim": false,
+  "verification": "Seven focused tests and four checker mutation groups passed. Full owner run passed lint, exact-predecessor conformance, build, 685 tests in 126 suites, five isolated native witnesses, primary optimized lifetime witness, all platform probes and shader replay. Its aggregate remains failed because the secondary toolchain selected an absent Xcode SDK path. Supplementary Swift6.2.4 optimized lifetime replay with Xcode26.2 SDK passed and its exact-one-case xUnit validator passed. No product, clinical or release qualification claim.",
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/ScalarByteEditing.swift": "6036fef3c1c60ff5dcf6f247ce7db44056715f2037781c52f644f08fbcc5cb77",
+    "Sources/VoxeliaImaging/ScalarBytePlaneCopy.swift": "8179ab32810d9532c00bec1b1fa3e805e8cbde5bad307b50517a0f35fb275d47",
+    "Tests/VoxeliaCoreFoundationTests/ScalarByteEditingTests.swift": "0cf35ca0c498ee8a0e4baf35a09bc020ef148e0153b21ca3cf6a1d40e9081df9",
+    "Tests/VoxeliaCoreFoundationTests/ScalarBytePlaneCopyTests.swift": "57c052446844fe4d16365af30dae4ab9e3a3eb8d83511757ad1804bf2f1e3a1a"
+  }
+}

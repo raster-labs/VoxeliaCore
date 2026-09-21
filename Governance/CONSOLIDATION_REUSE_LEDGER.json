@@ -560,6 +560,17 @@
       "implementation": "Reuse mask membership/depth reduction, exact scalar/assessment sampling and the existing controls allocation. Preserve absent-order behavior, visibility and source alpha. No new renderer, conversion or lifetime owner.",
       "sourceCopiedFromLegacy": false,
       "tests": "Exact forward/reverse pixels, missing/duplicate/domain/overflow refusal, legacy behavior, 17 resident GPU plane/row/nearest/linear/coverage variants, packet-byte accounting and five rebuilt/replayed shaders. Full owner verification pending; no product or release qualification."
+    },
+    {
+      "id": "C50-scalar-byte-editing",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "0b01337ed862810216f34de42572b24577314532",
+      "sourcePaths": ["Sources/VoxeliaImaging/BinaryMaskMembershipEditing.swift", "Sources/VoxeliaImaging/BinaryMaskPlaneCopy.swift", "Sources/VoxeliaImaging/NativeScalarVolume.swift", "Sources/VoxeliaStorage/ImmutableByteStorage.swift"],
+      "concept": "Bounded immutable ordered byte assignments and original-source plane copying.",
+      "destination": "VoxeliaImaging ScalarByteEditing and ScalarBytePlaneCopy",
+      "implementation": "Independent byte operations using established layout bounds, canonical digests and adopted storage. Shared representation and output construction. No fractional semantics, assessment inference, source conversion or expanded per-voxel copy edit list.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Exact values, assignment order, every copy axis, unchanged parent/interpretation, provenance, budgets, coordinate boundaries and cancellation. Draft; successor and full owner gates pending."
     }
   ]
 }

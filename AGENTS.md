@@ -1830,3 +1830,15 @@ legacy absent-order behavior and historical evidence. A standalone order contrac
 does not establish renderer support. Request binding, CPU/GPU parity, bounded
 work/resources, shader replay, successor governance and full owner verification
 are required before publication or downstream adoption.
+
+## Segmentation completion exact scalar-byte editing
+
+The coordinated-owner goal permits an additive successor from
+0b01337ed862810216f34de42572b24577314532 for bounded immutable stored-byte
+assignments and same-grid plane copying. Core owns exact values, coordinate/work/
+output admission, cancellation and ordered provenance. Medical owns meaning,
+maximum and assessment; product owns gestures, histories and publication.
+Preserve historical runtime/tests/checkers, graph and shader artifacts. Append
+item-level reuse and independent tests, then successor governance and exact
+predecessor replay. Complete owner/platform gates before publication or adoption.
+Draft focused-test passage alone establishes neither adoption nor qualification.
