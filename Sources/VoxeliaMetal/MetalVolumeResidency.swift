@@ -103,6 +103,7 @@ public struct MetalVolumeResidencySnapshot: Hashable, Sendable {
   public let residentVolumeCount: Int
   public let residentScalarFieldCount: Int
   public let residentMaskDataCount: Int
+  public let residentScalarOverlayDataCount: Int
   public let activeUseCount: Int
   public let requestedResidentBytes: UInt64
   public let accountedResidentBytes: UInt64
@@ -405,6 +406,14 @@ public actor MetalVolumeResidency {
       dataIdentity: source.identity, generation: resource.generation, deviceRegistryID: device.registryID)
   }
 
+  public func publishScalarOverlayData(_ overlays: RenderScalarPlaneOverlays,
+    maximumByteCount: Int) async throws -> MetalResidentScalarOverlayDataHandle {
+    let source = try MetalScalarOverlaySource(overlays, maximumByteCount: maximumByteCount)
+    let resource = try await publishImmutableField(source, slot: .scalarOverlayData(source.identity))
+    return try MetalResidentScalarOverlayDataHandle(residencyIdentity: residencyIdentity,
+      dataIdentity: source.identity, generation: resource.generation, deviceRegistryID: device.registryID)
+  }
+
   private func immutableResourceIdentity(slot: MetalResidentResourceSlot,
     input: VoxeliaDigest, generation: UInt64) throws -> MetalResidentResourceIdentity {
     switch slot {
@@ -413,6 +422,9 @@ public actor MetalVolumeResidency {
         sourceIdentity: input, generation: generation, deviceRegistryID: device.registryID).resourceIdentity
     case .maskData:
       return try MetalResidentMaskDataHandle(residencyIdentity: residencyIdentity,
+        dataIdentity: input, generation: generation, deviceRegistryID: device.registryID).resourceIdentity
+    case .scalarOverlayData:
+      return try MetalResidentScalarOverlayDataHandle(residencyIdentity: residencyIdentity,
         dataIdentity: input, generation: generation, deviceRegistryID: device.registryID).resourceIdentity
     case .volume: throw MetalContractError.residentVolumeAccountingMismatch
     }
@@ -495,6 +507,12 @@ public actor MetalVolumeResidency {
     return try await preflightImmutableField(source, slot: .maskData(source.identity))
   }
 
+  public func preflightScalarOverlayData(_ overlays: RenderScalarPlaneOverlays,
+    maximumByteCount: Int) async throws -> ResourceFootprint {
+    let source = try MetalScalarOverlaySource(overlays, maximumByteCount: maximumByteCount)
+    return try await preflightImmutableField(source, slot: .scalarOverlayData(source.identity))
+  }
+
   private func preflightImmutableField(_ source: some MetalResidentUploadSource,
     slot: MetalResidentResourceSlot) async throws -> ResourceFootprint {
     try Task.checkCancellation()
@@ -554,6 +572,16 @@ public actor MetalVolumeResidency {
     else {
       throw missingOrEvicted(for: handle.resourceIdentity)
     }
+    return observation
+  }
+
+  public func clear(_ handle: MetalResidentScalarOverlayDataHandle) async throws
+    -> MetalVolumeEvictionObservation {
+    guard !isClosed else { throw MetalContractError.residentVolumeSessionClosed }
+    guard !isPublishing, !isEvictingAll else { throw MetalContractError.residentVolumeDuplicate }
+    guard let observation = try await evictResource(in: handle.resourceIdentity.slot,
+      reason: .explicitClear, expectedHandle: handle.resourceIdentity)
+    else { throw missingOrEvicted(for: handle.resourceIdentity) }
     return observation
   }
 
@@ -698,6 +726,9 @@ public actor MetalVolumeResidency {
       residentMaskDataCount: entries.filter {
         if case .maskData = $0.key { $0.value.buffer != nil } else { false }
       }.count,
+      residentScalarOverlayDataCount: entries.filter {
+        if case .scalarOverlayData = $0.key { $0.value.buffer != nil } else { false }
+      }.count,
       activeUseCount: entries.values.reduce(0) { $0 + $1.activeUses.count },
       requestedResidentBytes: totalRequestedBytes,
       accountedResidentBytes: totalAccountedBytes,
@@ -751,6 +782,14 @@ public actor MetalVolumeResidency {
       handle.resourceIdentity, expectedInputIdentity: expectedDataIdentity,
       expectedDeviceRegistryID: expectedDeviceRegistryID,
       expectedLedgerIdentity: expectedLedgerIdentity)
+    return .init(residencyIdentity: residencyIdentity, handle: handle, useIdentity: use)
+  }
+
+  func acquire(_ handle: MetalResidentScalarOverlayDataHandle,
+    expectedDataIdentity: VoxeliaDigest, expectedDeviceRegistryID: UInt64,
+    expectedLedgerIdentity: ResourceLedgerIdentity) throws -> MetalResidentScalarOverlayDataUseToken {
+    let use = try acquireResource(handle.resourceIdentity, expectedInputIdentity: expectedDataIdentity,
+      expectedDeviceRegistryID: expectedDeviceRegistryID, expectedLedgerIdentity: expectedLedgerIdentity)
     return .init(residencyIdentity: residencyIdentity, handle: handle, useIdentity: use)
   }
 
@@ -842,6 +881,12 @@ public actor MetalVolumeResidency {
     return .init(useToken: useToken, buffer: buffer, actualAllocatedBytes: bytes)
   }
 
+  func borrow(_ useToken: MetalResidentScalarOverlayDataUseToken) throws -> MetalResidentScalarOverlayDataLease {
+    let (buffer, bytes) = try borrowResource(useToken.handle.resourceIdentity,
+      owner: useToken.residencyIdentity, useIdentity: useToken.useIdentity)
+    return .init(useToken: useToken, buffer: buffer, actualAllocatedBytes: bytes)
+  }
+
   private func borrowResource(
     _ handle: MetalResidentResourceIdentity,
     owner: MetalVolumeResidencyIdentity, useIdentity: UInt64
@@ -868,6 +913,11 @@ public actor MetalVolumeResidency {
   func release(_ useToken: MetalResidentMaskDataUseToken) async throws {
     try await releaseResourceUse(
       useToken.handle.resourceIdentity,
+      owner: useToken.residencyIdentity, useIdentity: useToken.useIdentity)
+  }
+
+  func release(_ useToken: MetalResidentScalarOverlayDataUseToken) async throws {
+    try await releaseResourceUse(useToken.handle.resourceIdentity,
       owner: useToken.residencyIdentity, useIdentity: useToken.useIdentity)
   }
 
@@ -915,10 +965,13 @@ public actor MetalVolumeResidency {
       case (.volume, .volume): false
       case (.volume, _): true
       case (_, .volume): false
-      case (.scalarField(let a), .scalarField(let b)), (.maskData(let a), .maskData(let b)):
+      case (.scalarField(let a), .scalarField(let b)), (.maskData(let a), .maskData(let b)),
+        (.scalarOverlayData(let a), .scalarOverlayData(let b)):
         a.bytes.lexicographicallyPrecedes(b.bytes)
       case (.scalarField, .maskData): true
       case (.maskData, .scalarField): false
+      case (.scalarOverlayData, _): false
+      case (_, .scalarOverlayData): true
       }
     }
     // Mark the complete captured set before awaiting any borrower. No later

@@ -38,8 +38,10 @@ public struct ScalarPlaneExecutionResult: Hashable, Sendable {
     let (maximum, overflow) = UInt64(request.viewport.pixelCount).multipliedReportingOverflow(
       by: UInt64(request.sampling.depth.sampleCount))
     let maskSamples = try request.masking?.maximumSampleCount(pixelCount: request.viewport.pixelCount) ?? 0
-    let (totalMaximum, totalOverflow) = maximum.addingReportingOverflow(UInt64(maskSamples))
-    guard !overflow, !totalOverflow else { throw ScalarPlaneContractError.workOverflow }
+    let overlaySamples = try request.scalarOverlays?.maximumSampleCount(pixelCount: request.viewport.pixelCount) ?? 0
+    let (extraSamples, extraOverflow) = UInt64(maskSamples).addingReportingOverflow(UInt64(overlaySamples))
+    let (totalMaximum, totalOverflow) = maximum.addingReportingOverflow(extraSamples)
+    guard !overflow, !totalOverflow, !extraOverflow else { throw ScalarPlaneContractError.workOverflow }
     try RenderResult.validateOutput(
       output, viewport: request.viewport, profile: request.outputProfile,
       intent: request.outputIntent, maximumSamples: totalMaximum, accountedSamples: accountedSamples)

@@ -607,16 +607,19 @@ public final class MetalRenderSession {
   /// planning belong to the supplied request; no volume scene is manufactured.
   public func submit(plane: ScalarPlaneRenderRequest, residentField: MetalResidentScalarFieldHandle,
     maximumSampleCount: UInt64, presentationEvidence: RenderPresentationEvidence = .onGlass,
-    residentMaskData: MetalResidentMaskDataHandle? = nil) async throws -> MetalScalarPlaneDirectPresentationDecision {
+    residentMaskData: MetalResidentMaskDataHandle? = nil,
+    residentScalarOverlayData: MetalResidentScalarOverlayDataHandle? = nil) async throws -> MetalScalarPlaneDirectPresentationDecision {
     try await submit(raster: plane.rasterRequest, residentField: residentField,
-      maximumSampleCount: maximumSampleCount, presentationEvidence: presentationEvidence, residentMaskData: residentMaskData)
+      maximumSampleCount: maximumSampleCount, presentationEvidence: presentationEvidence, residentMaskData: residentMaskData,
+      residentScalarOverlayData: residentScalarOverlayData)
   }
 
   public func submit(
     raster: ScalarRasterRenderRequest,
     residentField: MetalResidentScalarFieldHandle,
     maximumSampleCount: UInt64,
-    presentationEvidence: RenderPresentationEvidence = .onGlass, residentMaskData: MetalResidentMaskDataHandle? = nil
+    presentationEvidence: RenderPresentationEvidence = .onGlass, residentMaskData: MetalResidentMaskDataHandle? = nil,
+    residentScalarOverlayData: MetalResidentScalarOverlayDataHandle? = nil
   ) async throws -> MetalScalarPlaneDirectPresentationDecision {
     try beginOperation()
     defer { finishOperation() }
@@ -638,7 +641,8 @@ public final class MetalRenderSession {
         executionGate: executionGate, presentationAuthority: presentationAuthority,
         target: target, ledger: ledger,
         reservationIdentity: frameReservationIdentity(ticket: ticket, requestIdentity: raster.contentIdentity),
-        evidence: presentationEvidence, onGlass: onGlass, residentMaskData: residentMaskData)
+        evidence: presentationEvidence, onGlass: onGlass, residentMaskData: residentMaskData,
+        residentScalarOverlayData: residentScalarOverlayData)
       switch result {
       case .presented: increment(&presentedFrameTotal)
       case .executionSuppressed, .presentationSuppressed: increment(&suppressedFrameTotal)

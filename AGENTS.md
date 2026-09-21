@@ -1755,3 +1755,66 @@ Preserve all historical source/tests/checkers, graph and shaders. Append concept
 reuse, independent correctness/refusal witnesses and exact-predecessor successor
 verification. Full owner verification is required before downstream pin adoption.
 This candidate does not establish product propagation or release qualification.
+
+## Segmentation completion scalar overlay contract
+
+The coordinated-owner completion goal permits additive generic scalar overlay
+contracts from 684875bd08ee6b43293428e710f3016eeb551a73. Reuse exact world-nearest
+selection, immutable integer storage, independent assessment and explicit normalized
+window mapping. Preserve exact stored values, assessed zero, outside and excluded
+states; add no threshold, medical meaning, source-format rule or product default.
+This first sampler contract is not renderer integration. Existing CPU/Metal render
+paths, retained-resource admission, shaders and native product adoption remain
+required. Preserve all historical runtime/tests/checkers/graph/artifacts; append
+conceptual reuse, independent witnesses and exact-predecessor successor checks.
+Complete owner/platform gates before downstream adoption; no qualification claim.
+
+The same unpublished overlay candidate may extend ScalarRasterRenderRequest and
+its ScalarPlaneRenderRequest facade with explicit ordered scalar-overlay planes,
+and the existing ReferenceScalarPlaneRenderer with linear-light tint composition.
+Preserve absent-overlay identities, base scalar coverage/exclusion and categorical
+visibility. Admit every assessment/value read and prepared sampler before execution.
+Until matching GPU support lands, MetalScalarPlanePlan must explicitly refuse the
+new option, never silently omit it or select a CPU fallback. ScalarPlaneExecutionResult
+must account the same complete work in its receipt. These five bounded
+historical-source extensions are exceptions to the preceding additive-only rule;
+all other historical sources/tests/checkers and shader artifacts remain unchanged.
+
+The same candidate may extend MetalScalarFieldSource with an internal checked,
+Float-aligned byte-offset fill, delegating the frozen zero-offset API to it. Reuse
+the exact existing sample conversion and cancellation loop; require checked bounds
+before any write and no staging allocation. This prepares one atomic overlay-data
+upload under the existing immutable-resource owner, not a second residency owner.
+Add independent guard-region, invalid-offset and zero-offset equivalence witnesses;
+no shader, publication or GPU integration claim follows from this preparation.
+
+The candidate may extend MetalResidentResourceSlot and MetalVolumeResidency with
+a distinct scalar-overlay slot and typed handle, using only the existing immutable
+publication/preflight, acquire/borrow/release and eviction transactions. Extend
+snapshot counts and deterministic eviction order without altering prior ordering.
+Require budget, reuse, stale/wrong-binding, clear/close and accounting witnesses.
+No second owner, staging array, CPU fallback or renderer-completion claim is allowed.
+
+The same candidate may connect MetalScalarPlaneExecutor's existing compute path
+to scalar-overlay packets and the shared voxel/assessment upload. Extend the single
+VoxeliaVolume.metal plane kernel, preserving absent-overlay behavior and reusing
+nearest-address and display-stage logic. Count full overlay work and all transient
+buffers before allocation, retain them through completion, and preserve categorical
+visibility and source alpha. Rebuild all five bundled metallibs and source-bound
+manifests, replay deterministic artifacts, and extend successor inventory/evidence.
+Replace the temporary capability-refusal test only with actual CPU/GPU parity
+witnesses. Retained-context integration and full qualification remain mandatory.
+
+Extend the same scalar-overlay candidate through MetalRenderContext, MetalRenderSession
+and MetalScalarPlanePresentation, reusing existing source-operation joins and frame
+borrowing scopes. Retained execution requires matching overlay handles, accounts
+retained and transient bytes separately, and releases every acquired token on all
+success/refusal/cancellation paths. Preserve absent-overlay APIs with nil defaults.
+No new lifetime owner, scheduler or presentation authority is introduced.
+
+The unpublished scalar-overlay contract also permits an explicit nil assessment
+argument asserting all source voxels assessed. This is never inferred from absent
+medical evidence. Preserve explicit-mask identities, exact nearest source support,
+stored-value exclusions and conservative work admission. Omit mask allocation for
+this case; the GPU packet uses a checked reserved sentinel instead of reading mask
+bytes. Add CPU/GPU and byte-footprint witnesses before downstream adoption.

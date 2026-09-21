@@ -14,6 +14,7 @@ import VoxeliaStorage
 public struct MetalScalarPlaneDirectPresentationObservation: Sendable {
   public let residentField: MetalResidentScalarFieldHandle
   public let residentMaskData: MetalResidentMaskDataHandle?
+  public let residentScalarOverlayData: MetalResidentScalarOverlayDataHandle?
   public let result: ScalarPlaneExecutionResult
   public let presented: RenderPresentedObservation
   public let cpuEncodingDuration: RenderPolicyDuration
@@ -53,7 +54,8 @@ extension MetalVolumeExecutor {
     ledger: BoundedResourceLedger,
     reservationIdentity: ResourceReservationIdentity,
     evidence: RenderPresentationEvidence = .onGlass,
-    onGlass: OnGlassSink? = nil, residentMaskData: MetalResidentMaskDataHandle? = nil
+    onGlass: OnGlassSink? = nil, residentMaskData: MetalResidentMaskDataHandle? = nil,
+    residentScalarOverlayData: MetalResidentScalarOverlayDataHandle? = nil
   ) async throws -> MetalScalarPlaneDirectPresentationDecision {
     try Task.checkCancellation()
     let request = scheduled.request
@@ -74,16 +76,18 @@ extension MetalVolumeExecutor {
       expectedDeviceRegistryID: deviceRegistryID, expectedLedgerIdentity: ledger.ledgerIdentity)
     var ownsUse = true
     var maskUse: MetalResidentMaskDataUseToken?
+    var overlayUse: MetalResidentScalarOverlayDataUseToken?
     var resourcePermit: ResourceReservationPermit?
     let lifetime = MetalPhysicalAllocationLifetimeProbe()
     do {
       maskUse = try await acquirePlaneMaskUse(request.masking, handle: residentMaskData, residency: residency, ledger: ledger)
+      overlayUse = try await acquirePlaneOverlayUse(plan.scalarOverlays, handle: residentScalarOverlayData, residency: residency, ledger: ledger)
       try Task.checkCancellation()
-      let bytes = try modeledScalarPlaneBytes(plan, includingSource: false, includingMasks: false, ledger: ledger)
+      let bytes = try modeledScalarPlaneBytes(plan, includingSource: false, includingMasks: false, includingOverlays: false, ledger: ledger)
       let permit = try await ledger.reserve(reservationIdentity, requestedBytes: bytes)
       resourcePermit = permit
       let decision = try await performBorrowedScalarPlanePresentation(
-        scheduled: scheduled, plan: plan, use: use, maskUse: maskUse, residency: residency, permit: permit,
+        scheduled: scheduled, plan: plan, use: use, maskUse: maskUse, overlayUse: overlayUse, residency: residency, permit: permit,
         physicalLifetime: lifetime, executionGate: executionGate,
         presentationAuthority: presentationAuthority, target: target,
         targetDescriptor: targetDescriptor, evidence: evidence, onGlass: onGlass)
@@ -93,6 +97,7 @@ extension MetalVolumeExecutor {
       }
       try await ledger.release(permit)
       resourcePermit = nil
+      if let token = overlayUse { try await residency.release(token); overlayUse = nil }
       if let token = maskUse { try await residency.release(token); maskUse = nil }
       ownsUse = false
       try await residency.release(use)
@@ -101,7 +106,7 @@ extension MetalVolumeExecutor {
       case .presentationSuppressed(let reason): return .presentationSuppressed(reason)
       case .presented(let facts):
         return .presented(.init(
-          residentField: residentField, residentMaskData: residentMaskData, result: facts.result,
+          residentField: residentField, residentMaskData: residentMaskData, residentScalarOverlayData: residentScalarOverlayData, result: facts.result,
           presented: facts.presentation.presented,
           cpuEncodingDuration: facts.cpuEncodingDuration,
           gpuRenderDuration: facts.gpuRenderDuration,
@@ -118,6 +123,7 @@ extension MetalVolumeExecutor {
       let physical = lifetime.snapshot()
       let ended = physical.liveAllocationCount == 0 && !physical.hasAccountingViolation
       if ended, let resourcePermit { try? await ledger.release(resourcePermit) }
+      if let overlayUse { try? await residency.release(overlayUse) }
       if let maskUse { try? await residency.release(maskUse) }
       if ownsUse { try? await residency.release(use) }
       guard ended else { throw MetalContractError.residentVolumeAccountingMismatch }
@@ -144,7 +150,8 @@ extension MetalVolumeExecutor {
   /// physical release before returning transient capacity and the source use.
   private func performBorrowedScalarPlanePresentation(
     scheduled: ScheduledScalarRasterRequest, plan: MetalScalarPlanePlan,
-    use: MetalResidentScalarFieldUseToken, maskUse: MetalResidentMaskDataUseToken?, residency: MetalVolumeResidency,
+    use: MetalResidentScalarFieldUseToken, maskUse: MetalResidentMaskDataUseToken?,
+    overlayUse: MetalResidentScalarOverlayDataUseToken?, residency: MetalVolumeResidency,
     permit: ResourceReservationPermit, physicalLifetime: MetalPhysicalAllocationLifetimeProbe,
     executionGate: LatestWinsExecutionGate, presentationAuthority: RenderPresentationAuthority,
     target: MetalLayerPresentationTarget, targetDescriptor: RenderPresentationTargetDescriptor,
@@ -153,9 +160,11 @@ extension MetalVolumeExecutor {
     let lease = try await residency.borrow(use)
     let maskLease: MetalResidentMaskDataLease?
     if let maskUse { maskLease = try await residency.borrow(maskUse) } else { maskLease = nil }
+    let overlayLease: MetalResidentScalarOverlayDataLease?
+    if let overlayUse { overlayLease = try await residency.borrow(overlayUse) } else { overlayLease = nil }
     let frame = try unsafe renderScalarPlaneFloat32(
       request: scheduled.request, plan: plan, permit: permit, resident: lease,
-      physicalLifetime: physicalLifetime, residentMask: maskLease)
+      physicalLifetime: physicalLifetime, residentMask: maskLease, residentOverlay: overlayLease)
     let result = try ScalarPlaneExecutionResult(
       request: scheduled.request, output: .presentationCompleted, accountedSamples: plan.samples)
     let decision = try await unsafe presentCompletedFrame(
@@ -171,7 +180,7 @@ extension MetalVolumeExecutor {
         cpuEncodingDuration: frame.cpuEncodingDuration,
         gpuRenderDuration: frame.gpuRenderDuration,
         transientActualAllocatedBytes: frame.actualAllocatedBytes,
-        residentActualAllocatedBytes: lease.actualAllocatedBytes + (maskLease?.actualAllocatedBytes ?? 0)))
+        residentActualAllocatedBytes: lease.actualAllocatedBytes + (maskLease?.actualAllocatedBytes ?? 0) + (overlayLease?.actualAllocatedBytes ?? 0)))
     }
   }
 }
@@ -184,13 +193,14 @@ extension MetalVolumeExecutor {
     target: MetalLayerPresentationTarget, ledger: BoundedResourceLedger,
     reservationIdentity: ResourceReservationIdentity,
     evidence: RenderPresentationEvidence = .onGlass, onGlass: OnGlassSink? = nil,
-    residentMaskData: MetalResidentMaskDataHandle? = nil
+    residentMaskData: MetalResidentMaskDataHandle? = nil,
+    residentScalarOverlayData: MetalResidentScalarOverlayDataHandle? = nil
   ) async throws -> MetalScalarPlaneDirectPresentationDecision {
     try await executeResidentScalarRasterPresentationFloat32(
       scheduled: .init(ticket: scheduled.ticket, request: scheduled.request.rasterRequest),
       residentField: residentField, residency: residency, maximumSampleCount: maximumSampleCount,
       executionGate: executionGate, presentationAuthority: presentationAuthority, target: target,
       ledger: ledger, reservationIdentity: reservationIdentity, evidence: evidence, onGlass: onGlass,
-      residentMaskData: residentMaskData)
+      residentMaskData: residentMaskData, residentScalarOverlayData: residentScalarOverlayData)
   }
 }

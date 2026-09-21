@@ -56,8 +56,18 @@ struct MetalScalarFieldSource: Sendable {
 
   @unsafe
   func fill(_ buffer: any MTLBuffer) throws {
-    guard buffer.length >= byteCount else { throw MetalContractError.resourceAllocationFailed }
-    let pointer = unsafe buffer.contents().bindMemory(
+    try unsafe fill(buffer, byteOffset: 0)
+  }
+
+  /// Fill a checked region of a shared immutable upload, without a staging copy.
+  /// The original zero-offset entry point retains exactly the same conversion.
+  @unsafe
+  func fill(_ buffer: any MTLBuffer, byteOffset: Int) throws {
+    let end = byteOffset.addingReportingOverflow(byteCount)
+    guard byteOffset >= 0, byteOffset.isMultiple(of: MemoryLayout<Float>.alignment),
+      !end.overflow, end.partialValue <= buffer.length
+    else { throw MetalContractError.resourceAllocationFailed }
+    let pointer = unsafe buffer.contents().advanced(by: byteOffset).bindMemory(
       to: Float.self, capacity: byteCount / MemoryLayout<Float>.stride)
     try forEachSample { index, value in unsafe pointer[index] = value }
   }

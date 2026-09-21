@@ -131,6 +131,30 @@ public final class MetalRenderContext {
     return handle
   }
 
+  public func preflightScalarOverlayData(_ overlays: RenderScalarPlaneOverlays,
+    maximumByteCount: Int) async throws -> ResourceFootprint {
+    try beginSourceOperation()
+    defer { finishSourceOperation() }
+    let footprint = try await residency.preflightScalarOverlayData(overlays, maximumByteCount: maximumByteCount)
+    try requireOpen()
+    return footprint
+  }
+
+  public func publishScalarOverlayData(_ overlays: RenderScalarPlaneOverlays,
+    maximumByteCount: Int) async throws -> MetalResidentScalarOverlayDataHandle {
+    try beginSourceOperation()
+    defer { finishSourceOperation() }
+    let handle = try await residency.publishScalarOverlayData(overlays, maximumByteCount: maximumByteCount)
+    try requireOpen()
+    return handle
+  }
+
+  public func clear(_ handle: MetalResidentScalarOverlayDataHandle) async throws -> MetalVolumeEvictionObservation {
+    try beginSourceOperation()
+    defer { finishSourceOperation() }
+    return try await residency.clear(handle)
+  }
+
   public func clear(_ handle: MetalResidentMaskDataHandle) async throws -> MetalVolumeEvictionObservation {
     try beginSourceOperation()
     defer { finishSourceOperation() }
@@ -177,17 +201,20 @@ public final class MetalRenderContext {
   /// Closing the context joins this operation before releasing resident sources.
   public func executeScalarPlaneFloat32(request: ScalarPlaneRenderRequest,
     residentField: MetalResidentScalarFieldHandle, maximumSampleCount: UInt64,
-    reservationIdentity: ResourceReservationIdentity, residentMaskData: MetalResidentMaskDataHandle? = nil
+    reservationIdentity: ResourceReservationIdentity, residentMaskData: MetalResidentMaskDataHandle? = nil,
+    residentScalarOverlayData: MetalResidentScalarOverlayDataHandle? = nil
   ) async throws -> MetalScalarPlaneExecutionObservation {
     try await executeScalarRasterFloat32(request: request.rasterRequest, residentField: residentField,
-      maximumSampleCount: maximumSampleCount, reservationIdentity: reservationIdentity, residentMaskData: residentMaskData)
+      maximumSampleCount: maximumSampleCount, reservationIdentity: reservationIdentity, residentMaskData: residentMaskData,
+      residentScalarOverlayData: residentScalarOverlayData)
   }
 
   public func executeScalarRasterFloat32(
     request: ScalarRasterRenderRequest,
     residentField: MetalResidentScalarFieldHandle,
     maximumSampleCount: UInt64,
-    reservationIdentity: ResourceReservationIdentity, residentMaskData: MetalResidentMaskDataHandle? = nil
+    reservationIdentity: ResourceReservationIdentity, residentMaskData: MetalResidentMaskDataHandle? = nil,
+    residentScalarOverlayData: MetalResidentScalarOverlayDataHandle? = nil
   ) async throws -> MetalScalarPlaneExecutionObservation {
     try Task.checkCancellation()
     try beginSourceOperation()
@@ -195,7 +222,7 @@ public final class MetalRenderContext {
     let result = try await executor.executeScalarRasterFloat32(
       request: request, residentField: residentField, residency: residency,
       maximumSampleCount: maximumSampleCount, ledger: ledger,
-      reservationIdentity: reservationIdentity, residentMaskData: residentMaskData)
+      reservationIdentity: reservationIdentity, residentMaskData: residentMaskData, residentScalarOverlayData: residentScalarOverlayData)
     try Task.checkCancellation()
     try requireOpen()
     return result

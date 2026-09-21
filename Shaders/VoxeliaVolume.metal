@@ -1016,19 +1016,18 @@ static VoxeliaTrilinearSample planePreciseSample(
 
 // Source addresses follow the shared Imaging world query. The GPU still reads
 // original values and performs exclusions, calibration, projection and mapping.
-static VoxeliaTrilinearSample planeNearestAddressSample(
-    const device float *samples, const device float4 *tables,
-    const device uint4 *counts, uint2 pixel, uint sampleIndex
+static uint planeNearestAddress(
+    const device float4 *tables, uint3 dimensions, uint3 extent,
+    uint4 descriptor, uint2 pixel, uint sampleIndex
 ) {
-    const uint4 descriptor = counts[3u + counts[2].x * planeDisplayStageCount(counts)];
     const device uint *addresses = reinterpret_cast<const device uint *>(tables) + descriptor.y;
     uint address;
     if ((descriptor.x & 0x100u) != 0u) {
-        const ulong offset = ulong(sampleIndex) * counts[1].x * counts[1].y
-            + ulong(pixel.y) * counts[1].x + pixel.x;
+        const ulong offset = ulong(sampleIndex) * extent.x * extent.y
+            + ulong(pixel.y) * extent.x + pixel.x;
         address = addresses[offset];
     } else {
-        const uint4 lengths = uint4(1u, counts[1].x, counts[1].y, counts[1].z);
+        const uint4 lengths = uint4(1u, extent);
         const uint4 positions = uint4(0u, pixel.x, pixel.y, sampleIndex);
         uint3 voxel;
         ulong offset = 0;
@@ -1037,9 +1036,18 @@ static VoxeliaTrilinearSample planeNearestAddressSample(
             voxel[axis] = addresses[offset + positions[binding]];
             offset += lengths[binding];
         }
-        if (any(voxel == uint3(0xffffffffu))) return {0.0f, 0.0f, false};
-        address = voxel.x + voxel.y * counts[0].x + voxel.z * counts[0].x * counts[0].y;
+        if (any(voxel == uint3(0xffffffffu))) return 0xffffffffu;
+        address = voxel.x + voxel.y * dimensions.x + voxel.z * dimensions.x * dimensions.y;
     }
+    return address;
+}
+
+static VoxeliaTrilinearSample planeNearestAddressSample(
+    const device float *samples, const device float4 *tables,
+    const device uint4 *counts, uint2 pixel, uint sampleIndex
+) {
+    const uint4 descriptor = counts[3u + counts[2].x * planeDisplayStageCount(counts)];
+    const uint address = planeNearestAddress(tables, counts[0].xyz, counts[1].xyz, descriptor, pixel, sampleIndex);
     if (address == 0xffffffffu) return {0.0f, 0.0f, false};
     const float value = samples[address];
     return isExcludedSample(value) ? VoxeliaTrilinearSample{0.0f, 0.0f, false}
@@ -1061,6 +1069,7 @@ kernel void voxeliaScalarPlane(
     device float4 *output [[buffer(4)]],
     device atomic_uint *error [[buffer(5)]],
     const device uchar *maskBytes [[buffer(6)]],
+    const device uchar *scalarOverlayBytes [[buffer(7)]],
     uint2 pixel [[thread_position_in_grid]]
 ) {
     if (any(pixel >= counts[1].xy)) return;
@@ -1158,6 +1167,33 @@ kernel void voxeliaScalarPlane(
                     }
                     break;
                 }
+            }
+        }
+    }
+    if (alpha > 0.0f && (counts[2].w & 0x800u) != 0u) {
+        const uint descriptorIndex = 3u + counts[2].x * planeDisplayStageCount(counts)
+            + (counts[0].w == 0u ? 1u : 0u) + ((counts[2].w & 0x100u) != 0u ? 1u : 0u)
+            + ((counts[2].w & 0x400u) != 0u ? 1u : 0u);
+        const uint4 overlay = counts[descriptorIndex];
+        for (uint layer = 0; layer < overlay.x; ++layer) {
+            const device uint4 *control = counts + overlay.z + layer * 3u;
+            const device float4 *style = vectors + overlay.y + layer * 2u;
+            const uint address = planeNearestAddress(tables, control[0].xyz, uint3(counts[1].xy, 1u),
+                uint4(control[0].w, control[1].z, 0u, 0u), pixel, 0u);
+            if (address == 0xffffffffu) continue;
+            if (control[1].y != 0xffffffffu) {
+                const uchar assessment = scalarOverlayBytes[control[1].y + address / 8u];
+                if ((assessment & (1u << (address % 8u))) == 0u) continue;
+            }
+            const float value = reinterpret_cast<const device float *>(scalarOverlayBytes)[control[1].x + address];
+            if (isExcludedSample(value)) continue;
+            const float strength = planeDisplayStage(value, control[2], style[0], tables) * style[1].w;
+            if (!isfinite(strength) || strength < 0.0f || strength > 1.0f) {
+                planeInvalidOutput(output, pixel.x + pixel.y * counts[1].x, error); return;
+            }
+            if (strength > 0.0f) {
+                color = color * (1.0f - strength) + style[1].xyz * strength;
+                tinted = true;
             }
         }
     }

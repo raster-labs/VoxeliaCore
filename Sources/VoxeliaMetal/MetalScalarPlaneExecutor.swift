@@ -30,6 +30,7 @@ public struct MetalScalarPlaneExecutionObservation: Sendable {
   /// this call's allocations; an already retained source is reported separately.
   public let residentField: MetalResidentScalarFieldHandle?
   public let residentMaskData: MetalResidentMaskDataHandle?
+  public let residentScalarOverlayData: MetalResidentScalarOverlayDataHandle?
   public let residentSourceAllocatedBytes: UInt64
 }
 
@@ -70,7 +71,8 @@ extension MetalVolumeExecutor {
     maximumSampleCount: UInt64,
     ledger: BoundedResourceLedger,
     reservationIdentity: ResourceReservationIdentity,
-    residentMaskData: MetalResidentMaskDataHandle? = nil
+    residentMaskData: MetalResidentMaskDataHandle? = nil,
+    residentScalarOverlayData: MetalResidentScalarOverlayDataHandle? = nil
   ) async throws -> MetalScalarPlaneExecutionObservation {
     let plan = try scalarPlanePlan(request: request, maximumSampleCount: maximumSampleCount)
     let use = try await residency.acquire(
@@ -78,24 +80,30 @@ extension MetalVolumeExecutor {
       expectedDeviceRegistryID: deviceRegistryID, expectedLedgerIdentity: ledger.ledgerIdentity)
     var ownsUse = true
     var maskUse: MetalResidentMaskDataUseToken?
+    var overlayUse: MetalResidentScalarOverlayDataUseToken?
     var resourcePermit: ResourceReservationPermit?
     do {
       maskUse = try await acquirePlaneMaskUse(request.masking, handle: residentMaskData, residency: residency, ledger: ledger)
+      overlayUse = try await acquirePlaneOverlayUse(plan.scalarOverlays, handle: residentScalarOverlayData,
+        residency: residency, ledger: ledger)
       try Task.checkCancellation()
-      let bytes = try modeledScalarPlaneBytes(plan, includingSource: false, includingMasks: false, ledger: ledger)
+      let bytes = try modeledScalarPlaneBytes(plan, includingSource: false, includingMasks: false,
+        includingOverlays: false, ledger: ledger)
       let permit = try await ledger.reserve(reservationIdentity, requestedBytes: bytes)
       resourcePermit = permit
       let observation = try await executeBorrowedScalarPlane(
         request: request, plan: plan,
-        use: use, maskUse: maskUse, residency: residency, permit: permit)
+        use: use, maskUse: maskUse, overlayUse: overlayUse, residency: residency, permit: permit)
       try await ledger.release(permit)
       resourcePermit = nil
+      if let token = overlayUse { try await residency.release(token); overlayUse = nil }
       if let token = maskUse { try await residency.release(token); maskUse = nil }
       ownsUse = false
       try await residency.release(use)
       return observation
     } catch {
       if let resourcePermit { try? await ledger.release(resourcePermit) }
+      if let overlayUse { try? await residency.release(overlayUse) }
       if let maskUse { try? await residency.release(maskUse) }
       if ownsUse { try? await residency.release(use) }
       throw error
@@ -106,14 +114,17 @@ extension MetalVolumeExecutor {
   /// owner releases its use token, including an optimized-Release error unwind.
   private func executeBorrowedScalarPlane(
     request: ScalarRasterRenderRequest, plan: MetalScalarPlanePlan,
-    use: MetalResidentScalarFieldUseToken, maskUse: MetalResidentMaskDataUseToken?, residency: MetalVolumeResidency,
+    use: MetalResidentScalarFieldUseToken, maskUse: MetalResidentMaskDataUseToken?,
+    overlayUse: MetalResidentScalarOverlayDataUseToken?, residency: MetalVolumeResidency,
     permit: ResourceReservationPermit
   ) async throws -> MetalScalarPlaneExecutionObservation {
     let lease = try await residency.borrow(use)
     let maskLease: MetalResidentMaskDataLease?
     if let maskUse { maskLease = try await residency.borrow(maskUse) } else { maskLease = nil }
+    let overlayLease: MetalResidentScalarOverlayDataLease?
+    if let overlayUse { overlayLease = try await residency.borrow(overlayUse) } else { overlayLease = nil }
     return try unsafe executeScalarPlane(
-      request: request, plan: plan, permit: permit, resident: lease, residentMask: maskLease)
+      request: request, plan: plan, permit: permit, resident: lease, residentMask: maskLease, residentOverlay: overlayLease)
   }
 
   private func scalarPlanePlan(
@@ -132,11 +143,12 @@ extension MetalVolumeExecutor {
 
   func modeledScalarPlaneBytes(
     _ plan: MetalScalarPlanePlan,
-    includingSource: Bool, includingMasks: Bool = true, ledger: BoundedResourceLedger
+    includingSource: Bool, includingMasks: Bool = true, includingOverlays: Bool = true, ledger: BoundedResourceLedger
   ) throws -> UInt64 {
     var requested: UInt64 = 0
     for (index, length) in plan.lengths.enumerated() {
-      if index == 0 && !includingSource || index == 5 && !includingMasks { continue }
+      if index == 0 && !includingSource || index == plan.maskAllocationIndex && !includingMasks { continue }
+      if index == plan.overlayAllocationIndex && !includingOverlays { continue }
       guard length <= device.maxBufferLength else { throw MetalContractError.resourceSizeOverflow }
       let size = device.heapBufferSizeAndAlign(length: length, options: .storageModeShared).size
       guard size > 0, let bytes = UInt64(exactly: size) else {
@@ -155,10 +167,10 @@ extension MetalVolumeExecutor {
   private func executeScalarPlane(
     request: ScalarRasterRenderRequest, plan: MetalScalarPlanePlan,
     permit: ResourceReservationPermit, resident: MetalResidentScalarFieldLease? = nil,
-    residentMask: MetalResidentMaskDataLease? = nil
+    residentMask: MetalResidentMaskDataLease? = nil, residentOverlay: MetalResidentScalarOverlayDataLease? = nil
   ) throws -> MetalScalarPlaneExecutionObservation {
     let frame = try unsafe renderScalarPlaneFloat32(
-      request: request, plan: plan, permit: permit, resident: resident, residentMask: residentMask)
+      request: request, plan: plan, permit: permit, resident: resident, residentMask: residentMask, residentOverlay: residentOverlay)
     let bytes = try binary64Bytes(
       unsafe outputPixels(buffer: frame.outputBuffer, count: request.viewport.pixelCount))
     try Task.checkCancellation()
@@ -174,7 +186,9 @@ extension MetalVolumeExecutor {
       accountedResourceBytes: permit.footprint.accountedBytes,
       actualAllocatedBytes: frame.actualAllocatedBytes, shaderManifest: shaderManifest,
       residentField: resident?.useToken.handle, residentMaskData: residentMask?.useToken.handle,
-      residentSourceAllocatedBytes: (resident?.actualAllocatedBytes ?? 0) + (residentMask?.actualAllocatedBytes ?? 0))
+      residentScalarOverlayData: residentOverlay?.useToken.handle,
+      residentSourceAllocatedBytes: (resident?.actualAllocatedBytes ?? 0) + (residentMask?.actualAllocatedBytes ?? 0)
+        + (residentOverlay?.actualAllocatedBytes ?? 0))
   }
 
   /// One compute implementation for explicit readback and direct presentation.
@@ -183,7 +197,8 @@ extension MetalVolumeExecutor {
   func renderScalarPlaneFloat32(
     request: ScalarRasterRenderRequest, plan: MetalScalarPlanePlan,
     permit: ResourceReservationPermit, resident: MetalResidentScalarFieldLease? = nil,
-    physicalLifetime: MetalPhysicalAllocationLifetimeProbe? = nil, residentMask: MetalResidentMaskDataLease? = nil
+    physicalLifetime: MetalPhysicalAllocationLifetimeProbe? = nil, residentMask: MetalResidentMaskDataLease? = nil,
+    residentOverlay: MetalResidentScalarOverlayDataLease? = nil
   ) throws -> PreparedPresentationFrame {
     try Task.checkCancellation()
     let started = DispatchTime.now().uptimeNanoseconds
@@ -211,8 +226,17 @@ extension MetalVolumeExecutor {
       try unsafe MetalVolumeMaskSource(data: masking.selection.data).fill(buffer)
       mask = buffer
     } else { mask = nil }
+    let overlayBuffer: (any MTLBuffer)?
+    if let residentOverlay { overlayBuffer = residentOverlay.buffer.buffer }
+    else if let overlay = plan.scalarOverlays {
+      guard let buffer = device.makeBuffer(length: overlay.source.byteCount, options: .storageModeShared)
+      else { throw MetalContractError.resourceAllocationFailed }
+      try unsafe overlay.source.fill(buffer)
+      overlayBuffer = buffer
+    } else { overlayBuffer = nil }
     let transientMasks = residentMask == nil ? mask.map { [$0] } ?? [] : []
-    let frameBuffers = [vectors, counts, tables, output] + transientMasks
+    let transientOverlays = residentOverlay == nil ? overlayBuffer.map { [$0] } ?? [] : []
+    let frameBuffers = [vectors, counts, tables, output] + transientMasks + transientOverlays
     let actual = try allocatedBytes(resident == nil ? [source] + frameBuffers : frameBuffers)
     guard actual <= permit.footprint.accountedBytes else {
       throw MetalContractError.resourceAllocationFailed
@@ -232,6 +256,7 @@ extension MetalVolumeExecutor {
     encoder.setBuffer(output, offset: 0, index: 4)
     encoder.setBuffer(counts, offset: plan.errorRow * 16, index: 5)
     encoder.setBuffer(mask ?? counts, offset: 0, index: 6)
+    encoder.setBuffer(overlayBuffer ?? counts, offset: 0, index: 7)
     let width = max(1, min(scalarPlanePipeline.threadExecutionWidth, request.viewport.columns))
     let height = max(
       1,
@@ -264,13 +289,13 @@ extension MetalVolumeExecutor {
     } else {
       encoding = .linearWithSpatialDither // Unused by explicit offscreen readback.
     }
-    let retained = (resident == nil ? [source, tables] : [tables]) + transientMasks
+    let retained = (resident == nil ? [source, tables] : [tables]) + transientMasks + transientOverlays
     return try PreparedPresentationFrame(
       outputBuffer: output, countBuffer: counts, vectorBuffer: vectors,
       cpuEncodingDuration: .init(nanoseconds: max(1, committed - started)),
       gpuRenderDuration: duration, actualAllocatedBytes: actual,
       retainedBuffers: retained, physicalLifetime: physicalLifetime,
-      trackedAllocationCount: physicalLifetime == nil ? 0 : (resident == nil ? 5 : 4) + transientMasks.count,
+      trackedAllocationCount: physicalLifetime == nil ? 0 : (resident == nil ? 5 : 4) + transientMasks.count + transientOverlays.count,
       displayEncoding: encoding)
   }
 }
@@ -288,6 +313,10 @@ struct MetalScalarPlanePlan {
   let nearestCoordinates: MetalPlaneNearestCoordinates?
   let nearestStartWord: Int
   let rowCoordinates: MetalScalarRowCoordinates?
+  let scalarOverlays: MetalScalarOverlayPlan?
+  let overlayCoordinateStartWord: Int
+  let maskAllocationIndex: Int?
+  let overlayAllocationIndex: Int?
 
   init(request: ScalarPlaneRenderRequest, maximumSampleCount: UInt64) throws {
     try self.init(request: request.rasterRequest, maximumSampleCount: maximumSampleCount)
@@ -315,9 +344,11 @@ struct MetalScalarPlanePlan {
       by: UInt64(sampling.depth.sampleCount))
     let maskWork = try request.masking?.maximumSampleCount(pixelCount: request.viewport.pixelCount) ?? 0
     let (totalWork, totalOverflow) = work.addingReportingOverflow(UInt64(maskWork))
-    guard !overflow, !totalOverflow else { throw ScalarPlaneContractError.workOverflow }
-    guard totalWork <= maximumSampleCount else { throw ScalarPlaneContractError.sampleBudgetExceeded }
-    samples = totalWork
+    let overlayWork = try request.scalarOverlays?.maximumSampleCount(pixelCount: request.viewport.pixelCount) ?? 0
+    let (completeWork, overlayOverflow) = totalWork.addingReportingOverflow(UInt64(overlayWork))
+    guard !overflow, !totalOverflow, !overlayOverflow else { throw ScalarPlaneContractError.workOverflow }
+    guard completeWork <= maximumSampleCount else { throw ScalarPlaneContractError.sampleBudgetExceeded }
+    samples = completeWork
     let transform = try sampling.field.volume.geometry.indexToWorld.inverted()
     let grid = sampling.geometry
     let frame: CartesianFrame3D
@@ -428,23 +459,40 @@ struct MetalScalarPlanePlan {
       controls[2].w |= 0x100
       controls.append(SIMD4(UInt32(masking.depth.sampleCount), UInt32(masking.reduction.rawValue), 0, 0))
     }
+    let rowDescriptorIndex = rowCoordinates == nil ? nil : controls.count
     if let rowCoordinates {
       controls[2].w |= 0x400
       controls.append(SIMD4(try Self.count(rows.count), try Self.count(rowCoordinates.stride), 0, 0))
     }
+    overlayCoordinateStartWord = try Self.sum(nearestStartWord, nearestCoordinates?.wordCount ?? 0)
+    if let overlays = request.scalarOverlays {
+      let overlay = try MetalScalarOverlayPlan(overlays, geometry: grid,
+        maximumDataBytes: Int(UInt32.max), maximumCoordinateBytes: Int(UInt32.max))
+      scalarOverlays = overlay
+      controls[2].w |= 0x800
+      controls.append(SIMD4(try Self.count(overlays.layers.count), try Self.count(rows.count),
+        try Self.count(controls.count + 1), 0))
+      controls += try overlay.relocatedControls(startWord: overlayCoordinateStartWord)
+      rows += overlay.vectors
+      if let rowDescriptorIndex { controls[rowDescriptorIndex].x = try Self.count(rows.count) }
+    } else { scalarOverlays = nil }
     errorRow = controls.count
     controls.append(.zero) // GPU error word has a disjoint row in the same allocation.
     vectors = rows
     counts = controls
     stages = descriptions
-    let coordinateRows = nearestCoordinates.map { $0.wordCount / 4 + ($0.wordCount % 4 == 0 ? 0 : 1) } ?? 0
+    let coordinateWords = try Self.sum(nearestCoordinates?.wordCount ?? 0, scalarOverlays?.coordinateWordCount ?? 0)
+    let coordinateRows = coordinateWords / 4 + (coordinateWords % 4 == 0 ? 0 : 1)
     let allTableRows = try Self.sum(max(1, tableCount), coordinateRows)
     var allocations = try [
       Self.product(voxels, 4), Self.product(try Self.sum(rows.count, rowCoordinates?.vectorCount ?? 0), 16),
       Self.product(controls.count, 16), Self.product(allTableRows, 16),
       Self.product(request.viewport.pixelCount, 16),
     ]
+    maskAllocationIndex = request.masking == nil ? nil : allocations.count
     if let masking = request.masking { allocations.append(masking.selection.data.packedByteCount) }
+    overlayAllocationIndex = scalarOverlays == nil ? nil : allocations.count
+    if let scalarOverlays { allocations.append(scalarOverlays.source.byteCount) }
     lengths = allocations
   }
 
@@ -490,6 +538,7 @@ struct MetalScalarPlanePlan {
       }
     }
     try unsafe nearestCoordinates?.fill(buffer, startWord: nearestStartWord)
+    try unsafe scalarOverlays?.fillCoordinates(buffer, startWord: overlayCoordinateStartWord)
   }
 
   private static func finite(_ value: Double) throws -> Float {
@@ -532,10 +581,11 @@ extension MetalVolumeExecutor {
     residentField: MetalResidentScalarFieldHandle, residency: MetalVolumeResidency,
     maximumSampleCount: UInt64, ledger: BoundedResourceLedger,
     reservationIdentity: ResourceReservationIdentity,
-    residentMaskData: MetalResidentMaskDataHandle? = nil) async throws -> MetalScalarPlaneExecutionObservation {
+    residentMaskData: MetalResidentMaskDataHandle? = nil,
+    residentScalarOverlayData: MetalResidentScalarOverlayDataHandle? = nil) async throws -> MetalScalarPlaneExecutionObservation {
     try await executeScalarRasterFloat32(request: request.rasterRequest, residentField: residentField,
       residency: residency, maximumSampleCount: maximumSampleCount, ledger: ledger,
-      reservationIdentity: reservationIdentity, residentMaskData: residentMaskData)
+      reservationIdentity: reservationIdentity, residentMaskData: residentMaskData, residentScalarOverlayData: residentScalarOverlayData)
   }
 }
 

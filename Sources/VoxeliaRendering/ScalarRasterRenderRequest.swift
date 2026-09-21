@@ -20,6 +20,7 @@ public struct ScalarRasterRenderRequest: Sendable {
   public let outputIntent: RenderOutputIntent
   public let rounding: ScalarPlaneOutputRounding
   public let masking: RenderPlaneMasking?
+  public let scalarOverlays: RenderScalarPlaneOverlays?
   public let viewport: RenderViewport
   public let contentIdentity: VoxeliaDigest
 
@@ -28,12 +29,13 @@ public struct ScalarRasterRenderRequest: Sendable {
     mappingColorEncoding: RenderColorEncoding, coverage: ScalarPlaneOutputCoverage,
     background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
     outputIntent: RenderOutputIntent,
-    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil
+    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil,
+    scalarOverlays: RenderScalarPlaneOverlays? = nil
   ) throws {
     try self.init(
       sampling: sampling, displayPipeline: .init(mapping: displayMapping),
       mappingColorEncoding: mappingColorEncoding, coverage: coverage, background: background,
-      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking)
+      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking, scalarOverlays: scalarOverlays)
   }
 
   public init(
@@ -41,12 +43,13 @@ public struct ScalarRasterRenderRequest: Sendable {
     mappingColorEncoding: RenderColorEncoding, coverage: ScalarPlaneOutputCoverage,
     background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
     outputIntent: RenderOutputIntent,
-    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil
+    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil,
+    scalarOverlays: RenderScalarPlaneOverlays? = nil
   ) throws {
     try self.init(
       sampling: sampling, mapping: .intensity(displayPipeline),
       mappingColorEncoding: mappingColorEncoding, coverage: coverage, background: background,
-      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking)
+      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking, scalarOverlays: scalarOverlays)
   }
 
   public init(
@@ -54,7 +57,8 @@ public struct ScalarRasterRenderRequest: Sendable {
     mappingColorEncoding: RenderColorEncoding, coverage: ScalarPlaneOutputCoverage,
     background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
     outputIntent: RenderOutputIntent,
-    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil
+    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil,
+    scalarOverlays: RenderScalarPlaneOverlays? = nil
   ) throws {
     let range = mapping.outputRange
     guard range == .normalized else { throw ScalarPlaneContractError.mappingRangeMustBeNormalized }
@@ -67,6 +71,8 @@ public struct ScalarRasterRenderRequest: Sendable {
     self.outputIntent = outputIntent
     self.rounding = rounding
     self.masking = masking
+    self.scalarOverlays = scalarOverlays
+    try scalarOverlays?.validate(geometry: sampling.geometry)
     try masking?.validate(geometry: sampling.geometry)
     viewport = try RenderViewport(columns: sampling.geometry.columns, rows: sampling.geometry.rows)
     var encoder = CanonicalDigestEncoder(
@@ -90,6 +96,10 @@ public struct ScalarRasterRenderRequest: Sendable {
     if let masking {
       encoder.append(UInt32(0x504D_0001))
       encoder.append(masking.contentIdentity)
+    }
+    if let scalarOverlays {
+      encoder.append(UInt32(0x534F_0001))
+      encoder.append(scalarOverlays.contentIdentity)
     }
     contentIdentity = encoder.finalize()
   }

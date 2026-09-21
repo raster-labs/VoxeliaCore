@@ -76,6 +76,7 @@ public struct ScalarPlaneRenderRequest: Sendable {
   public let outputIntent: RenderOutputIntent
   public let rounding: ScalarPlaneOutputRounding
   public let masking: RenderPlaneMasking?
+  public let scalarOverlays: RenderScalarPlaneOverlays?
   public let viewport: RenderViewport
   public let contentIdentity: VoxeliaDigest
 
@@ -84,12 +85,13 @@ public struct ScalarPlaneRenderRequest: Sendable {
     mappingColorEncoding: RenderColorEncoding, coverage: ScalarPlaneOutputCoverage,
     background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
     outputIntent: RenderOutputIntent,
-    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil
+    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil,
+    scalarOverlays: RenderScalarPlaneOverlays? = nil
   ) throws {
     try self.init(
       sampling: sampling, displayPipeline: .init(mapping: displayMapping),
       mappingColorEncoding: mappingColorEncoding, coverage: coverage, background: background,
-      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking)
+      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking, scalarOverlays: scalarOverlays)
   }
 
   public init(
@@ -97,12 +99,13 @@ public struct ScalarPlaneRenderRequest: Sendable {
     mappingColorEncoding: RenderColorEncoding, coverage: ScalarPlaneOutputCoverage,
     background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
     outputIntent: RenderOutputIntent,
-    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil
+    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil,
+    scalarOverlays: RenderScalarPlaneOverlays? = nil
   ) throws {
     try self.init(
       sampling: sampling, mapping: .intensity(displayPipeline),
       mappingColorEncoding: mappingColorEncoding, coverage: coverage, background: background,
-      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking)
+      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking, scalarOverlays: scalarOverlays)
   }
 
   public init(
@@ -110,12 +113,13 @@ public struct ScalarPlaneRenderRequest: Sendable {
     mappingColorEncoding: RenderColorEncoding, coverage: ScalarPlaneOutputCoverage,
     background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
     outputIntent: RenderOutputIntent,
-    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil
+    rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil,
+    scalarOverlays: RenderScalarPlaneOverlays? = nil
   ) throws {
     rasterRequest = try ScalarRasterRenderRequest(sampling: sampling.samplingRequest,
       mapping: mapping, mappingColorEncoding: mappingColorEncoding, coverage: coverage,
       background: background, outputProfile: outputProfile, outputIntent: outputIntent,
-      rounding: rounding, masking: masking)
+      rounding: rounding, masking: masking, scalarOverlays: scalarOverlays)
     self.sampling = sampling
     self.mapping = rasterRequest.mapping
     self.mappingColorEncoding = rasterRequest.mappingColorEncoding
@@ -125,13 +129,14 @@ public struct ScalarPlaneRenderRequest: Sendable {
     self.outputIntent = rasterRequest.outputIntent
     self.rounding = rasterRequest.rounding
     self.masking = rasterRequest.masking
+    self.scalarOverlays = rasterRequest.scalarOverlays
     viewport = rasterRequest.viewport
     contentIdentity = rasterRequest.contentIdentity
   }
 }
 
 /// Limits for one explicit CPU reference evaluation. Working bytes cover the
-/// simultaneous sample-result, encoded-output and optional prepared mask-sampler
+/// simultaneous sample-result, encoded-output and optional prepared mask/scalar-overlay sampler
 /// payloads, excluding already
 /// owned source bytes, sampling geometry, mapping tables and allocator bookkeeping. This is not a
 /// Metal resource admission or a whole-process memory envelope.
@@ -181,12 +186,16 @@ public struct ScalarPlaneReferenceAdmission: Hashable, Sendable {
     let (bytes, byteOverflow) = pixels.multipliedReportingOverflow(
       by: request.outputProfile.bytesPerPixel)
     let maskSamples = try request.masking?.maximumSampleCount(pixelCount: pixels) ?? 0
-    let (totalSamples, totalSampleOverflow) = samples.addingReportingOverflow(maskSamples)
+    let overlaySamples = try request.scalarOverlays?.maximumSampleCount(pixelCount: pixels) ?? 0
+    let (extraSamples, extraOverflow) = maskSamples.addingReportingOverflow(overlaySamples)
+    let (totalSamples, totalSampleOverflow) = samples.addingReportingOverflow(extraSamples)
     let maskBytes = try request.masking?.samplerPayloadBytes ?? 0
     let (baseWorking, baseWorkingOverflow) = sampleBytes.addingReportingOverflow(bytes)
-    let (working, workingOverflow) = baseWorking.addingReportingOverflow(maskBytes)
+    let overlayBytes = request.scalarOverlays?.samplerPayloadBytes ?? 0
+    let (samplerBytes, samplerOverflow) = maskBytes.addingReportingOverflow(overlayBytes)
+    let (working, workingOverflow) = baseWorking.addingReportingOverflow(samplerBytes)
     guard !workOverflow, !sampleOverflow, !byteOverflow, !workingOverflow,
-      !totalSampleOverflow, !baseWorkingOverflow else {
+      !totalSampleOverflow, !baseWorkingOverflow, !extraOverflow, !samplerOverflow else {
       throw ScalarPlaneContractError.workOverflow
     }
     guard totalSamples <= budget.maximumSampleCount else {

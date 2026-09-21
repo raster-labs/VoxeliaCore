@@ -28,6 +28,7 @@ public enum ReferenceScalarRasterRenderer {
         maximumOutputBytes: admission.samplePayloadBytes,
         maximumSampleCount: admission.sampleCount))
     let masking = try request.masking.map { try RenderPlaneMaskingSampler(masking: $0, geometry: request.sampling.geometry) }
+    let overlays = try request.scalarOverlays?.layers.map { try RenderScalarOverlaySampler(overlay: $0.overlay) } ?? []
     var output = [UInt8](repeating: 0, count: admission.outputBytes)
     let background = request.background
     let intensityOnly: Bool
@@ -77,6 +78,22 @@ public enum ReferenceScalarRasterRenderer {
             color.green * remaining + overlay.green * overlay.opacity,
             color.blue * remaining + overlay.blue * overlay.opacity)
           opaqueDisplayRGB = nil
+        }
+      }
+      // Scalar tints follow binary tint/visibility, preserve base coverage and
+      // cannot revive excluded or hidden source samples. No offscreen fallback.
+      if alpha > 0, let selection = request.scalarOverlays {
+        let column = index % request.viewport.columns, row = index / request.viewport.columns
+        for layer in overlays.indices {
+          let point = try request.sampling.geometry.point(column: column, row: row,
+            depthOffset: selection.layers[layer].depthOffset)
+          if case .assessed(let value) = try overlays[layer].sample(atWorldPoint: point), value.appearance.opacity > 0 {
+            let overlay = value.appearance, remaining = 1 - overlay.opacity
+            color = (color.red * remaining + overlay.red * overlay.opacity,
+              color.green * remaining + overlay.green * overlay.opacity,
+              color.blue * remaining + overlay.blue * overlay.opacity)
+            opaqueDisplayRGB = nil
+          }
         }
       }
       let backgroundWeight = background.opacity * (1 - alpha)

@@ -41,6 +41,7 @@ enum MetalResidentResourceSlot: Hashable, Sendable {
   case volume
   case scalarField(VoxeliaDigest)
   case maskData(VoxeliaDigest)
+  case scalarOverlayData(VoxeliaDigest)
 }
 
 /// Type-erased binding used only by the single resource owner. Public handles
