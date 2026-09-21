@@ -1742,3 +1742,16 @@ reuse, numerical/refusal/cancellation witnesses and exact-predecessor successor
 verification. Full owner verification is required before dependency adoption.
 The initial bounded scan is not a latency or large-volume qualification claim;
 candidate pruning and broader brush qualification remain required work.
+
+## Segmentation completion exact index-plane copying
+
+The owner's explicit same-series slice-copy choice extends the coordinated-owner
+candidate from 946899c9106545183c7494f56ff1a6af66574ffe. Core owns only generic
+axis-aligned index-plane membership replacement within unchanged mask geometry,
+immutable source reads, bounded planes/assignments/output, cancellation and
+deterministic operation identity. Medical owns source/assessment applicability;
+the product owns selected destinations, transactions, compact history and notices.
+Preserve all historical source/tests/checkers, graph and shaders. Append conceptual
+reuse, independent correctness/refusal witnesses and exact-predecessor successor
+verification. Full owner verification is required before downstream pin adoption.
+This candidate does not establish product propagation or release qualification.

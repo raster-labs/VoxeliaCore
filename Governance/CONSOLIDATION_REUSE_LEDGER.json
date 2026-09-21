@@ -527,6 +527,17 @@
       "implementation": "Independent continuous planar capsule union with explicit closed depth band, conservative forward-interval subdivision and unique x-fastest assignments. No rounded inverse, geometric epsilon, UI gesture or medical applicability policy; no source copied from the product brush engine.",
       "sourceCopiedFromLegacy": false,
       "tests": "Analytic continuous-path and endpoint coverage, repeated points, physical radius on rotated anisotropic grids, oblique depth, exact work/output bounds, invalid/extreme numerical input, pre-cancellation, full-grid equivalence across 48 boundary/geometry combinations and sparse candidate count. Full owner verification is pending."
+    },
+    {
+      "id": "C47-bounded-mask-plane-copy",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "946899c9106545183c7494f56ff1a6af66574ffe",
+      "sourcePaths": ["Sources/VoxeliaImaging/BinaryVoxelMask.swift", "Sources/VoxeliaImaging/BinaryMaskMembershipEditing.swift", "Sources/VoxeliaCore/CanonicalDigest.swift"],
+      "concept": "Immutable packed membership, checked index geometry and canonical operation provenance.",
+      "destination": "VoxeliaImaging BinaryVoxelMask.copyingPlane",
+      "implementation": "Independent exact replacement of axis-aligned index planes, reading the original immutable mask and writing one packed output. Explicit plane and assignment ceilings; no interpolation, source-format, medical assessment or product history policy.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "All-axis replacement, all 256 two-cube patterns, 512-square plane, clear bits, rotated anisotropic geometry, source/padding preservation, bounds, ordered provenance and cancellation; external optimized client. All six owner gates passed individually. The original verify aggregate retains its initial shared-clone nesting failure; repaired exact-predecessor conformance passed without historical edits. No release qualification."
     }
   ]
 }
