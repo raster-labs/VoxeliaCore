@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0.0",
+  "baseCommit": "bc1a546ba261b94313748e3416c2d443524aa4b2",
+  "explicitOrder": true,
+  "legacyOrderPreserved": true,
+  "cpuMetalIntegrated": true,
+  "productAdopted": false,
+  "qualificationClaim": false,
+  "verification": {
+    "primaryCommand": "Scripts/verify.sh",
+    "primaryExitCode": 1,
+    "primaryFailure": "Secondary optimized witness defaulted to absent /Applications/Xcode.app; other gates passed.",
+    "passedGates": ["lint", "exact-predecessor-conformance", "build", "678-tests-124-suites", "five-isolated-AppKit-witnesses", "primary-optimized-lifetime", "platform-probes", "five-shader-artifact-replays"],
+    "secondaryRepair": "Xcode-26.2 SDK with explicit swift-6.2.4-RELEASE toolchain; d87-reproducer-swift.sh test --configuration release --filter D87MetalResidentReleaseLifetimeTests.inactiveErrorEscapesChildTask",
+    "secondaryRepairExitCode": 0,
+    "secondaryExactXUnitValidation": "passed; one expected test, zero failures/errors/skips",
+    "primaryLog": "/tmp/mpr-seg-mixed-overlay-core-verify.log",
+    "secondaryLog": "/tmp/mpr-seg-mixed-overlay-secondary-release.log"
+  },
+  "sourceSHA256": {
+    "Sources/VoxeliaRendering/RenderPlaneOverlayOrder.swift": "72dc130cfaee3fe77012ca4311914466ddd18a074a7e1a67c2b408a164084027",
+    "Sources/VoxeliaRendering/ScalarRasterRenderRequest.swift": "67c3f7c8ecf9a0d1facee24f184ebffd81eecbee5dec1991eac7f9f73dd26780",
+    "Sources/VoxeliaRendering/ScalarPlaneRenderRequest.swift": "743029ff1f2920f2a07aaea260feb88ef14145d122df63255051481aa81538d5",
+    "Sources/VoxeliaRendering/RenderPlaneMasking.swift": "2b2e89725e5890e2be510aa9786d8bdf2e06590a3fc0adf2aeb30efa6cc90a60",
+    "Sources/VoxeliaCPU/ReferenceScalarPlaneRenderer.swift": "83dbd43e25a334de49a47325157ab949e9f0c792d8c9e1938e06c0e4a34184a2",
+    "Sources/VoxeliaMetal/MetalScalarPlaneExecutor.swift": "406940e738d3bc7148ae635b235736b47e7f959c44b5482bad6d50cef8e423c8",
+    "Shaders/VoxeliaVolume.metal": "8c4e8061735b2016ab0415bce39a3f1365c02a7b16deb8f01986dc72a195e921",
+    "Sources/VoxeliaMetal/MetalShaderArtifact.swift": "94ab1a926fdefa04397198966f75a621b099f376867fc6b352fd5662afe6ea69",
+    "Tests/VoxeliaCoreFoundationTests/PlaneOverlayOrderTests.swift": "3e126a786426a16233d72608e1e21ad8c5bcd7de120e1379ee7c30965f221349",
+    "Tests/VoxeliaCoreFoundationTests/MixedPlaneOverlayReferenceTests.swift": "a948c59180ebc4cf517d1f9d268dcbfef0b41e35e8e3f95d30d6ef5cb7631b5e",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios-simulator.manifest.json": "97046474c01ba643ca7764ccd4f3f05adf777f60a95ddaf30fd3728ac000e3a6",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios-simulator.metallib": "04e7f72f55bad4094fde560600946b1443589446cbfad292910f32ab1f6effb6",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios.manifest.json": "9ed7b31fdf1141b86a6015c65eaf0761057f27dab8c107f627e62d13d5251f99",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-ios.metallib": "0b064cccf63f8489199399048fae629554c925d0a4dd292eaa4e04f88c65f868",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-macos.manifest.json": "4aea070c2c12b0f103e655f8c7c5bb6a7c127205ed92ee84b707a7a34ee9da65",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-macos.metallib": "979b4b7ebb32997d54b0957af8b8c4363759cd27d29decd3fdd4e39c9a86a7b7",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-tvos.manifest.json": "4344fecc40db9a2b5a4641aea1b05933c30756188e9a624cdf017e49b8601977",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-tvos.metallib": "8fd87ea06eadb6e3f644f7c011d4de2cee4d5ce32e51e1ee1efbf2efa0bf3a50",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-visionos.manifest.json": "0386d7b69f12dbe699eff1ecac1f70861efaaf142802fe69c924c2a7232b3ee7",
+    "Sources/VoxeliaMetal/Resources/Metal/VoxeliaVolume-visionos.metallib": "ba80062d0d8e0e8ff021eaa6b5fa324a23a9574dc86a07dfecf26831769cbc62"
+  }
+}

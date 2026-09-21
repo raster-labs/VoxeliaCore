@@ -1818,3 +1818,15 @@ medical evidence. Preserve explicit-mask identities, exact nearest source suppor
 stored-value exclusions and conservative work admission. Omit mask allocation for
 this case; the GPU packet uses a checked reserved sentinel instead of reading mask
 bytes. Add CPU/GPU and byte-footprint witnesses before downstream adoption.
+
+## Segmentation completion mixed overlay ordering
+
+The coordinated-owner completion goal permits an additive successor from
+bc1a546ba261b94313748e3416c2d443524aa4b2 for explicit ordering of categorical
+appearances and continuous scalar layers. Keep domain meaning in Medical and
+selection intent in the product. Reuse existing CPU/Metal sampling, composition,
+residency and lifetime owners; no host conversion, renderer or fallback. Preserve
+legacy absent-order behavior and historical evidence. A standalone order contract
+does not establish renderer support. Request binding, CPU/GPU parity, bounded
+work/resources, shader replay, successor governance and full owner verification
+are required before publication or downstream adoption.

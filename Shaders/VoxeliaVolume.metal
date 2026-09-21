@@ -1131,12 +1131,17 @@ kernel void voxeliaScalarPlane(
         alpha = counts[2].y == 0 ? 1.0f : clamp(coverageSum / float(counts[1].z), 0.0f, 1.0f);
     }
     bool tinted = false;
+    const bool ordered = (counts[2].w & 0x1000u) != 0u;
+    const device float4 *grid = vectors;
+    const device float4 *maskRows = vectors;
+    float3 maskOrigin = float3(0.0f);
+    uint2 maskPixel = pixel;
+    uint4 maskControl = uint4(0u);
     if (alpha > 0.0f && (counts[2].w & 0x100u) != 0u) {
         const uint stages = counts[2].x * planeDisplayStageCount(counts);
-        const device float4 *grid = vectors + 6u + stages + 5u;
-        const device float4 *maskRows = grid + 4u;
-        float3 maskOrigin = maskRows[1].xyz;
-        uint2 maskPixel = pixel;
+        grid = vectors + 6u + stages + 5u;
+        maskRows = grid + 4u;
+        maskOrigin = maskRows[1].xyz;
         if ((counts[2].w & 0x400u) != 0u) {
             const uint4 descriptor = planeRowGeometryDescriptor(counts);
             grid = vectors + descriptor.x + pixel.y * descriptor.y + 10u;
@@ -1144,6 +1149,7 @@ kernel void voxeliaScalarPlane(
             maskPixel.y = 0u;
         }
         const uint4 control = counts[3u + stages + (counts[0].w == 0u ? 1u : 0u)];
+        maskControl = control;
         bool visible = true;
         if (maskRows[0].x >= 0.0f) {
             const bool inverted = maskRows[5].w > 0.5f;
@@ -1155,7 +1161,7 @@ kernel void voxeliaScalarPlane(
         if (!visible) {
             alpha = 0.0f;
             color = float3(0.0f);
-        } else {
+        } else if (!ordered) {
             for (uint style = uint(maskRows[0].z); style > 0u; --style) {
                 const uint offset = 6u + (style - 1u) * 2u;
                 if (voxeliaPlaneMaskMembership(maskBytes, maskRows, grid, control, maskPixel,
@@ -1170,12 +1176,29 @@ kernel void voxeliaScalarPlane(
             }
         }
     }
-    if (alpha > 0.0f && (counts[2].w & 0x800u) != 0u) {
+    if (alpha > 0.0f && ((counts[2].w & 0x800u) != 0u || ordered)) {
         const uint descriptorIndex = 3u + counts[2].x * planeDisplayStageCount(counts)
             + (counts[0].w == 0u ? 1u : 0u) + ((counts[2].w & 0x100u) != 0u ? 1u : 0u)
             + ((counts[2].w & 0x400u) != 0u ? 1u : 0u);
-        const uint4 overlay = counts[descriptorIndex];
-        for (uint layer = 0; layer < overlay.x; ++layer) {
+        const bool hasScalar = (counts[2].w & 0x800u) != 0u;
+        const uint4 overlay = hasScalar ? counts[descriptorIndex] : uint4(0u);
+        const uint orderIndex = descriptorIndex + (hasScalar ? 1u + overlay.x * 3u : 0u);
+        const uint layerCount = ordered ? counts[orderIndex].x : overlay.x;
+        for (uint position = 0; position < layerCount; ++position) {
+            const uint2 entry = ordered ? counts[orderIndex + 1u + position].xy : uint2(1u, position);
+            if (entry.x == 0u) {
+                const uint offset = 6u + entry.y * 2u;
+                if (voxeliaPlaneMaskMembership(maskBytes, maskRows, grid, maskControl, maskPixel,
+                    uint(maskRows[offset].x), false, maskOrigin)) {
+                    const float4 appearance = maskRows[offset + 1u];
+                    if (appearance.w > 0.0f) {
+                        color = color * (1.0f - appearance.w) + appearance.xyz * appearance.w;
+                        tinted = true;
+                    }
+                }
+                continue;
+            }
+            const uint layer = entry.y;
             const device uint4 *control = counts + overlay.z + layer * 3u;
             const device float4 *style = vectors + overlay.y + layer * 2u;
             const uint address = planeNearestAddress(tables, control[0].xyz, uint3(counts[1].xy, 1u),

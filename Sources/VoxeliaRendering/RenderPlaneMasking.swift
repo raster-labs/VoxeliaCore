@@ -125,6 +125,16 @@ public struct RenderPlaneMaskingSampler: Sendable {
         return nil
     }
 
+    /// Samples one appearance using the existing depth and outside policy.
+    public func appearance(at index: Int, column: Int, row: Int) throws -> RenderLinearRGBA? {
+        guard masking.selection.appearances.indices.contains(index) else {
+            throw RenderingContractError.invalidVolumeMasking
+        }
+        let appearance = masking.selection.appearances[index]
+        return try membership(index: appearance.maskIndex, column: column, row: row, outside: false)
+            ? appearance.value : nil
+    }
+
     private func membership(index: Int, column: Int, row: Int, outside: Bool) throws -> Bool {
         for sample in 0..<masking.depth.sampleCount {
             try Task.checkCancellation()

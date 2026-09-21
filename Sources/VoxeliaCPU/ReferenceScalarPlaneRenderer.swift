@@ -72,7 +72,8 @@ public enum ReferenceScalarRasterRenderer {
           alpha = 0
           color = (0, 0, 0)
           opaqueDisplayRGB = nil
-        } else if let overlay = try masking.appearance(column: column, row: row), overlay.opacity > 0 {
+        } else if request.overlayOrder == nil,
+          let overlay = try masking.appearance(column: column, row: row), overlay.opacity > 0 {
           let remaining = 1 - overlay.opacity
           color = (color.red * remaining + overlay.red * overlay.opacity,
             color.green * remaining + overlay.green * overlay.opacity,
@@ -82,7 +83,34 @@ public enum ReferenceScalarRasterRenderer {
       }
       // Scalar tints follow binary tint/visibility, preserve base coverage and
       // cannot revive excluded or hidden source samples. No offscreen fallback.
-      if alpha > 0, let selection = request.scalarOverlays {
+      if alpha > 0, let order = request.overlayOrder {
+        let column = index % request.viewport.columns, row = index / request.viewport.columns
+        for entry in order.entries {
+          try Task.checkCancellation()
+          let appearance: RenderLinearRGBA?
+          switch entry {
+          case .maskAppearance(let index):
+            appearance = try masking?.appearance(at: index, column: column, row: row)
+          case .scalarLayer(let index):
+            guard let selection = request.scalarOverlays else {
+              throw RenderingContractError.invalidVolumeMasking
+            }
+            let point = try request.sampling.geometry.point(column: column, row: row,
+              depthOffset: selection.layers[index].depthOffset)
+            if case .assessed(let value) = try overlays[index].sample(atWorldPoint: point) {
+              appearance = value.appearance
+            } else { appearance = nil }
+          }
+          if let overlay = appearance, overlay.opacity > 0 {
+            let remaining = 1 - overlay.opacity
+            color = (color.red * remaining + overlay.red * overlay.opacity,
+              color.green * remaining + overlay.green * overlay.opacity,
+              color.blue * remaining + overlay.blue * overlay.opacity)
+            opaqueDisplayRGB = nil
+          }
+        }
+      }
+      if alpha > 0, request.overlayOrder == nil, let selection = request.scalarOverlays {
         let column = index % request.viewport.columns, row = index / request.viewport.columns
         for layer in overlays.indices {
           let point = try request.sampling.geometry.point(column: column, row: row,

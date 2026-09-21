@@ -77,6 +77,7 @@ public struct ScalarPlaneRenderRequest: Sendable {
   public let rounding: ScalarPlaneOutputRounding
   public let masking: RenderPlaneMasking?
   public let scalarOverlays: RenderScalarPlaneOverlays?
+  public let overlayOrder: RenderPlaneOverlayOrder?
   public let viewport: RenderViewport
   public let contentIdentity: VoxeliaDigest
 
@@ -86,12 +87,13 @@ public struct ScalarPlaneRenderRequest: Sendable {
     background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
     outputIntent: RenderOutputIntent,
     rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil,
-    scalarOverlays: RenderScalarPlaneOverlays? = nil
+    scalarOverlays: RenderScalarPlaneOverlays? = nil, overlayOrder: RenderPlaneOverlayOrder? = nil
   ) throws {
     try self.init(
       sampling: sampling, displayPipeline: .init(mapping: displayMapping),
       mappingColorEncoding: mappingColorEncoding, coverage: coverage, background: background,
-      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking, scalarOverlays: scalarOverlays)
+      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking,
+      scalarOverlays: scalarOverlays, overlayOrder: overlayOrder)
   }
 
   public init(
@@ -100,12 +102,13 @@ public struct ScalarPlaneRenderRequest: Sendable {
     background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
     outputIntent: RenderOutputIntent,
     rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil,
-    scalarOverlays: RenderScalarPlaneOverlays? = nil
+    scalarOverlays: RenderScalarPlaneOverlays? = nil, overlayOrder: RenderPlaneOverlayOrder? = nil
   ) throws {
     try self.init(
       sampling: sampling, mapping: .intensity(displayPipeline),
       mappingColorEncoding: mappingColorEncoding, coverage: coverage, background: background,
-      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking, scalarOverlays: scalarOverlays)
+      outputProfile: outputProfile, outputIntent: outputIntent, rounding: rounding, masking: masking,
+      scalarOverlays: scalarOverlays, overlayOrder: overlayOrder)
   }
 
   public init(
@@ -114,12 +117,12 @@ public struct ScalarPlaneRenderRequest: Sendable {
     background: RenderLinearRGBA, outputProfile: RenderOutputProfile,
     outputIntent: RenderOutputIntent,
     rounding: ScalarPlaneOutputRounding = .nearestEven, masking: RenderPlaneMasking? = nil,
-    scalarOverlays: RenderScalarPlaneOverlays? = nil
+    scalarOverlays: RenderScalarPlaneOverlays? = nil, overlayOrder: RenderPlaneOverlayOrder? = nil
   ) throws {
     rasterRequest = try ScalarRasterRenderRequest(sampling: sampling.samplingRequest,
       mapping: mapping, mappingColorEncoding: mappingColorEncoding, coverage: coverage,
       background: background, outputProfile: outputProfile, outputIntent: outputIntent,
-      rounding: rounding, masking: masking, scalarOverlays: scalarOverlays)
+      rounding: rounding, masking: masking, scalarOverlays: scalarOverlays, overlayOrder: overlayOrder)
     self.sampling = sampling
     self.mapping = rasterRequest.mapping
     self.mappingColorEncoding = rasterRequest.mappingColorEncoding
@@ -130,6 +133,7 @@ public struct ScalarPlaneRenderRequest: Sendable {
     self.rounding = rasterRequest.rounding
     self.masking = rasterRequest.masking
     self.scalarOverlays = rasterRequest.scalarOverlays
+    self.overlayOrder = rasterRequest.overlayOrder
     viewport = rasterRequest.viewport
     contentIdentity = rasterRequest.contentIdentity
   }

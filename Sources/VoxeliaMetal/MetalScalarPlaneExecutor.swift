@@ -476,6 +476,17 @@ struct MetalScalarPlanePlan {
       rows += overlay.vectors
       if let rowDescriptorIndex { controls[rowDescriptorIndex].x = try Self.count(rows.count) }
     } else { scalarOverlays = nil }
+    if let order = request.overlayOrder {
+      controls[2].w |= 0x1000
+      controls.append(SIMD4(try Self.count(order.entries.count), 0, 0, 0))
+      for entry in order.entries {
+        try Task.checkCancellation()
+        switch entry {
+        case .maskAppearance(let index): controls.append(SIMD4(0, try Self.count(index), 0, 0))
+        case .scalarLayer(let index): controls.append(SIMD4(1, try Self.count(index), 0, 0))
+        }
+      }
+    }
     errorRow = controls.count
     controls.append(.zero) // GPU error word has a disjoint row in the same allocation.
     vectors = rows

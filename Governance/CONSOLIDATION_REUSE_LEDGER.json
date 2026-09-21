@@ -549,6 +549,17 @@
       "implementation": "Shared immutable integer source, one geometry query for assessment and value, exact integer evidence with explicitly mapped tint strength. Existing raster request and CPU/Metal renderers support ordered explicit-depth layers while preserving source coverage. Metal reuses exact nearest address and display-stage logic. The same residency, context, session and presentation scopes borrow typed overlay data, separately account transient buffers and drain all acquired uses on success or refusal. No threshold or medical meaning.",
       "sourceCopiedFromLegacy": false,
       "tests": "Independent exact values, ULP tie neighbors, assessment, normalized mapping, geometry, identity and cancellation. CPU/GPU pixel/order/alpha/visibility parity, absent-option identity, complete work and memory admission, receipt accounting, canonical uploads and shared residency lifecycle. Retained/transient equivalence, no frame reupload, missing-handle/reservation-refusal cleanup, context reuse/drain and scheduled overlay presentation with four transient allocations pass. All five shader artifacts rebuilt and replayed. Candidate only; full owner/platform gates, overlay on-glass and product qualification pending."
+    },
+    {
+      "id": "C49-mixed-overlay",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "bc1a546ba261b94313748e3416c2d443524aa4b2",
+      "sourcePaths": ["Sources/VoxeliaRendering/RenderPlaneMasking.swift", "Sources/VoxeliaRendering/RenderScalarPlaneOverlays.swift", "Sources/VoxeliaMetal/MetalScalarPlaneExecutor.swift", "Shaders/VoxeliaVolume.metal"],
+      "concept": "Explicit complete permutation of existing categorical appearances and continuous scalar tints.",
+      "destination": "RenderPlaneOverlayOrder and existing CPU/Metal plane/raster composition",
+      "implementation": "Reuse mask membership/depth reduction, exact scalar/assessment sampling and the existing controls allocation. Preserve absent-order behavior, visibility and source alpha. No new renderer, conversion or lifetime owner.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Exact forward/reverse pixels, missing/duplicate/domain/overflow refusal, legacy behavior, 17 resident GPU plane/row/nearest/linear/coverage variants, packet-byte accounting and five rebuilt/replayed shaders. Full owner verification pending; no product or release qualification."
     }
   ]
 }
