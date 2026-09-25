@@ -571,6 +571,22 @@
       "implementation": "Independent byte operations using established layout bounds, canonical digests and adopted storage. Shared representation and output construction. No fractional semantics, assessment inference, source conversion or expanded per-voxel copy edit list.",
       "sourceCopiedFromLegacy": false,
       "tests": "Exact values, assignment order, every copy axis, unchanged parent/interpretation, provenance, budgets, coordinate boundaries and cancellation. Draft; successor and full owner gates pending."
+    },
+    {
+      "id": "C51-continuous-viewport",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "acf0def81579f3c4dcbf89c4381e7b056c672073",
+      "sourcePaths": [
+        "Sources/VoxeliaSpatial/SpatialRotation.swift",
+        "Sources/VoxeliaImaging/ScalarPlaneViewport.swift",
+        "Sources/VoxeliaImaging/ScalarSamplingGeometry.swift",
+        "Tools/consolidation_scalar_byte_edit_check.py"
+      ],
+      "concept": "Continuous display rotation with the same bounded inverse mapping for picking and sampling.",
+      "destination": "VoxeliaImaging ScalarPlaneContinuousViewport",
+      "implementation": "Reuse checked rotation, existing viewport fit/projection, and row raster geometry. Preserve the plane and identity for zero rotation. Adapt the predecessor boundary checker while replaying it at its exact source. No new sampler, shader or external dependency.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Nineteen focused Swift tests passed. Independent analytic mapping, row sampling, historical zero identity, bounds and cancellation. Full owner verification and downstream adoption pending."
     }
   ]
 }

@@ -1842,3 +1842,14 @@ Preserve historical runtime/tests/checkers, graph and shader artifacts. Append
 item-level reuse and independent tests, then successor governance and exact
 predecessor replay. Complete owner/platform gates before publication or adoption.
 Draft focused-test passage alone establishes neither adoption nor qualification.
+
+## Native 2D continuous viewport candidate (2026-09-25)
+
+The user's native 2D tool-parity implementation request authorizes this isolated
+candidate from Raster's exact Core pin acf0def81579f3c4dcbf89c4381e7b056c672073.
+Add generic continuous viewport mapping and bounded sampling geometry by reusing
+Core's existing viewport, spatial rotation and row-raster contracts. Preserve
+all prior contracts, source files, shaders, package dependencies and historical
+records. Medical source binding and app integration remain downstream work.
+Run focused independent geometry tests while editing and full owner verification
+before proposing adoption. This is not a release or clinical qualification.
