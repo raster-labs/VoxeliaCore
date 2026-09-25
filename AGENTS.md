@@ -1853,3 +1853,18 @@ all prior contracts, source files, shaders, package dependencies and historical
 records. Medical source binding and app integration remain downstream work.
 Run focused independent geometry tests while editing and full owner verification
 before proposing adoption. This is not a release or clinical qualification.
+
+
+## Native 2D planar editing candidate (2026-09-26)
+
+The same native tool-parity request authorizes a bounded additive successor from
+de85468e1436d4521af70b1b4916bb239fe05bb4. Core owns generic packed planar masks,
+brush membership, exact region membership and compact-support path displacement.
+Reuse existing packed storage, rasterization, editing and checked spatial math.
+A private unit lattice is a storage adapter, not patient or volume admission.
+Retain original contour vertices and admit added points before output allocation;
+leave topology applicability, source identity and calibration to Medical. Product
+owns gestures, defaults, rendering intent, history and protected persistence.
+Preserve existing ellipse/polygon behavior, shaders, graph and historical checkers.
+Append reuse, synthetic tests and exact-predecessor successor gates; complete full
+owner verification before downstream adoption. No release or clinical claim.

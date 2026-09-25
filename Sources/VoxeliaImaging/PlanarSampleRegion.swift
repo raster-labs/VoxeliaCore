@@ -16,6 +16,7 @@ public struct PlanarSampleRegion: Hashable, Sendable {
     private enum Shape: Hashable, Sendable {
         case ellipse(FinitePoint2D, Double, Double)
         case polygon(SimplePolygon2D)
+        case mask(PlanarBinaryMask)
     }
     private let shape: Shape
     public let minimum: FinitePoint2D
@@ -64,12 +65,21 @@ public struct PlanarSampleRegion: Hashable, Sendable {
             boundaryTestCost: polygon.vertices.count, contentIdentity: encoder.finalize())
     }
 
+    /// Exact selected-pixel area, distinct from a fitted contour or hull.
+    public static func mask(_ mask: PlanarBinaryMask) throws -> Self {
+        try .init(shape: .mask(mask), minimum: .init(x: -0.5, y: -0.5),
+            maximum: .init(x: Double(mask.columns) - 0.5, y: Double(mask.rows) - 0.5),
+            areaInGridUnits: Double(mask.selectedPixelCount), boundaryTestCost: 1,
+            contentIdentity: mask.contentIdentity)
+    }
+
     public func contains(_ point: FinitePoint2D) throws -> Bool {
         // The bounds also prevent subtraction/division overflow for distant points.
         guard point.x >= minimum.x, point.x <= maximum.x,
               point.y >= minimum.y, point.y <= maximum.y else { return false }
         switch shape {
         case .polygon(let polygon): return try polygon.contains(point)
+        case .mask(let mask): return try mask.contains(point)
         case .ellipse(let center, let xRadius, let yRadius):
             let x = (point.x - center.x) / xRadius, y = (point.y - center.y) / yRadius
             guard x.isFinite, y.isFinite else { throw ScalarPlaneStatisticsError.nonFiniteGeometry }

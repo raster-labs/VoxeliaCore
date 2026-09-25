@@ -496,7 +496,9 @@
       "id": "C44-simultaneous-camera-rotation",
       "sourceRepository": "RasterOneImage",
       "sourceCommit": "ab6904ead4246f20b8dbece203ee5f5c053e22f4",
-      "sourcePaths": ["Packages/OneVoxeliaRender/Sources/OneVoxeliaRender/OneVoxeliaCameraTumble.swift"],
+      "sourcePaths": [
+        "Packages/OneVoxeliaRender/Sources/OneVoxeliaRender/OneVoxeliaCameraTumble.swift"
+      ],
       "sourceSHA256": {
         "Packages/OneVoxeliaRender/Sources/OneVoxeliaRender/OneVoxeliaCameraTumble.swift": "e7a26405e4109d89896ed83b49653a17a8b4efb37aec7a383e95357de9088a96"
       },
@@ -510,7 +512,11 @@
       "id": "C45-bounded-mask-membership-editing",
       "sourceRepository": "VoxeliaCore",
       "sourceCommit": "ec36da489b5b580cb7797fe521942cc2ca907612",
-      "sourcePaths": ["Sources/VoxeliaImaging/BinaryVoxelMask.swift", "Sources/VoxeliaCore/CanonicalDigest.swift", "Sources/VoxeliaImaging/ScalarMaskGenerationContracts.swift"],
+      "sourcePaths": [
+        "Sources/VoxeliaImaging/BinaryVoxelMask.swift",
+        "Sources/VoxeliaCore/CanonicalDigest.swift",
+        "Sources/VoxeliaImaging/ScalarMaskGenerationContracts.swift"
+      ],
       "concept": "Existing immutable packed binary masks, checked voxel coordinates and streaming canonical operation identity.",
       "destination": "VoxeliaImaging BinaryVoxelMask.applying",
       "implementation": "Independently authored ordered membership assignment with complete coordinate preflight, caller edit ceiling, one packed output, cancellation and unchanged original geometry. No gesture, medical, review or persistence policy.",
@@ -521,7 +527,12 @@
       "id": "C46-planar-voxel-brush-stroke",
       "sourceRepository": "VoxeliaCore",
       "sourceCommit": "0ec2fa544543463ee4ebc618226090dfb3b9a631",
-      "sourcePaths": ["Sources/VoxeliaSpatial/SpatialClipping.swift", "Sources/VoxeliaSpatial/OutwardInterval.swift", "Sources/VoxeliaImaging/CalibrationAndGeometry.swift", "Sources/VoxeliaImaging/BinaryMaskMembershipEditing.swift"],
+      "sourcePaths": [
+        "Sources/VoxeliaSpatial/SpatialClipping.swift",
+        "Sources/VoxeliaSpatial/OutwardInterval.swift",
+        "Sources/VoxeliaImaging/CalibrationAndGeometry.swift",
+        "Sources/VoxeliaImaging/BinaryMaskMembershipEditing.swift"
+      ],
       "concept": "Checked frame projection, world voxel centres, scale-normalized geometric distance, outward interval arithmetic and bounded ordered membership assignments.",
       "destination": "VoxeliaImaging PlanarVoxelBrushStroke",
       "implementation": "Independent continuous planar capsule union with explicit closed depth band, conservative forward-interval subdivision and unique x-fastest assignments. No rounded inverse, geometric epsilon, UI gesture or medical applicability policy; no source copied from the product brush engine.",
@@ -532,7 +543,11 @@
       "id": "C47-bounded-mask-plane-copy",
       "sourceRepository": "VoxeliaCore",
       "sourceCommit": "946899c9106545183c7494f56ff1a6af66574ffe",
-      "sourcePaths": ["Sources/VoxeliaImaging/BinaryVoxelMask.swift", "Sources/VoxeliaImaging/BinaryMaskMembershipEditing.swift", "Sources/VoxeliaCore/CanonicalDigest.swift"],
+      "sourcePaths": [
+        "Sources/VoxeliaImaging/BinaryVoxelMask.swift",
+        "Sources/VoxeliaImaging/BinaryMaskMembershipEditing.swift",
+        "Sources/VoxeliaCore/CanonicalDigest.swift"
+      ],
       "concept": "Immutable packed membership, checked index geometry and canonical operation provenance.",
       "destination": "VoxeliaImaging BinaryVoxelMask.copyingPlane",
       "implementation": "Independent exact replacement of axis-aligned index planes, reading the original immutable mask and writing one packed output. Explicit plane and assignment ceilings; no interpolation, source-format, medical assessment or product history policy.",
@@ -543,7 +558,11 @@
       "id": "C48-scalar-overlay",
       "sourceRepository": "VoxeliaCore",
       "sourceCommit": "684875bd08ee6b43293428e710f3016eeb551a73",
-      "sourcePaths": ["Sources/VoxeliaImaging/ScalarVolumeSampler.swift", "Sources/VoxeliaImaging/BinaryVoxelMask.swift", "Sources/VoxeliaRendering/ScalarDisplayMapping.swift"],
+      "sourcePaths": [
+        "Sources/VoxeliaImaging/ScalarVolumeSampler.swift",
+        "Sources/VoxeliaImaging/BinaryVoxelMask.swift",
+        "Sources/VoxeliaRendering/ScalarDisplayMapping.swift"
+      ],
       "concept": "Reuse exact nearest geometry, independent packed assessment and explicit normalized display mapping. Reuse MetalScalarFieldSource conversion and MetalResidentUploadSource validation/fill for a canonical style-independent combined scalar/assessment upload without staging arrays.",
       "destination": "VoxeliaRendering RenderScalarOverlay; VoxeliaMetal checked scalar upload regions, typed scalar-overlay data in the existing immutable residency owner, and per-frame packets reusing MetalPlaneNearestCoordinates for exact shared assessment/value addresses",
       "implementation": "Shared immutable integer source, one geometry query for assessment and value, exact integer evidence with explicitly mapped tint strength. Existing raster request and CPU/Metal renderers support ordered explicit-depth layers while preserving source coverage. Metal reuses exact nearest address and display-stage logic. The same residency, context, session and presentation scopes borrow typed overlay data, separately account transient buffers and drain all acquired uses on success or refusal. No threshold or medical meaning.",
@@ -554,7 +573,12 @@
       "id": "C49-mixed-overlay",
       "sourceRepository": "VoxeliaCore",
       "sourceCommit": "bc1a546ba261b94313748e3416c2d443524aa4b2",
-      "sourcePaths": ["Sources/VoxeliaRendering/RenderPlaneMasking.swift", "Sources/VoxeliaRendering/RenderScalarPlaneOverlays.swift", "Sources/VoxeliaMetal/MetalScalarPlaneExecutor.swift", "Shaders/VoxeliaVolume.metal"],
+      "sourcePaths": [
+        "Sources/VoxeliaRendering/RenderPlaneMasking.swift",
+        "Sources/VoxeliaRendering/RenderScalarPlaneOverlays.swift",
+        "Sources/VoxeliaMetal/MetalScalarPlaneExecutor.swift",
+        "Shaders/VoxeliaVolume.metal"
+      ],
       "concept": "Explicit complete permutation of existing categorical appearances and continuous scalar tints.",
       "destination": "RenderPlaneOverlayOrder and existing CPU/Metal plane/raster composition",
       "implementation": "Reuse mask membership/depth reduction, exact scalar/assessment sampling and the existing controls allocation. Preserve absent-order behavior, visibility and source alpha. No new renderer, conversion or lifetime owner.",
@@ -565,7 +589,12 @@
       "id": "C50-scalar-byte-editing",
       "sourceRepository": "VoxeliaCore",
       "sourceCommit": "0b01337ed862810216f34de42572b24577314532",
-      "sourcePaths": ["Sources/VoxeliaImaging/BinaryMaskMembershipEditing.swift", "Sources/VoxeliaImaging/BinaryMaskPlaneCopy.swift", "Sources/VoxeliaImaging/NativeScalarVolume.swift", "Sources/VoxeliaStorage/ImmutableByteStorage.swift"],
+      "sourcePaths": [
+        "Sources/VoxeliaImaging/BinaryMaskMembershipEditing.swift",
+        "Sources/VoxeliaImaging/BinaryMaskPlaneCopy.swift",
+        "Sources/VoxeliaImaging/NativeScalarVolume.swift",
+        "Sources/VoxeliaStorage/ImmutableByteStorage.swift"
+      ],
       "concept": "Bounded immutable ordered byte assignments and original-source plane copying.",
       "destination": "VoxeliaImaging ScalarByteEditing and ScalarBytePlaneCopy",
       "implementation": "Independent byte operations using established layout bounds, canonical digests and adopted storage. Shared representation and output construction. No fractional semantics, assessment inference, source conversion or expanded per-voxel copy edit list.",
@@ -587,6 +616,23 @@
       "implementation": "Reuse checked rotation, existing viewport fit/projection, and row raster geometry. Preserve the plane and identity for zero rotation. Adapt the predecessor boundary checker while replaying it at its exact source. No new sampler, shader or external dependency.",
       "sourceCopiedFromLegacy": false,
       "tests": "Nineteen focused Swift tests passed. Independent analytic mapping, row sampling, historical zero identity, bounds and cancellation. Full owner verification and downstream adoption pending."
+    },
+    {
+      "id": "C52-planar-editing",
+      "sourceRepository": "VoxeliaCore and RasterOneImage semantic reference",
+      "sourceCommit": "de85468e1436d4521af70b1b4916bb239fe05bb4",
+      "sourcePaths": [
+        "Sources/VoxeliaImaging/PlanarVoxelBrushStroke.swift",
+        "Sources/VoxeliaImaging/BinaryVoxelMask.swift",
+        "Sources/VoxeliaImaging/BinaryMaskMembershipEditing.swift",
+        "Sources/VoxeliaSpatial/FiniteSpatialValues.swift",
+        "RasterOneImage/Apps/OneImage-macOS/Sources/OneImageMac/PlanarSelectorRepulsorInteraction.swift"
+      ],
+      "concept": "Packed planar membership and compact-support path displacement, preserving mask versus contour representation.",
+      "destination": "VoxeliaImaging PlanarBinaryMask and PlanarSampleRegion; VoxeliaSpatial PlanarPathDeformation",
+      "implementation": "Reuse brush enumeration and ordered packed-bit editing over a private unit index lattice, with no volume or patient admission. Independently implement bounded local edge subdivisions and cubic falloff using existing checked spatial operations. The legacy interaction was inspected for semantic behavior only; no source was copied. Add no sampler, renderer, product policy or external dependency.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Eighteen focused tests passed: exact draw/erase, disconnected membership, clipping, runs and counted area, analytic displacement weights, original corner retention, locality, capacity/work/storage refusals and cancellation. Full make verify passed: lint, conformance, build, 696 tests in 128 suites, both optimized toolchains, platform probes and Metal artifact replay. Downstream adoption pending."
     }
   ]
 }
