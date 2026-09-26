@@ -1868,3 +1868,14 @@ owns gestures, defaults, rendering intent, history and protected persistence.
 Preserve existing ellipse/polygon behavior, shaders, graph and historical checkers.
 Append reuse, synthetic tests and exact-predecessor successor gates; complete full
 owner verification before downstream adoption. No release or clinical claim.
+
+## Native 2D packed-mask translation successor (2026-09-26)
+
+The active native tool-parity implementation request authorizes this additive
+successor from 4f37b72ff5c6aec697003653e44cf2e026ccc475. Core owns bounded integral
+index translation, preserving every selected pixel and refusing clipping or
+wrapping. Medical owns exact original-frame binding and product owns gesture
+rounding, previews, history and persistence. Preserve every predecessor source,
+test and governance record; append reuse and exact-predecessor checks. Complete
+full owner verification before downstream pin adoption. No release or clinical
+claim is authorized by this increment.

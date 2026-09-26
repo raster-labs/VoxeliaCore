@@ -633,6 +633,21 @@
       "implementation": "Reuse brush enumeration and ordered packed-bit editing over a private unit index lattice, with no volume or patient admission. Independently implement bounded local edge subdivisions and cubic falloff using existing checked spatial operations. The legacy interaction was inspected for semantic behavior only; no source was copied. Add no sampler, renderer, product policy or external dependency.",
       "sourceCopiedFromLegacy": false,
       "tests": "Eighteen focused tests passed: exact draw/erase, disconnected membership, clipping, runs and counted area, analytic displacement weights, original corner retention, locality, capacity/work/storage refusals and cancellation. Full make verify passed: lint, conformance, build, 696 tests in 128 suites, both optimized toolchains, platform probes and Metal artifact replay. Downstream adoption pending."
+    },
+    {
+      "id": "C53-mask-translation",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "4f37b72ff5c6aec697003653e44cf2e026ccc475",
+      "sourcePaths": [
+        "Sources/VoxeliaImaging/PlanarBinaryMask.swift",
+        "Sources/VoxeliaStorage/ImmutableByteStorage.swift",
+        "Tools/native_2d_planar_editing_check.py"
+      ],
+      "concept": "Exact integral planar membership translation with no clipping or resampling.",
+      "destination": "VoxeliaImaging PlanarBinaryMask translation extension",
+      "implementation": "Reuse packed mask membership and immutable storage contracts. Independently implement checked destination addressing with pre-admitted pixel and output budgets. Adapt predecessor checker and replay its unchanged exact commit. No UI, Medical, source binding or external dependency.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "All six owner components passed for unchanged source: lint, exact-predecessor conformance, build, 700 tests/129 suites plus five isolated Metal witnesses and optimized lifetime witnesses on Xcode26.2 and standalone Swift6.2.4, platform probes and Metal artifact replay. The initial test command used a missing Xcode.app path; only the affected test gate was retried with installed toolchains. Existing standalone strict-memory-safety annotation warnings remain explicit. Downstream adoption and clinical qualification are not claimed."
     }
   ]
 }

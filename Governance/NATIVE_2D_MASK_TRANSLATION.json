@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0.0",
+  "baseCommit": "4f37b72ff5c6aec697003653e44cf2e026ccc475",
+  "preservesPackedMembership": true,
+  "refusesClipping": true,
+  "domainMeaning": false,
+  "productAdopted": false,
+  "qualificationClaim": false,
+  "verification": "All six owner components passed for unchanged source: lint, exact-predecessor conformance, build, 700 tests/129 suites plus five isolated Metal witnesses and optimized lifetime witnesses on Xcode26.2 and standalone Swift6.2.4, platform probes and Metal artifact replay. The initial test command used a missing Xcode.app path; only the affected test gate was retried with installed toolchains. Existing standalone strict-memory-safety annotation warnings remain explicit. Downstream adoption and clinical qualification are not claimed.",
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/PlanarBinaryMask+Translation.swift": "497964ac5f222d3f627bff6512ee4999aaf8d09bb4dc99c31f84a7d2a94647ab",
+    "Tests/VoxeliaCoreFoundationTests/PlanarMaskTranslationTests.swift": "5a3df73396ecff622406abfdd5589d599542c0342aeb5362471fd2cd9bbb296c"
+  }
+}
