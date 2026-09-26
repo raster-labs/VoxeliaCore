@@ -1895,3 +1895,15 @@ This rectangle-query candidate also admits bounded occupied-mask run queries
 through the existing continuous viewport. Reuse actual packed membership and
 transform contracts; do not substitute mask bounding boxes or inferred source
 binding. Medical must validate exact source/frame provenance downstream.
+
+## Native 2D projected primitive successor
+
+The active native tool-parity goal authorizes an additive successor fromc4c9080d3ca014ccf16d2c771fe1db0cd9d71515
+for faithful projected region display and rectangle selection. Reuse Core's
+validated PlanarSampleRegion, continuous viewport and checked affine/vector
+contracts. Append methods to PlanarSampleRegion.swift while preserving its exact
+prior source as a prefix; add generic projection types and analytic ellipse
+intersection without bounding-box/tessellation substitution. Medical owns source
+binding; product owns gestures and UI placement. Preserve all other predecessor
+sources, tests, graph/shaders/governance and append exact-predecessor checks.
+Full owner verification is mandatory before adoption; no clinical/release claim.

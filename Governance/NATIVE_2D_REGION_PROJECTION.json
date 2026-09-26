@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0.0",
+  "baseCommit": "c4c9080d3ca014ccf16d2c771fe1db0cd9d71515",
+  "preservesPrimitive": true,
+  "analyticEllipse": true,
+  "domainMeaning": false,
+  "productAdopted": false,
+  "qualificationClaim": false,
+  "verification": "Full owner verify passed all six gates: lint, exact predecessor conformance, build, 714 tests in 132 suites plus isolated physical rendering witnesses and optimized lifetime checks under both required toolchains, four Apple platform probes, deterministic Metal artifact replay. Five focused tests and five checker mutation tests passed. No product adoption or clinical qualification claim.",
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/PlanarRegionProjection.swift": "391f54cd21603f189161597cacafa34d601805a8773672ee598ebf1c2879e315",
+    "Sources/VoxeliaImaging/PlanarSampleRegion.swift": "97edf56c1649097e2ee168abadefcba26da6bf06c57463a85c680027304d0906",
+    "Tests/VoxeliaCoreFoundationTests/PlanarRegionProjectionTests.swift": "d6597c4b5f0965a0a581ad3259ce60b530613c376319cc02e5752da459e3fa1f"
+  }
+}

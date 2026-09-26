@@ -87,3 +87,30 @@ public struct PlanarSampleRegion: Hashable, Sendable {
         }
     }
 }
+
+extension PlanarSampleRegion {
+    /// Reuse this region's validated primitive for vector display and picking.
+    /// Masks retain their separate bounded occupied-run representation.
+    public func projected(in viewport: ScalarPlaneContinuousViewport,
+                          maximumPointCount: Int) throws -> PlanarRegionProjection {
+        try Task.checkCancellation()
+        switch shape {
+        case .ellipse(let centre, let column, let row):
+            guard maximumPointCount >= 4 else { throw PlanarRegionProjectionError.pointLimitExceeded }
+            return try .ellipse(center: centre, radiusColumn: column, radiusRow: row, viewport: viewport)
+        case .polygon(let polygon):
+            guard maximumPointCount >= polygon.vertices.count else {
+                throw PlanarRegionProjectionError.pointLimitExceeded
+            }
+            var points: [FinitePoint2D] = []
+            points.reserveCapacity(polygon.vertices.count)
+            for point in polygon.vertices {
+                try Task.checkCancellation()
+                points.append(try viewport.viewportPosition(for: point))
+            }
+            return .polygon(points)
+        case .mask:
+            throw PlanarRegionProjectionError.maskRequiresMembership
+        }
+    }
+}
