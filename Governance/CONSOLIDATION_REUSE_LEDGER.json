@@ -648,6 +648,23 @@
       "implementation": "Reuse packed mask membership and immutable storage contracts. Independently implement checked destination addressing with pre-admitted pixel and output budgets. Adapt predecessor checker and replay its unchanged exact commit. No UI, Medical, source binding or external dependency.",
       "sourceCopiedFromLegacy": false,
       "tests": "All six owner components passed for unchanged source: lint, exact-predecessor conformance, build, 700 tests/129 suites plus five isolated Metal witnesses and optimized lifetime witnesses on Xcode26.2 and standalone Swift6.2.4, platform probes and Metal artifact replay. The initial test command used a missing Xcode.app path; only the affected test gate was retried with installed toolchains. Existing standalone strict-memory-safety annotation warnings remain explicit. Downstream adoption and clinical qualification are not claimed."
+    },
+    {
+      "id": "C54-rectangle-query",
+      "sourceRepository": "VoxeliaCore and RasterOneImage semantic reference",
+      "sourceCommit": "9338e19a675444c23a21c572905fcfa4d0ed5c43",
+      "sourcePaths": [
+        "Sources/VoxeliaSpatial/FiniteSpatialValues.swift",
+        "Sources/VoxeliaSpatial/SpatialClipping.swift",
+        "RasterOneImage/Apps/OneImage-macOS/Sources/OneImageMac/PlanarSelectorRepulsorInteraction.swift",
+        "Sources/VoxeliaImaging/PlanarBinaryMask.swift",
+        "Sources/VoxeliaImaging/ScalarPlaneContinuousViewport.swift"
+      ],
+      "concept": "Inclusive bounded rectangle/path intersection with explicit even-odd closed fill.",
+      "destination": "VoxeliaSpatial PlanarRectangleQuery and VoxeliaImaging PlanarBinaryMask rectangle query",
+      "implementation": "Reuse finite spatial values. Fresh interval clipping and ray crossing, checked arithmetic and explicit work/cancellation admission. Legacy semantics inspected only; no legacy source copied. Existing polygon containment rejects paths admitted by even-odd queries, so its API is not substituted. No source, UI, clinical or DICOM semantics. Reuse bounded occupied runs and the existing continuous viewport for exact projected run-cell polygons, preserving mask holes and islands. No bounding-box selection substitute.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Full Scripts/verify.sh passed: lint, exact predecessor conformance, build, 709 tests in 131 suites, five isolated Metal presentation witnesses, optimized lifetime witnesses on Xcode26.2 and standalone Swift6.2.4, all four platform probes and deterministic Metal artifact replay. Existing standalone strict-memory-safety test warnings remain visible. No downstream product adoption or clinical qualification claim."
     }
   ]
 }

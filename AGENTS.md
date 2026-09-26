@@ -1879,3 +1879,19 @@ rounding, previews, history and persistence. Preserve every predecessor source,
 test and governance record; append reuse and exact-predecessor checks. Complete
 full owner verification before downstream pin adoption. No release or clinical
 claim is authorized by this increment.
+
+## Native 2D rectangle query successor (2026-09-26)
+
+The active native tool-parity goal authorizes additive generic bounded planar
+rectangle/path queries from Core 9338e19a675444c23a21c572905fcfa4d0ed5c43. Core
+owns intersection and fill semantics; Medical owns exact source/frame binding;
+product owns gesture arbitration, selection state and presentation. Preserve
+all predecessor source/tests, graph, shaders and governance. Append conceptual
+reuse, independent geometric tests and exact-predecessor successor checks. Full
+owner verification is required before downstream adoption. No release, clinical
+qualification or app adoption is claimed by this candidate.
+
+This rectangle-query candidate also admits bounded occupied-mask run queries
+through the existing continuous viewport. Reuse actual packed membership and
+transform contracts; do not substitute mask bounding boxes or inferred source
+binding. Medical must validate exact source/frame provenance downstream.
