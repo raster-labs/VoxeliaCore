@@ -1842,3 +1842,68 @@ Preserve historical runtime/tests/checkers, graph and shader artifacts. Append
 item-level reuse and independent tests, then successor governance and exact
 predecessor replay. Complete owner/platform gates before publication or adoption.
 Draft focused-test passage alone establishes neither adoption nor qualification.
+
+## Native 2D continuous viewport candidate (2026-09-25)
+
+The user's native 2D tool-parity implementation request authorizes this isolated
+candidate from Raster's exact Core pin acf0def81579f3c4dcbf89c4381e7b056c672073.
+Add generic continuous viewport mapping and bounded sampling geometry by reusing
+Core's existing viewport, spatial rotation and row-raster contracts. Preserve
+all prior contracts, source files, shaders, package dependencies and historical
+records. Medical source binding and app integration remain downstream work.
+Run focused independent geometry tests while editing and full owner verification
+before proposing adoption. This is not a release or clinical qualification.
+
+
+## Native 2D planar editing candidate (2026-09-26)
+
+The same native tool-parity request authorizes a bounded additive successor from
+de85468e1436d4521af70b1b4916bb239fe05bb4. Core owns generic packed planar masks,
+brush membership, exact region membership and compact-support path displacement.
+Reuse existing packed storage, rasterization, editing and checked spatial math.
+A private unit lattice is a storage adapter, not patient or volume admission.
+Retain original contour vertices and admit added points before output allocation;
+leave topology applicability, source identity and calibration to Medical. Product
+owns gestures, defaults, rendering intent, history and protected persistence.
+Preserve existing ellipse/polygon behavior, shaders, graph and historical checkers.
+Append reuse, synthetic tests and exact-predecessor successor gates; complete full
+owner verification before downstream adoption. No release or clinical claim.
+
+## Native 2D packed-mask translation successor (2026-09-26)
+
+The active native tool-parity implementation request authorizes this additive
+successor from 4f37b72ff5c6aec697003653e44cf2e026ccc475. Core owns bounded integral
+index translation, preserving every selected pixel and refusing clipping or
+wrapping. Medical owns exact original-frame binding and product owns gesture
+rounding, previews, history and persistence. Preserve every predecessor source,
+test and governance record; append reuse and exact-predecessor checks. Complete
+full owner verification before downstream pin adoption. No release or clinical
+claim is authorized by this increment.
+
+## Native 2D rectangle query successor (2026-09-26)
+
+The active native tool-parity goal authorizes additive generic bounded planar
+rectangle/path queries from Core 9338e19a675444c23a21c572905fcfa4d0ed5c43. Core
+owns intersection and fill semantics; Medical owns exact source/frame binding;
+product owns gesture arbitration, selection state and presentation. Preserve
+all predecessor source/tests, graph, shaders and governance. Append conceptual
+reuse, independent geometric tests and exact-predecessor successor checks. Full
+owner verification is required before downstream adoption. No release, clinical
+qualification or app adoption is claimed by this candidate.
+
+This rectangle-query candidate also admits bounded occupied-mask run queries
+through the existing continuous viewport. Reuse actual packed membership and
+transform contracts; do not substitute mask bounding boxes or inferred source
+binding. Medical must validate exact source/frame provenance downstream.
+
+## Native 2D projected primitive successor
+
+The active native tool-parity goal authorizes an additive successor fromc4c9080d3ca014ccf16d2c771fe1db0cd9d71515
+for faithful projected region display and rectangle selection. Reuse Core's
+validated PlanarSampleRegion, continuous viewport and checked affine/vector
+contracts. Append methods to PlanarSampleRegion.swift while preserving its exact
+prior source as a prefix; add generic projection types and analytic ellipse
+intersection without bounding-box/tessellation substitution. Medical owns source
+binding; product owns gestures and UI placement. Preserve all other predecessor
+sources, tests, graph/shaders/governance and append exact-predecessor checks.
+Full owner verification is mandatory before adoption; no clinical/release claim.

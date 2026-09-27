@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0.0",
+  "baseCommit": "de85468e1436d4521af70b1b4916bb239fe05bb4",
+  "reusesMaskKernels": true,
+  "preservesPathVertices": true,
+  "domainMeaning": false,
+  "productAdopted": false,
+  "qualificationClaim": false,
+  "verification": "Eighteen focused tests passed. Full make verify passed with lint, predecessor conformance, build, 696 tests in 128 suites, native and optimized lifetime witnesses on Xcode 26.2 and Swift 6.2.4, platform probes and Metal artifact replay. Downstream adoption pending.",
+  "sourceSHA256": {
+    "Sources/VoxeliaImaging/PlanarBinaryMask.swift": "5dedef1a866a15f858b86b630791aed404e7096cd0940ad2f5dc45e29b584c1e",
+    "Sources/VoxeliaSpatial/PlanarPathDeformation.swift": "0ef7abb1410a8693bb05ebfb6574ee9eba253548097b549d266526774b57b266",
+    "Sources/VoxeliaImaging/PlanarSampleRegion.swift": "2411770540c6a291f877aac5ddf5b17a49b63f2591a3f36be1adfd49a3e3c80e",
+    "Tests/VoxeliaCoreFoundationTests/NativePlanarEditingTests.swift": "84c7789ddccdaffee698c4cc8370eb22ec9c940a048bf3d9e9abc308a46d109c"
+  }
+}
