@@ -1924,3 +1924,17 @@ record unsuccessful experiments without treating eventual presentation as a
 latency pass. Run affected tests while editing and complete owner verification
 and downstream integration checks before adoption. No clinical qualification or
 new public rendering contract is implied.
+
+
+## Positive presentation callback successor (2026-10-05)
+
+The same approved on-demand scheduling repair continues from exact Core commit
+1dd0bbe515ad9c3a2e00d0cab0121481cb385fe7 on codex/wwl-presentation. Add only an
+internal bounded callback wake for finite positive actual presentation times;
+retain the eight-millisecond property fallback, existing host-clock join,
+exactly one fresh-drawable retry and all image calculations and public contracts.
+Preserve predecessor sources, tests, records and checkers except the two executor
+substitutions; append successor evidence, reuse and exact-predecessor routing.
+Independent cancellation/lifetime tests and full owner verification remain
+required before downstream adoption. Native latency acceptance is separate;
+eventual presentation creates no latency, clinical or release qualification.

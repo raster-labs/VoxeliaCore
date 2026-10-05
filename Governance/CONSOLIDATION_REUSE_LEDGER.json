@@ -696,6 +696,20 @@
       "implementation": "Reuse the existing positive callback/property observation, same-frame fresh-drawable retry, terminal timeout and semantic authority. Join the host clock on success and failure; clock failure retains the historical wait. Preserve shaders, pixel calculations and one-retry semantics.",
       "sourceCopiedFromLegacy": false,
       "tests": "Synthetic unhosted strict/scheduled refusal and resource balance; successful/failed/cancellation-cooperative clock lifetime; existing observer tests. Full owner verification pending."
+    },
+    {
+      "id": "C57-presentation-callback",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "1dd0bbe515ad9c3a2e00d0cab0121481cb385fe7",
+      "sourcePaths": [
+        "Sources/VoxeliaMetal/MetalVolumeExecutor.swift",
+        "Sources/VoxeliaMetal/MetalPresentationAttemptClock.swift"
+      ],
+      "concept": "Positive drawable callback wakes the existing strict-presentation observation while retaining a bounded property fallback.",
+      "destination": "VoxeliaMetal internal MetalPresentationCallbackSignal and existing executor wait",
+      "implementation": "Reuse positive actual callback/property evidence, host opportunity clock, same-frame fresh-drawable retry and terminal timeout. Independently implement one lock-protected waiter and a structured callback/fallback race that cancels and joins its children. Preserve the eight-millisecond fallback, all pixel calculations, shaders, public contracts and exactly one retry. No legacy source copied.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "15 focused synthetic tests passed in 4 suites, including 8 callback signal cases covering early/late callbacks, invalid timestamps, fallback expiry, cancellation, positive evidence retention and bounded overlap. One full Scripts/verify.sh passed: lint, exact-predecessor conformance, build, 726 bulk tests in 135 suites, five isolated AppKit witnesses, optimized lifetime witnesses under Xcode 26.2 and standalone Swift 6.2.4, all four platform probes and deterministic Metal artifact replay. Each of the seven isolated xUnit reports has one test and zero failures/errors/skips. Completed evidence: /tmp/wwl-core-callback-owner-20261005-154026; complete log: /tmp/wwl-core-callback-verify.log; prior evidence preserved: /tmp/wwl-core-pre-callback-verify-20261005-152108. Downstream native timing and Horos comparison remain pending; no latency acceptance, product adoption, clinical qualification or release claim."
     }
   ]
 }

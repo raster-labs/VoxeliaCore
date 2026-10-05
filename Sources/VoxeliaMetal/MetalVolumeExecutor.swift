@@ -1796,7 +1796,7 @@ public actor MetalVolumeExecutor {
     encoder.endEncoding()
 
     let commandCallback = MetalCallbackBox<Bool>()
-    let presentedCallback = MetalCallbackBox<Double>()
+    let presentedCallback = MetalPresentationCallbackSignal()
     commandBuffer.addCompletedHandler { completed in
       commandCallback.record(completed.status == .completed)
     }
@@ -1874,7 +1874,7 @@ public actor MetalVolumeExecutor {
           }
         #endif
         if opportunity?.isComplete == true { break }
-        try await Task.sleep(for: .milliseconds(8))
+        try await presentedCallback.wait(upTo: .milliseconds(8))
       }
     } catch {
       await opportunity?.finish()

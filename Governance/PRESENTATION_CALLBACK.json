@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0.0",
+  "baseCommit": "1dd0bbe515ad9c3a2e00d0cab0121481cb385fe7",
+  "timingOnly": true,
+  "requiresPositiveTimestamp": true,
+  "retryCountUnchanged": true,
+  "clockJoined": true,
+  "callbackWake": true,
+  "fallbackEightMilliseconds": true,
+  "waiterBounded": true,
+  "childrenJoined": true,
+  "domainMeaning": false,
+  "productAdopted": false,
+  "qualificationClaim": false,
+  "latencyAcceptanceClaim": false,
+  "verification": {
+    "focusedResult": "15 tests in 4 suites passed: eight synthetic callback signal tests plus unchanged attempt-clock, on-glass observer and presentation-opportunity evidence tests.",
+    "focusedExitCode": 0,
+    "focusedLog": "/tmp/wwl-core-callback-tests.log",
+    "testAnnotationRepair": "After adding explicit unsafe annotations to test-only cancellation helpers, all eight callback signal tests passed again without warnings or errors. Production sources unchanged.",
+    "testAnnotationRepairExitCode": 0,
+    "testAnnotationRepairLog": "/tmp/wwl-core-callback-signal-final.log",
+    "ownerVerification": "One complete Scripts/verify.sh passed: lint, exact-predecessor conformance, build, 726 bulk tests in 135 suites, five isolated native AppKit witnesses, optimized lifetime witnesses under Xcode 26.2 and standalone Swift 6.2.4 with the Xcode 26.2 SDK, all four platform probes and deterministic Metal artifact replay. Every isolated xUnit report has one test and zero failures, errors or skips. Reviewed source digests unchanged.",
+    "downstreamIntegration": "Pending native product integration and Horos comparison; eventual presentation is not a latency pass.",
+    "predecessorEvidence": "PRESENTATION_OPPORTUNITY.json remains unchanged, including unsuccessful experiments and their repairs.",
+    "ownerExitCode": 0,
+    "ownerExecutedAtUtc": "2026-10-05T10:10:26.060839Z",
+    "ownerLog": "/tmp/wwl-core-callback-verify.log",
+    "ownerEvidenceArchive": "/tmp/wwl-core-callback-owner-20261005-154026",
+    "preservedPriorEvidenceArchive": "/tmp/wwl-core-pre-callback-verify-20261005-152108"
+  },
+  "sourceSHA256": {
+    "Sources/VoxeliaMetal/MetalVolumeExecutor.swift": "66d04f092e1317e68202b70ff80a77e1ab53056bd5b9400be99f7d42af51710f",
+    "Sources/VoxeliaMetal/MetalPresentationCallbackSignal.swift": "78c9b9ca7f83d336f0ab7cde36cd3a1ea2981984dfdc0c33f8647a921938c888",
+    "Tests/VoxeliaCoreFoundationTests/MetalPresentationCallbackSignalTests.swift": "c5307bad9d04d0489bcc1c28cd511ff1940f95a1ccf84e52aa786002cbb5ca39"
+  }
+}
