@@ -1938,3 +1938,30 @@ substitutions; append successor evidence, reuse and exact-predecessor routing.
 Independent cancellation/lifetime tests and full owner verification remain
 required before downstream adoption. Native latency acceptance is separate;
 eventual presentation creates no latency, clinical or release qualification.
+
+## Bounded actual-positive presentation successor (2026-10-05)
+
+The user's full native viewer redo and necessary engine optimization request
+permits this opt-in successor from exact Core
+f3be5b4e5d10cb332f6f0ebae453cb96c62f784b. Preserve capacity-one behavior and
+existing source/mask/frame/ledger scopes. Capacity two retains at most two
+exact target leases and ordered committed permits until actual positive evidence
+or failure. Fence initial physical submission order, and reserve any safe retry
+atomically against newer commits. Never retry older pixels after a newer commit.
+Capacity two requires an immutable positive duration derived from the actual
+host display and schedules each drawable after that minimum duration. Its bounded
+actual callback/property wait excludes the legacy early opportunity shortcut;
+capacity one preserves that shortcut and ASAP scheduling. Keep callback arrival
+reordering bounded; missing or nonmonotonic evidence must fail/revoke/drain. Scheduled receipt times never become actual display evidence.
+Preserve historical governance; append reuse and exact-predecessor mutation gates.
+Independent ordering, cancellation, lease/resize, lifetime and native witnesses,
+all full owner gates and downstream integration remain required. Synthetic
+cadence is diagnostic only; no product, clinical or latency acceptance claim.
+
+The same unqualified successor also fences overlapping actual-positive commits
+until the burst's first exact on-glass receipt. Scheduled warmup may finish but
+cannot prime. Track at most two exact scalar execution tickets before preparation
+through awaited resource cleanup; reset priming only after genuine idle, never
+while a successor prepares or waits. Keep failure owners until their scopes end.
+Independent cold/retry/cancel/close/idle tests and uninstrumented phase/idle native
+controls are required; passing instrumented controls alone proves no repair.

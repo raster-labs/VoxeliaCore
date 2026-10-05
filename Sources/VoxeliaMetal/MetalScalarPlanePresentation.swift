@@ -57,6 +57,45 @@ extension MetalVolumeExecutor {
     onGlass: OnGlassSink? = nil, residentMaskData: MetalResidentMaskDataHandle? = nil,
     residentScalarOverlayData: MetalResidentScalarOverlayDataHandle? = nil
   ) async throws -> MetalScalarPlaneDirectPresentationDecision {
+    if presentationAuthority.maximumInFlightPresentations == 1 {
+      return try await executeRetainedScalarRasterPresentationFloat32(
+        scheduled: scheduled, residentField: residentField, residency: residency,
+        maximumSampleCount: maximumSampleCount, executionGate: executionGate,
+        presentationAuthority: presentationAuthority, target: target, ledger: ledger,
+        reservationIdentity: reservationIdentity, evidence: evidence, onGlass: onGlass,
+        residentMaskData: residentMaskData, residentScalarOverlayData: residentScalarOverlayData)
+    }
+    try await presentationAuthority.beginPresentationOperation(scheduled.ticket)
+    let decision: MetalScalarPlaneDirectPresentationDecision
+    do {
+      decision = try await executeRetainedScalarRasterPresentationFloat32(
+        scheduled: scheduled, residentField: residentField, residency: residency,
+        maximumSampleCount: maximumSampleCount, executionGate: executionGate,
+        presentationAuthority: presentationAuthority, target: target, ledger: ledger,
+        reservationIdentity: reservationIdentity, evidence: evidence, onGlass: onGlass,
+        residentMaskData: residentMaskData, residentScalarOverlayData: residentScalarOverlayData)
+    } catch {
+      await presentationAuthority.finishPresentationOperation(scheduled.ticket)
+      throw error
+    }
+    await presentationAuthority.finishPresentationOperation(scheduled.ticket)
+    return decision
+  }
+
+  private func executeRetainedScalarRasterPresentationFloat32(
+    scheduled: ScheduledScalarRasterRequest,
+    residentField: MetalResidentScalarFieldHandle,
+    residency: MetalVolumeResidency,
+    maximumSampleCount: UInt64,
+    executionGate: LatestWinsExecutionGate,
+    presentationAuthority: RenderPresentationAuthority,
+    target: MetalLayerPresentationTarget,
+    ledger: BoundedResourceLedger,
+    reservationIdentity: ResourceReservationIdentity,
+    evidence: RenderPresentationEvidence = .onGlass,
+    onGlass: OnGlassSink? = nil, residentMaskData: MetalResidentMaskDataHandle? = nil,
+    residentScalarOverlayData: MetalResidentScalarOverlayDataHandle? = nil
+  ) async throws -> MetalScalarPlaneDirectPresentationDecision {
     try Task.checkCancellation()
     let request = scheduled.request
     guard request.outputIntent == .presentationOnly else {

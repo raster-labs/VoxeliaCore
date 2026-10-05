@@ -295,6 +295,10 @@ public actor MetalVolumeExecutor {
     onGlass: OnGlassSink? = nil
   ) async throws -> MetalDirectPresentationDecision {
     try Task.checkCancellation()
+    // The opt-in overlap is a scalar plane/raster lane; volume history keeps its single owner.
+    guard target.maximumInFlightPresentations == 1 else {
+      throw RenderingContractError.invalidPresentationCapacity
+    }
     let request = scheduled.request
     try validatePresentation(request)
     switch try await executionGate.admissionDecision(for: scheduled.ticket) {
@@ -399,6 +403,10 @@ public actor MetalVolumeExecutor {
     residentMaskData: MetalResidentMaskDataHandle? = nil
   ) async throws -> MetalResidentDirectPresentationDecision {
     try Task.checkCancellation()
+    // The opt-in overlap is a scalar plane/raster lane; volume history keeps its single owner.
+    guard target.maximumInFlightPresentations == 1 else {
+      throw RenderingContractError.invalidPresentationCapacity
+    }
     let request = scheduled.request
     try validatePresentation(request)
     switch try await executionGate.admissionDecision(for: scheduled.ticket) {
@@ -1770,7 +1778,8 @@ public actor MetalVolumeExecutor {
     history: (any MTLBuffer)? = nil,
     evidence: RenderPresentationEvidence = .onGlass,
     onGlass: OnGlassSink? = nil,
-    observationAttempt: PresentationObservationAttempt = .terminal
+    observationAttempt: PresentationObservationAttempt = .terminal,
+    scheduled: (@Sendable () async -> Void)? = nil
   ) async throws -> PresentedFrame {
     let pass = MTLRenderPassDescriptor()
     pass.colorAttachments[0].texture = lease.drawable.texture
@@ -1815,8 +1824,21 @@ public actor MetalVolumeExecutor {
     // publishing `presentedTime` or invoking its presented handler.  That
     // leaves generation one without admissible on-glass evidence and prevents
     // the resident interaction session from opening.
-    commandBuffer.present(lease.drawable)
+    #if targetEnvironment(simulator)
+      guard lease.minimumPresentationDuration == nil else {
+        throw RenderingContractError.invalidPresentationCapacity
+      }
+      commandBuffer.present(lease.drawable)
+    #else
+      if let minimumDuration = lease.minimumPresentationDuration {
+        commandBuffer.present(lease.drawable,
+          afterMinimumDuration: Double(minimumDuration.nanoseconds) / 1_000_000_000)
+      } else { commandBuffer.present(lease.drawable) }
+    #endif
     commandBuffer.commit()
+    // Release the next initial submission only after this exact buffer committed.
+    // Failure/cancellation still joins GPU completion and the enclosing frame scope.
+    await scheduled?()
     guard let commandSucceeded = await commandCallback.wait() else {
       throw MetalContractError.commandExecutionFailed
     }
@@ -1852,7 +1874,10 @@ public actor MetalVolumeExecutor {
     // The scheduled presentation is now eligible for display. Poll both
     // Metal's callback and timestamp property because embedded CAMetalLayer
     // hosts are not consistent about which one becomes observable first.
-    let opportunity = observationAttempt == .initial
+    // A paced two-frame lane can legitimately wait beyond the first host
+    // opportunity. Only its bounded actual callback/property wait may trigger
+    // retry; the legacy early opportunity shortcut remains capacity-one only.
+    let opportunity = observationAttempt == .initial && lease.minimumPresentationDuration == nil
       ? lease.initialPresentationOpportunity.map { MetalPresentationAttemptClock(wait: $0) }
       : nil
     var presentedSeconds: Double?

@@ -710,6 +710,25 @@
       "implementation": "Reuse positive actual callback/property evidence, host opportunity clock, same-frame fresh-drawable retry and terminal timeout. Independently implement one lock-protected waiter and a structured callback/fallback race that cancels and joins its children. Preserve the eight-millisecond fallback, all pixel calculations, shaders, public contracts and exactly one retry. No legacy source copied.",
       "sourceCopiedFromLegacy": false,
       "tests": "15 focused synthetic tests passed in 4 suites, including 8 callback signal cases covering early/late callbacks, invalid timestamps, fallback expiry, cancellation, positive evidence retention and bounded overlap. One full Scripts/verify.sh passed: lint, exact-predecessor conformance, build, 726 bulk tests in 135 suites, five isolated AppKit witnesses, optimized lifetime witnesses under Xcode 26.2 and standalone Swift 6.2.4, all four platform probes and deterministic Metal artifact replay. Each of the seven isolated xUnit reports has one test and zero failures/errors/skips. Completed evidence: /tmp/wwl-core-callback-owner-20261005-154026; complete log: /tmp/wwl-core-callback-verify.log; prior evidence preserved: /tmp/wwl-core-pre-callback-verify-20261005-152108. Downstream native timing and Horos comparison remain pending; no latency acceptance, product adoption, clinical qualification or release claim."
+    },
+    {
+      "id": "C58-presentation-pipeline",
+      "sourceRepository": "VoxeliaCore",
+      "sourceCommit": "f3be5b4e5d10cb332f6f0ebae453cb96c62f784b",
+      "sourcePaths": [
+        "Sources/VoxeliaRendering/RenderPresentation.swift",
+        "Sources/VoxeliaRendering/RenderPresentationPipeline.swift",
+        "Sources/VoxeliaMetal/MetalLayerPresentationTarget.swift",
+        "Sources/VoxeliaMetal/MetalRenderSession.swift",
+        "Sources/VoxeliaMetal/MetalFramePresentation.swift",
+        "Sources/VoxeliaMetal/MetalVolumeExecutor.swift",
+        "Sources/VoxeliaMetal/MetalScalarPlanePresentation.swift"
+      ],
+      "concept": "Optional two-operation overlap of actual positive presentation with ordered physical submission and atomic safe retry fencing.",
+      "destination": "Existing RenderPresentationAuthority, Metal target, frame transaction and session",
+      "implementation": "Reuse original await-onGlass source/mask/frame/ledger lifetime scopes and callback wake. Independently add bounded actor-confined permits and positive-prefix ordering. Preserve all rendering algorithms, shaders, observer authority and default-one behavior. No legacy source copied. Opt-in two requires immutable positive actual-host pacing through afterMinimumDuration; only that lane excludes the early host-opportunity shortcut while retaining bounded actual waits. Actual-only burst priming holds the second physical commit until first actual; exact bounded work tracking prevents false idle during preparation and resets after full cleanup.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Independent cold/ordering/retry/cancellation/idle/preparation owner bounds, exact leases and optimized source/mask lifetime. Full owner747tests/138suites plus6isolatednative,4optimizedlifetime and5platformbuilds pass; repeated uninstrumented phase/idle same-viewport1/2/1 witnesses each48actual/mode pass. Clinical/product acceptance remains separate."
     }
   ]
 }

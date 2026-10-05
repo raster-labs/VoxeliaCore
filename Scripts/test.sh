@@ -22,9 +22,11 @@ windowed_tests=(
     "PostPH12PresentationTargetTests.physicalDirectPresentation"
     "MetalScalarPlanePresentationTests.physicalPlanePresentation"
     "MetalScalarRasterPresentationTests.physicalRasterPresentation"
+    "RenderPresentationPipelineNativeTests.physicalPipeline"
 )
 release_tests=(
     "D87MetalResidentReleaseLifetimeTests.inactiveErrorEscapesChildTask"
+    "RenderPresentationPipelineLifetimeTests.cancelAndCloseBoth"
 )
 skip_arguments=()
 for test_name in "${windowed_tests[@]}"; do

@@ -17,17 +17,20 @@ final class MetalPresentationDrawableLease: @unchecked Sendable {
   let semantic: RenderPresentationTargetLeaseDescriptor
   let drawable: any CAMetalDrawable
   let drawableID: UInt64
+  let minimumPresentationDuration: RenderPolicyDuration?
   let initialPresentationOpportunity: (@MainActor @Sendable () async throws -> Void)?
 
   init(
     semantic: RenderPresentationTargetLeaseDescriptor,
     drawable: any CAMetalDrawable,
     drawableID: UInt64,
-    initialPresentationOpportunity: (@MainActor @Sendable () async throws -> Void)? = nil
+    initialPresentationOpportunity: (@MainActor @Sendable () async throws -> Void)? = nil,
+    minimumPresentationDuration: RenderPolicyDuration? = nil
   ) {
     self.semantic = semantic
     self.drawable = drawable
     self.drawableID = drawableID
+    self.minimumPresentationDuration = minimumPresentationDuration
     self.initialPresentationOpportunity = initialPresentationOpportunity
   }
 }
@@ -40,11 +43,19 @@ final class MetalPresentationDrawableLease: @unchecked Sendable {
 public final class MetalLayerPresentationTarget {
   public private(set) var descriptor: RenderPresentationTargetDescriptor
   public let deviceRegistryID: UInt64
+  /// Defaults to the historical single-frame lane. Two permits overlapping
+  /// actual-positive scalar plane/raster waits; callers must drain all operations
+  /// before resizing. Volume presentation retains its capacity-one contract.
+  public let maximumInFlightPresentations: Int
+  /// Required for capacity two and supplied from the attached host's validated
+  /// display cadence. It schedules minimum display duration, never supplies
+  /// actual presentation evidence. Capacity one preserves its prior scheduling.
+  public let minimumPresentationDuration: RenderPolicyDuration?
 
   private let layer: CAMetalLayer
   private let initialPresentationOpportunity: (@MainActor @Sendable () async throws -> Void)?
   private var isActive = true
-  private var outstandingDrawableID: UInt64?
+  private var outstandingDrawableIDs: Set<UInt64> = []
   #if targetEnvironment(simulator)
     private var simulatorDrawableIdentity: UInt64 = 0
   #endif
@@ -57,7 +68,9 @@ public final class MetalLayerPresentationTarget {
     layer: CAMetalLayer,
     surfaceIdentity: RenderPresentationSurfaceIdentity,
     viewport: RenderViewport,
-    initialPresentationOpportunity: (@MainActor @Sendable () async throws -> Void)? = nil
+    initialPresentationOpportunity: (@MainActor @Sendable () async throws -> Void)? = nil,
+    maximumInFlightPresentations: Int = 1,
+    minimumPresentationDuration: RenderPolicyDuration? = nil
   ) throws {
     guard let device = MTLCreateSystemDefaultDevice() else {
       throw MetalContractError.deviceUnavailable
@@ -67,7 +80,9 @@ public final class MetalLayerPresentationTarget {
       surfaceIdentity: surfaceIdentity,
       viewport: viewport,
       device: device,
-      initialPresentationOpportunity: initialPresentationOpportunity
+      initialPresentationOpportunity: initialPresentationOpportunity,
+      maximumInFlightPresentations: maximumInFlightPresentations,
+      minimumPresentationDuration: minimumPresentationDuration
     )
   }
 
@@ -76,8 +91,25 @@ public final class MetalLayerPresentationTarget {
     surfaceIdentity: RenderPresentationSurfaceIdentity,
     viewport: RenderViewport,
     device: any MTLDevice,
-    initialPresentationOpportunity: (@MainActor @Sendable () async throws -> Void)? = nil
+    initialPresentationOpportunity: (@MainActor @Sendable () async throws -> Void)? = nil,
+    maximumInFlightPresentations: Int = 1,
+    minimumPresentationDuration: RenderPolicyDuration? = nil
   ) throws {
+    guard (1...2).contains(maximumInFlightPresentations) else {
+      throw RenderingContractError.invalidPresentationCapacity
+    }
+    #if targetEnvironment(simulator)
+      // The simulator SDK provides neither paced presentation nor actual evidence.
+      // Preserve its explicit scheduled capacity-one contract.
+      guard maximumInFlightPresentations == 1 else {
+        throw RenderingContractError.invalidPresentationCapacity
+      }
+    #endif
+    guard maximumInFlightPresentations == 1 || minimumPresentationDuration != nil else {
+      throw RenderingContractError.invalidPresentationCapacity
+    }
+    self.minimumPresentationDuration = maximumInFlightPresentations == 2 ? minimumPresentationDuration : nil
+    self.maximumInFlightPresentations = maximumInFlightPresentations
     descriptor = try RenderPresentationTargetDescriptor(
       surfaceIdentity: surfaceIdentity,
       viewport: viewport,
@@ -94,7 +126,7 @@ public final class MetalLayerPresentationTarget {
   }
 
   public func resize(to viewport: RenderViewport) throws {
-    guard outstandingDrawableID == nil else {
+    guard outstandingDrawableIDs.isEmpty else {
       throw MetalContractError.presentationTargetBusy
     }
     descriptor = try RenderPresentationTargetDescriptor(
@@ -120,7 +152,7 @@ public final class MetalLayerPresentationTarget {
     guard isActive else {
       throw MetalContractError.presentationTargetInactive
     }
-    guard outstandingDrawableID == nil else {
+    guard outstandingDrawableIDs.count < maximumInFlightPresentations else {
       throw MetalContractError.presentationTargetBusy
     }
     guard semantic.target == descriptor else {
@@ -138,8 +170,7 @@ public final class MetalLayerPresentationTarget {
     #if targetEnvironment(simulator)
       // The simulator SDK omits MTLDrawable.drawableID (TARGET_OS_SIMULATOR
       // exclusion in Metal). Lease identity only requires uniqueness per
-      // outstanding drawable on this target, which the one-outstanding lease
-      // already serializes; a monotonic counter supplies it.
+      // outstanding drawable on this target, including the opt-in two-lease lane; a monotonic counter supplies it.
       simulatorDrawableIdentity &+= 1
       let drawableID = simulatorDrawableIdentity
     #else
@@ -161,19 +192,23 @@ public final class MetalLayerPresentationTarget {
     else {
       throw MetalContractError.drawableTextureMismatch
     }
-    outstandingDrawableID = drawableID
+    guard outstandingDrawableIDs.insert(drawableID).inserted else {
+      throw MetalContractError.drawableLeaseMismatch
+    }
     return MetalPresentationDrawableLease(
       semantic: semantic,
       drawable: drawable,
       drawableID: drawableID,
-      initialPresentationOpportunity: initialPresentationOpportunity
+      initialPresentationOpportunity: initialPresentationOpportunity,
+      minimumPresentationDuration: minimumPresentationDuration
     )
   }
 
+  package var outstandingPresentationCount: Int { outstandingDrawableIDs.count }
+
   func finish(drawableID: UInt64) throws {
-    guard outstandingDrawableID == drawableID else {
+    guard outstandingDrawableIDs.remove(drawableID) != nil else {
       throw MetalContractError.drawableLeaseMismatch
     }
-    outstandingDrawableID = nil
   }
 }

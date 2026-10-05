@@ -12,9 +12,9 @@ mkdir -p "$result_directory"
 
 exit_code=0
 DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode-26.2.app/Contents/Developer}" \
-    python3 "$repository_root/Tools/presentation_callback_check.py" conformance >>"$log_file" 2>&1 || exit_code=$?
+    python3 "$repository_root/Tools/presentation_pipeline_check.py" conformance >>"$log_file" 2>&1 || exit_code=$?
 # Existing checker suites run in the exact predecessor clone above.
-for test_pattern in test_presentation_callback_check.py; do
+for test_pattern in test_presentation_pipeline_check.py; do
     python3 -m unittest discover \
         -s "$repository_root/Tools/Tests" \
         -p "$test_pattern" >>"$log_file" 2>&1 || exit_code=$?

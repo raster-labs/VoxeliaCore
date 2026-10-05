@@ -53,6 +53,9 @@ extension MetalVolumeExecutor {
       // must explicitly request scheduled evidence on that development surface.
       guard evidence == .scheduled else { throw MetalContractError.presentedTimeUnavailable }
     #endif
+    guard target.maximumInFlightPresentations == presentationAuthority.maximumInFlightPresentations else {
+      throw RenderingContractError.invalidPresentationCapacity
+    }
     var drawableLease: MetalPresentationDrawableLease?
     var committedPermit: RenderPresentationPermit?
     do {
@@ -86,15 +89,23 @@ extension MetalVolumeExecutor {
       case .committed(let value): committedPermit = value
       }
       try Task.checkCancellation()
-      // Keep one committed semantic frame. If the compositor drops the first
+      // Keep each committed semantic frame through its actual observation. If the compositor drops the first
       // drawable, retry it once using the same GPU buffers and a fresh drawable.
       // Neither scheduling nor the elapsed wait upgrades presentation evidence.
+      let scheduled: (@Sendable () async -> Void)?
+      if presentationAuthority.maximumInFlightPresentations == 2 {
+        scheduled = { await presentationAuthority.presentationWasScheduled(presentationPermit) }
+      } else { scheduled = nil }
       let presentation: PresentedFrame
       do {
         presentation = try await unsafe present(
           frame: frame, lease: acquired, observationOwner: ticket.sessionIdentity, history: history,
-          evidence: evidence, onGlass: onGlass, observationAttempt: .initial)
+          evidence: evidence, onGlass: onGlass, observationAttempt: .initial,
+          scheduled: scheduled)
       } catch let attempt as UnobservedPresentationAttempt {
+        // A newer physical commit must never be followed by stale retry pixels.
+        // Capacity two reserves an atomic authority fence through retry completion.
+        try await presentationAuthority.beginPresentationRetry(presentationPermit)
         try await target.finish(drawableID: acquired.drawableID)
         drawableLease = nil
         try Task.checkCancellation()

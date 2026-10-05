@@ -175,6 +175,8 @@ public actor RenderPresentationAuthority {
     public nonisolated let sessionIdentity: ExecutionSessionIdentity
     public nonisolated let capacity: Int
 
+    package nonisolated let maximumInFlightPresentations: Int
+    private var pipeline: RenderPresentationPipeline?
     private var floor: ExecutionGeneration?
     private var newestPermit: RenderPresentationPermit?
     private var committedPermit: RenderPresentationPermit?
@@ -182,19 +184,25 @@ public actor RenderPresentationAuthority {
     private var observations: [RenderPresentedObservation] = []
     private var recordedTotal: UInt64 = 0
 
+    /// Two in-flight operations opt into ordered committed publication. Each
+    /// operation must commit before recording; only actual positive observations
+    /// can overlap. Metal sessions derive this immutable bound from their target.
     public init(
         authorityIdentity: RenderPresentationAuthorityIdentity,
         surfaceIdentity: RenderPresentationSurfaceIdentity,
         sessionIdentity: ExecutionSessionIdentity,
-        capacity: Int
+        capacity: Int,
+        maximumInFlightPresentations: Int = 1
     ) throws {
-        guard (2...4_096).contains(capacity) else {
+        guard (2...4_096).contains(capacity), (1...2).contains(maximumInFlightPresentations) else {
             throw RenderingContractError.invalidPresentationCapacity
         }
         self.authorityIdentity = authorityIdentity
         self.surfaceIdentity = surfaceIdentity
         self.sessionIdentity = sessionIdentity
         self.capacity = capacity
+        self.maximumInFlightPresentations = maximumInFlightPresentations
+        pipeline = maximumInFlightPresentations == 2 ? RenderPresentationPipeline(capacity: capacity) : nil
     }
 
     public func raiseFloor(to generation: ExecutionGeneration) {
@@ -209,6 +217,7 @@ public actor RenderPresentationAuthority {
         _ completion: CompletedRenderExecution,
         on surfaceIdentity: RenderPresentationSurfaceIdentity
     ) throws -> RenderPresentationAdmissionDecision {
+        guard pipeline?.failed != true else { throw RenderingContractError.presentationCommitMismatch }
         guard surfaceIdentity == self.surfaceIdentity else {
             throw RenderingContractError.presentationSurfaceMismatch
         }
@@ -243,7 +252,7 @@ public actor RenderPresentationAuthority {
         _ permit: RenderPresentationPermit,
         at instant: RenderPresentedInstant,
         evidence: RenderPresentationEvidence = .onGlass
-    ) throws -> RenderPresentationRecordDecision {
+    ) async throws -> RenderPresentationRecordDecision {
         guard permit.authorityIdentity == authorityIdentity else {
             throw RenderingContractError.presentationAuthorityMismatch
         }
@@ -252,6 +261,17 @@ public actor RenderPresentationAuthority {
         }
         guard permit.completion.permit.ticket.sessionIdentity == sessionIdentity else {
             throw RenderingContractError.presentationSessionMismatch
+        }
+        if pipeline != nil {
+            let observation = try RenderPresentedObservation(permit: permit, presentedInstant: instant, evidence: evidence)
+            try Task.checkCancellation()
+            return try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { continuation in
+                    pipeline?.record(observation, permit: permit, continuation: continuation)
+                }
+            } onCancel: {
+                Task { await self.cancelPipelineRecord(permit) }
+            }
         }
         guard let newestPermit else {
             throw RenderingContractError.presentationPermitMismatch
@@ -291,7 +311,7 @@ public actor RenderPresentationAuthority {
     /// generation is admitted while the display system holds the drawable.
     public func commitForPresentation(
         _ permit: RenderPresentationPermit
-    ) throws -> RenderPresentationCommitDecision {
+    ) async throws -> RenderPresentationCommitDecision {
         guard permit.authorityIdentity == authorityIdentity else {
             throw RenderingContractError.presentationAuthorityMismatch
         }
@@ -300,6 +320,20 @@ public actor RenderPresentationAuthority {
         }
         guard permit.completion.permit.ticket.sessionIdentity == sessionIdentity else {
             throw RenderingContractError.presentationSessionMismatch
+        }
+        if pipeline != nil {
+            try Task.checkCancellation()
+            if pipeline?.commitIsFenced == true {
+                try await withTaskCancellationHandler {
+                    try await withCheckedThrowingContinuation { continuation in
+                        pipeline?.waitForCommitFence(permit, continuation: continuation)
+                    }
+                } onCancel: {
+                    Task { await self.cancelPipelineCommitWait(permit) }
+                }
+                try Task.checkCancellation()
+            }
+            guard pipeline?.failed != true else { throw RenderingContractError.presentationCommitMismatch }
         }
         guard let newestPermit else {
             throw RenderingContractError.presentationPermitMismatch
@@ -311,6 +345,10 @@ public actor RenderPresentationAuthority {
         }
         guard permit == newestPermit else {
             return .suppressed(.superseded(generation: generation, newest: newest))
+        }
+        if pipeline != nil {
+            try pipeline?.commit(permit)
+            return .committed(permit)
         }
         guard committedPermit == nil else {
             throw RenderingContractError.presentationAlreadyCommitted
@@ -325,10 +363,62 @@ public actor RenderPresentationAuthority {
     /// Clears a physical scheduling commit after a backend failure before an
     /// actual presented callback. A foreign or stale permit cannot clear it.
     public func abandonPresentationCommit(_ permit: RenderPresentationPermit) throws {
+        if pipeline != nil { try pipeline?.abandon(permit); return }
         guard committedPermit == permit else {
             throw RenderingContractError.presentationCommitMismatch
         }
         committedPermit = nil
+    }
+
+    /// Retains exact scalar work before preparation. Ending the scope is awaited
+    /// after source/mask/frame cleanup, including cancellation and early refusal.
+    package func beginPresentationOperation(_ ticket: ExecutionTicket) throws {
+        guard pipeline != nil else { return }
+        try Task.checkCancellation()
+        guard ticket.sessionIdentity == sessionIdentity else {
+            throw RenderingContractError.presentationSessionMismatch
+        }
+        try pipeline?.beginOperation(ticket)
+    }
+
+    package func finishPresentationOperation(_ ticket: ExecutionTicket) {
+        pipeline?.finishOperation(ticket)
+    }
+
+    /// Acknowledges the exact initial command-buffer commit. It releases the
+    /// next physical submission only once primed; cold work still awaits actual
+    /// evidence. Observation and resource ownership stay live.
+    package func presentationWasScheduled(_ permit: RenderPresentationPermit) {
+        pipeline?.scheduled(permit)
+    }
+
+    /// The retry fence is atomic with newer physical-commit admission. A
+    /// capacity-one owner keeps its historical one-fresh-drawable retry path.
+    package func beginPresentationRetry(_ permit: RenderPresentationPermit) throws {
+        if pipeline != nil { try pipeline?.beginRetry(permit) }
+    }
+
+    package func invalidatePresentationPipeline() {
+        pipeline?.abort(CancellationError())
+    }
+
+    private func cancelPipelineRecord(_ permit: RenderPresentationPermit) {
+        pipeline?.cancelRecord(permit)
+    }
+
+    private func cancelPipelineCommitWait(_ permit: RenderPresentationPermit) {
+        pipeline?.cancelCommitWait(permit)
+    }
+
+    package func presentationPipelineState() -> RenderPresentationPipelineState {
+        .init(committedGenerations: pipeline?.entries.map { $0.permit.completion.permit.ticket.generation } ?? [],
+              submissionGeneration: pipeline?.submissionPermit?.completion.permit.ticket.generation,
+              retryGeneration: pipeline?.retryPermit?.completion.permit.ticket.generation,
+              commitWaiterCount: pipeline?.commitWaiter == nil ? 0 : 1,
+              pendingObservationCount: pipeline?.entries.filter { $0.observation != nil }.count ?? 0,
+              failed: pipeline?.failed ?? false,
+              activeOperationCount: pipeline?.activeOperations.count ?? 0,
+              isPrimed: pipeline?.isPrimed ?? false)
     }
 
     public func snapshot() -> RenderPresentationSnapshot {
@@ -339,9 +429,10 @@ public actor RenderPresentationAuthority {
             capacity: capacity,
             presentationFloor: floor,
             newestAdmittedGeneration: newestPermit?.completion.permit.ticket.generation,
-            committedGeneration: committedPermit?.completion.permit.ticket.generation,
-            retainedObservations: observations,
-            recordedTotal: recordedTotal
+            committedGeneration: pipeline?.entries.first?.permit.completion.permit.ticket.generation
+                ?? committedPermit?.completion.permit.ticket.generation,
+            retainedObservations: pipeline?.observations ?? observations,
+            recordedTotal: pipeline?.recordedTotal ?? recordedTotal
         )
     }
 }

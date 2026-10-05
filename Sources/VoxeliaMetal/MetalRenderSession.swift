@@ -175,7 +175,8 @@ public final class MetalRenderSession {
       authorityIdentity: presentationAuthorityIdentity,
       surfaceIdentity: descriptor.surfaceIdentity,
       sessionIdentity: sessionIdentity,
-      capacity: observationCapacity
+      capacity: observationCapacity,
+      maximumInFlightPresentations: target.maximumInFlightPresentations
     )
     self.target = target
     self.executor = context.executor
@@ -733,6 +734,9 @@ public final class MetalRenderSession {
     }
     _ = await executionGate.close()
     target.setActive(false)
+    if target.maximumInFlightPresentations == 2 {
+      await presentationAuthority.invalidatePresentationPipeline()
+    }
     if inFlightOperationCount > 0 { await waitForDrain() }
     do {
       await executor.drainPresentationObservations(for: sessionIdentity)

@@ -35,6 +35,7 @@ struct ProbeRecord: Codable {
   var volumeSession: VolumeSessionEvidence? = nil
   var sharedContext: SharedContextEvidence? = nil
   var raster: RasterPresentationEvidence? = nil
+  var pipeline: PipelineRecord? = nil
 }
 
 /// A normal AppKit application lifecycle, isolated from Swift Testing's host.
@@ -107,6 +108,7 @@ enum Probe {
   }
 
   static func run() async throws -> ProbeRecord {
+    if CommandLine.arguments.contains("--pipeline") { return try await PipelinePresentationProbe.runWitness() }
     if CommandLine.arguments.contains("--raster") { return try await RasterPresentationProbe.run() }
     if CommandLine.arguments.contains("--shared-context") { return try await SharedContextProbe.run() }
     if CommandLine.arguments.contains("--volume-session") {

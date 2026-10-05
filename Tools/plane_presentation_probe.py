@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SCENARIOS = ("plane", "volume-strict", "volume-scheduled", "shared-context", "raster")
+SCENARIOS = ("plane", "volume-strict", "volume-scheduled", "shared-context", "raster", "pipeline")
 
 
 def errors(record: object, scenario: str = "plane") -> list[str]:
@@ -24,11 +24,18 @@ def errors(record: object, scenario: str = "plane") -> list[str]:
     if record.get('status') == 'failed': return ['probe failed: ' + str(record.get('error', 'missingError'))]
     failures = []
     if record.get('onGlass') is not True: failures.append('actual drawable evidence missing')
-    if record.get('warmupEvidence') != 'scheduled': failures.append('warmup evidence must remain scheduled')
+    if scenario == 'pipeline':
+        warmup = record.get('warmupEvidence')
+        pipeline = record.get('pipeline')
+        modes = pipeline.get('modes') if isinstance(pipeline, dict) else None
+        if warmup not in ('scheduled', 'onGlass') or not isinstance(modes, list) or any(
+                not isinstance(mode, dict) or mode.get('warmupEvidence') != warmup for mode in modes):
+            failures.append('pipeline warmup evidence differs')
+    elif record.get('warmupEvidence') != 'scheduled': failures.append('warmup evidence must remain scheduled')
     instant = record.get('presentedNanoseconds')
     if type(instant) is not int or instant <= 0: failures.append('actual drawable timestamp missing')
     for name, expected in [('transientAllocations', 4), ('transientReleases', 4),
-                           ('sourcePublications', 1), ('recordedFrames', 2 if scenario in ('plane', 'raster') else 5 if scenario == 'shared-context' else 4),
+                           ('sourcePublications', 3 if scenario == 'pipeline' else 1), ('recordedFrames', 147 if scenario == 'pipeline' else 2 if scenario in ('plane', 'raster') else 5 if scenario == 'shared-context' else 4),
                            ('terminalReservations', 0), ('terminalResidentBytes', 0),
                            ('terminalSourceAllocations', 0)]:
         if type(record.get(name)) is not int or record[name] != expected:
@@ -61,6 +68,9 @@ def errors(record: object, scenario: str = "plane") -> list[str]:
             failures.append('raster row extent differs')
         for key in ['distinctRowOrigins', 'sourceBindingsMatched', 'actualGeometryIdentityRetained']:
             if raster.get(key) is not True: failures.append('raster evidence missing: ' + key)
+    if scenario == 'pipeline':
+        from presentation_pipeline_probe_check import errors as pipeline_errors
+        failures += pipeline_errors(record.get('pipeline'))
     return failures
 
 
@@ -74,7 +84,7 @@ def verify_failure_reporting(binary: Path) -> None:
             raise ValueError('probe failure boundary emitted incorrect evidence: ' + error)
 
 
-def run(configuration: str, output: Path, scenario: str = "plane") -> None:
+def run(configuration: str, output: Path, scenario: str = "plane", pipeline_phase=None, pipeline_idle_bursts=False) -> None:
     if scenario not in SCENARIOS: raise ValueError("unknown presentation scenario")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.unlink(missing_ok=True)
@@ -107,6 +117,10 @@ def run(configuration: str, output: Path, scenario: str = "plane") -> None:
         if scenario == 'volume-scheduled': arguments.append('--scheduled-interaction')
         if scenario == 'shared-context': arguments = ['--args', '--shared-context']
         if scenario == 'raster': arguments = ['--args', '--raster']
+        if scenario == 'pipeline':
+            arguments = ['--args', '--pipeline']
+            if pipeline_phase is not None: arguments.append('--pipeline-phase=' + str(pipeline_phase))
+            if pipeline_idle_bursts: arguments.append('--pipeline-idle-bursts')
         try:
             subprocess.run(['/usr/bin/open', '-W', '-n', '--stdout', str(output), '--stderr', str(stderr), str(app)] + arguments,
                            check=True, timeout=45)
@@ -131,9 +145,11 @@ if __name__ == '__main__':
     parser.add_argument('--configuration', choices=['debug', 'release'], default='release')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--scenario', choices=SCENARIOS, default='plane')
+    parser.add_argument('--pipeline-phase', type=int, choices=range(4))
+    parser.add_argument('--pipeline-idle-bursts', action='store_true')
     args = parser.parse_args()
     try:
-        run(args.configuration, args.output.resolve(), args.scenario)
+        run(args.configuration, args.output.resolve(), args.scenario, args.pipeline_phase, args.pipeline_idle_bursts)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(json.dumps({'status': 'failed', 'error': str(error)}, sort_keys=True), file=sys.stderr)
         sys.exit(1)
