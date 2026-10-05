@@ -1852,25 +1852,35 @@ public actor MetalVolumeExecutor {
     // The scheduled presentation is now eligible for display. Poll both
     // Metal's callback and timestamp property because embedded CAMetalLayer
     // hosts are not consistent about which one becomes observable first.
+    let opportunity = observationAttempt == .initial
+      ? lease.initialPresentationOpportunity.map { MetalPresentationAttemptClock(wait: $0) }
+      : nil
     var presentedSeconds: Double?
-    for _ in 0..<observationAttempt.pollCount {
-      if let callbackSeconds = presentedCallback.recordedValue(),
-        callbackSeconds.isFinite, callbackSeconds > 0
-      {
-        presentedSeconds = callbackSeconds
-        break
-      }
-      #if !targetEnvironment(simulator)
-        let propertySeconds = await MainActor.run {
-          lease.drawable.presentedTime
-        }
-        if propertySeconds.isFinite, propertySeconds > 0 {
-          presentedSeconds = propertySeconds
+    do {
+      for _ in 0..<observationAttempt.pollCount {
+        if let callbackSeconds = presentedCallback.recordedValue(),
+          callbackSeconds.isFinite, callbackSeconds > 0
+        {
+          presentedSeconds = callbackSeconds
           break
         }
-      #endif
-      try await Task.sleep(for: .milliseconds(8))
+        #if !targetEnvironment(simulator)
+          let propertySeconds = await MainActor.run {
+            lease.drawable.presentedTime
+          }
+          if propertySeconds.isFinite, propertySeconds > 0 {
+            presentedSeconds = propertySeconds
+            break
+          }
+        #endif
+        if opportunity?.isComplete == true { break }
+        try await Task.sleep(for: .milliseconds(8))
+      }
+    } catch {
+      await opportunity?.finish()
+      throw error
     }
+    await opportunity?.finish()
     guard let seconds = presentedSeconds else {
       if observationAttempt == .initial {
         throw UnobservedPresentationAttempt(gpuDuration: try gpuDuration(commandBuffer))

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "1.0.0",
+  "baseCommit": "c6b9ff9db8f22cc2840e3648f68bb24d133f6688",
+  "timingOnly": true,
+  "requiresPositiveTimestamp": true,
+  "retryCountUnchanged": true,
+  "clockJoined": true,
+  "domainMeaning": false,
+  "productAdopted": false,
+  "qualificationClaim": false,
+  "verification": {
+    "primaryCommand": "Scripts/verify.sh",
+    "primaryExitCode": 1,
+    "primaryFailures": [
+      "Clock completion test used an incidental two-second deadline under parallel load.",
+      "Secondary optimized witness defaulted to absent /Applications/Xcode.app."
+    ],
+    "unchangedPassedGates": [
+      "lint",
+      "exact-predecessor-conformance",
+      "build",
+      "five-isolated-AppKit-witnesses",
+      "primary-optimized-lifetime",
+      "platform-probes",
+      "metal-artifact-replay"
+    ],
+    "bulkRepair": "Removed incidental wall-clock deadline from ordering test; reran original bulk test selection with normal parallelism: 718 tests in 134 suites passed.",
+    "bulkRepairExitCode": 0,
+    "secondaryRepair": "Xcode-26.2 SDK with explicit swift-6.2.4-RELEASE toolchain; exact optimized D87MetalResidentReleaseLifetimeTests.inactiveErrorEscapesChildTask passed; xUnit confirms one test, zero failures/errors/skips.",
+    "secondaryRepairExitCode": 0,
+    "primaryLog": "/tmp/oneimage-core-opportunity-verify.log",
+    "bulkRepairLog": "/tmp/oneimage-core-opportunity-bulk-repair.log",
+    "secondaryRepairLog": "/tmp/oneimage-core-opportunity-secondary.log",
+    "reuseBasis": "Production sources unchanged; only completion test deadline changed after primary run. Original failed test/verify records retained. Product release and Horos acceptance remain pending."
+  },
+  "sourceSHA256": {
+    "Sources/VoxeliaMetal/MetalLayerPresentationTarget.swift": "f13dd5b0842be9824a41bb1e645ca7d788e8fd6ae0389198873405b00b11e783",
+    "Sources/VoxeliaMetal/MetalPresentationAttemptClock.swift": "880cb12b6492b5c4e564cf5a4f33e9ed4ac41c489dcd0cccd61bc97f5b634c16",
+    "Sources/VoxeliaMetal/MetalVolumeExecutor.swift": "11436b05af286db75f95e393ae7f6ba0508c1cfaca4d6c50851041b3c5553282",
+    "Tests/VoxeliaCoreFoundationTests/MetalPresentationAttemptClockTests.swift": "d97b96aeb33ae50512e8404cd7fe756c25747217852086a95330212b14775bb1",
+    "Tests/VoxeliaCoreFoundationTests/MetalPresentationOpportunityEvidenceTests.swift": "1bb8ec552d2051e7df3288d8f0ca46ba686facae2abc8b85e4625e993257c93e"
+  }
+}

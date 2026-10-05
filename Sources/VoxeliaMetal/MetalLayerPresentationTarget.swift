@@ -17,15 +17,18 @@ final class MetalPresentationDrawableLease: @unchecked Sendable {
   let semantic: RenderPresentationTargetLeaseDescriptor
   let drawable: any CAMetalDrawable
   let drawableID: UInt64
+  let initialPresentationOpportunity: (@MainActor @Sendable () async throws -> Void)?
 
   init(
     semantic: RenderPresentationTargetLeaseDescriptor,
     drawable: any CAMetalDrawable,
-    drawableID: UInt64
+    drawableID: UInt64,
+    initialPresentationOpportunity: (@MainActor @Sendable () async throws -> Void)? = nil
   ) {
     self.semantic = semantic
     self.drawable = drawable
     self.drawableID = drawableID
+    self.initialPresentationOpportunity = initialPresentationOpportunity
   }
 }
 
@@ -39,16 +42,22 @@ public final class MetalLayerPresentationTarget {
   public let deviceRegistryID: UInt64
 
   private let layer: CAMetalLayer
+  private let initialPresentationOpportunity: (@MainActor @Sendable () async throws -> Void)?
   private var isActive = true
   private var outstandingDrawableID: UInt64?
   #if targetEnvironment(simulator)
     private var simulatorDrawableIdentity: UInt64 = 0
   #endif
 
+  /// The optional host clock signals that an initial frame had an opportunity
+  /// to display. It may shorten only the first retry wait, never supply evidence.
+  /// The callback must be bounded and cooperate with cancellation; its lifetime
+  /// is joined before the frame finishes. Omitting it preserves the prior wait.
   public convenience init(
     layer: CAMetalLayer,
     surfaceIdentity: RenderPresentationSurfaceIdentity,
-    viewport: RenderViewport
+    viewport: RenderViewport,
+    initialPresentationOpportunity: (@MainActor @Sendable () async throws -> Void)? = nil
   ) throws {
     guard let device = MTLCreateSystemDefaultDevice() else {
       throw MetalContractError.deviceUnavailable
@@ -57,7 +66,8 @@ public final class MetalLayerPresentationTarget {
       layer: layer,
       surfaceIdentity: surfaceIdentity,
       viewport: viewport,
-      device: device
+      device: device,
+      initialPresentationOpportunity: initialPresentationOpportunity
     )
   }
 
@@ -65,7 +75,8 @@ public final class MetalLayerPresentationTarget {
     layer: CAMetalLayer,
     surfaceIdentity: RenderPresentationSurfaceIdentity,
     viewport: RenderViewport,
-    device: any MTLDevice
+    device: any MTLDevice,
+    initialPresentationOpportunity: (@MainActor @Sendable () async throws -> Void)? = nil
   ) throws {
     descriptor = try RenderPresentationTargetDescriptor(
       surfaceIdentity: surfaceIdentity,
@@ -73,6 +84,7 @@ public final class MetalLayerPresentationTarget {
       outputProfile: .displayPremultipliedRGBA8
     )
     self.layer = layer
+    self.initialPresentationOpportunity = initialPresentationOpportunity
     deviceRegistryID = device.registryID
     layer.device = device
     layer.pixelFormat = .bgra8Unorm_srgb
@@ -153,7 +165,8 @@ public final class MetalLayerPresentationTarget {
     return MetalPresentationDrawableLease(
       semantic: semantic,
       drawable: drawable,
-      drawableID: drawableID
+      drawableID: drawableID,
+      initialPresentationOpportunity: initialPresentationOpportunity
     )
   }
 

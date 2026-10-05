@@ -1907,3 +1907,20 @@ intersection without bounding-box/tessellation substitution. Medical owns source
 binding; product owns gestures and UI placement. Preserve all other predecessor
 sources, tests, graph/shaders/governance and append exact-predecessor checks.
 Full owner verification is mandatory before adoption; no clinical/release claim.
+
+
+## On-demand presentation scheduling repair (2026-10-05)
+
+The user explicitly approved extending RasterOneImage's Horos interaction repair
+into Core presentation scheduling from exact pin
+c6b9ff9db8f22cc2840e3648f68bb24d133f6688. Work on codex/wwl-presentation.
+Investigate and correct drawable acquisition/presentation after idle, preserving
+image calculations, shaders, clinical/domain boundaries, admission and committed
+semantic-frame authority, positive actual presentation timestamps, cancellation
+and balanced source/frame lifetimes. Never upgrade scheduled or zero timestamps
+to on-glass evidence. Preserve historical records and checkers, adding successor
+evidence for this scope. Use independently generated scalar fixtures in Core;
+record unsuccessful experiments without treating eventual presentation as a
+latency pass. Run affected tests while editing and complete owner verification
+and downstream integration checks before adoption. No clinical qualification or
+new public rendering contract is implied.

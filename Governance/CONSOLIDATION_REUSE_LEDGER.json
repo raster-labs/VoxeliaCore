@@ -681,6 +681,21 @@
       "implementation": "Reuse validated shape internals, existing viewport projection, checked affine inverse and vector operations. Query exact unit disk via containment and closest edge points. Preserve existing region source byte prefix. No clinical/source/UI policy.",
       "sourceCopiedFromLegacy": false,
       "tests": "Five focused tests passed, including six transformed ellipse cases. Extended query cancellation and full owner verification pending."
+    },
+    {
+      "id": "C56-presentation-opportunity",
+      "sourceRepository": "VoxeliaCore and RasterOneImage native host timing",
+      "sourceCommit": "c6b9ff9db8f22cc2840e3648f68bb24d133f6688",
+      "sourcePaths": [
+        "Sources/VoxeliaMetal/MetalLayerPresentationTarget.swift",
+        "Sources/VoxeliaMetal/MetalVolumeExecutor.swift",
+        "Sources/VoxeliaMetal/MetalFramePresentation.swift"
+      ],
+      "concept": "Optional host display opportunity bounds only the first strict-presentation observation wait.",
+      "destination": "VoxeliaMetal target lease and observation clock lifetime",
+      "implementation": "Reuse the existing positive callback/property observation, same-frame fresh-drawable retry, terminal timeout and semantic authority. Join the host clock on success and failure; clock failure retains the historical wait. Preserve shaders, pixel calculations and one-retry semantics.",
+      "sourceCopiedFromLegacy": false,
+      "tests": "Synthetic unhosted strict/scheduled refusal and resource balance; successful/failed/cancellation-cooperative clock lifetime; existing observer tests. Full owner verification pending."
     }
   ]
 }
