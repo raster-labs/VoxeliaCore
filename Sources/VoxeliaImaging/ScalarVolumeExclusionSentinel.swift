@@ -45,15 +45,20 @@ public enum ScalarVolumeExclusionSentinel {
             )
         }
         let codec = StoredValueCodec(source)
+        let xStride = source.layout.xStrideBytes
+        let yStride = source.layout.yStrideBytes
+        let zStride = source.layout.zStrideBytes
         var minimum = Int64.max
         var maximum = Int64.min
         try unsafe source.storage.withUnsafeBytes { input in
             for z in 0..<dimensions.z {
                 try Task.checkCancellation()
+                let zOffset = z * zStride
                 for y in 0..<dimensions.y {
-                    let rowOffset = z * source.layout.zStrideBytes + y * source.layout.yStrideBytes
-                    for x in 0..<dimensions.x {
-                        let value = unsafe codec.decode(input, at: rowOffset + x * source.layout.xStrideBytes)
+                    var offset = zOffset + y * yStride
+                    for _ in 0..<dimensions.x {
+                        let value = unsafe codec.decode(input, at: offset)
+                        offset += xStride
                         if value < minimum { minimum = value }
                         if value > maximum { maximum = value }
                     }

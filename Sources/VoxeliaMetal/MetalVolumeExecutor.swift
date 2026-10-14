@@ -1097,21 +1097,68 @@ public actor MetalVolumeExecutor {
     history: MetalPresentationHistory? = nil
   ) throws -> PreparedExecution {
     let volume = request.scene.volume
-    let dimensions = volume.layout.dimensions
+    let layout = volume.layout
+    let dimensions = layout.dimensions
     var samples = [Float]()
     samples.reserveCapacity(dimensions.voxelCount)
-    for z in 0..<dimensions.z {
-      try Task.checkCancellation()
-      for y in 0..<dimensions.y {
-        for x in 0..<dimensions.x {
-          if let calibrated = try volume.calibratedIncludedValue(x: x, y: y, z: z) {
-            let sample = Float(calibrated)
-            guard sample.isFinite else {
-              throw MetalContractError.deviceScalarConversionNotFinite
+    if layout.componentCount == 1 {
+      let bytesPerValue = layout.encoding.bytesPerComponent
+      let bitsStored = volume.significantBits.bitsStored
+      let lowBit = UInt16(volume.significantBits.highBit + 1 - bitsStored)
+      let mask = UInt16((UInt32(1) << UInt32(bitsStored)) - 1)
+      let signBit = layout.encoding.isSigned ? (UInt16(1) << UInt16(bitsStored - 1)) : 0
+      let signExtendOffset = Int64(1) << Int64(bitsStored)
+      let littleEndian = volume.byteOrder == .littleEndian
+      let xStride = layout.xStrideBytes
+      let yStride = layout.yStrideBytes
+      let zStride = layout.zStrideBytes
+      let exclusion = volume.storedValueExclusion
+      let calibration = volume.calibration
+      try unsafe volume.storage.withUnsafeBytes { source in
+        for z in 0..<dimensions.z {
+          try Task.checkCancellation()
+          let zOffset = z * zStride
+          for y in 0..<dimensions.y {
+            var offset = zOffset + y * yStride
+            for _ in 0..<dimensions.x {
+              let raw: UInt16
+              if bytesPerValue == 1 {
+                raw = unsafe UInt16(source[offset])
+              } else {
+                let first = unsafe UInt16(source[offset])
+                let second = unsafe UInt16(source[offset + 1])
+                raw = littleEndian ? (first | (second << 8)) : ((first << 8) | second)
+              }
+              let value = (raw >> lowBit) & mask
+              let stored = (value & signBit == 0) ? Int64(value) : (Int64(value) - signExtendOffset)
+              if exclusion.excludes(stored) {
+                samples.append(MetalScalarSampleEncoding.excluded)
+              } else {
+                let sample = Float(try calibration.apply(to: stored))
+                guard sample.isFinite else {
+                  throw MetalContractError.deviceScalarConversionNotFinite
+                }
+                samples.append(sample)
+              }
+              offset += xStride
             }
-            samples.append(sample)
-          } else {
-            samples.append(MetalScalarSampleEncoding.excluded)
+          }
+        }
+      }
+    } else {
+      for z in 0..<dimensions.z {
+        try Task.checkCancellation()
+        for y in 0..<dimensions.y {
+          for x in 0..<dimensions.x {
+            if let calibrated = try volume.calibratedIncludedValue(x: x, y: y, z: z) {
+              let sample = Float(calibrated)
+              guard sample.isFinite else {
+                throw MetalContractError.deviceScalarConversionNotFinite
+              }
+              samples.append(sample)
+            } else {
+              samples.append(MetalScalarSampleEncoding.excluded)
+            }
           }
         }
       }
@@ -2113,17 +2160,23 @@ public actor MetalVolumeExecutor {
   }
 
   private func binary64Bytes(_ pixels: [SIMD4<Float>]) throws -> [UInt8] {
-    var bytes = [UInt8]()
-    bytes.reserveCapacity(pixels.count * MemoryLayout<Double>.stride * 4)
-    for pixel in pixels {
-      for component in [pixel.x, pixel.y, pixel.z, pixel.w] {
+    var bytes = [UInt8](repeating: 0, count: pixels.count * (MemoryLayout<Double>.stride * 4))
+    try unsafe bytes.withUnsafeMutableBytes { destination in
+      @inline(__always)
+      func writeComponent(_ component: Float, at offset: Int) throws {
         guard component.isFinite, component >= 0, component <= 1 else {
           throw MetalContractError.readbackValueInvalid
         }
         let bits = Double(component).bitPattern.littleEndian
-        for shift in stride(from: 0, to: 64, by: 8) {
-          bytes.append(UInt8(truncatingIfNeeded: bits >> UInt64(shift)))
-        }
+        unsafe destination.storeBytes(of: bits, toByteOffset: offset, as: UInt64.self)
+      }
+      var offset = 0
+      for pixel in pixels {
+        try writeComponent(pixel.x, at: offset)
+        try writeComponent(pixel.y, at: offset + 8)
+        try writeComponent(pixel.z, at: offset + 16)
+        try writeComponent(pixel.w, at: offset + 24)
+        offset += 32
       }
     }
     return bytes

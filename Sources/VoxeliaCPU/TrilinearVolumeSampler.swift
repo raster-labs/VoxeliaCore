@@ -43,6 +43,17 @@ public struct TrilinearVolumeSampler: Sendable {
     public let volume: NativeScalarVolume
     public let component: Int
     private let worldToIndex: AffineTransform3D
+    private let dimensions: VolumeDimensions
+    private let xStrideBytes: Int
+    private let yStrideBytes: Int
+    private let zStrideBytes: Int
+    private let componentByteOffset: Int
+    private let bytesPerComponent: Int
+    private let littleEndian: Bool
+    private let lowBit: UInt16
+    private let mask: UInt16
+    private let signBit: UInt16
+    private let signExtendOffset: Int64
 
     public init(volume: NativeScalarVolume, component: Int = 0) throws {
         guard component >= 0, component < volume.layout.componentCount else {
@@ -56,6 +67,19 @@ public struct TrilinearVolumeSampler: Sendable {
         }
         self.volume = volume
         self.component = component
+        let layout = volume.layout
+        dimensions = layout.dimensions
+        xStrideBytes = layout.xStrideBytes
+        yStrideBytes = layout.yStrideBytes
+        zStrideBytes = layout.zStrideBytes
+        bytesPerComponent = layout.encoding.bytesPerComponent
+        componentByteOffset = component * bytesPerComponent
+        littleEndian = volume.byteOrder == .littleEndian
+        let bitsStored = volume.significantBits.bitsStored
+        lowBit = UInt16(volume.significantBits.highBit + 1 - bitsStored)
+        mask = UInt16((UInt32(1) << UInt32(bitsStored)) - 1)
+        signBit = layout.encoding.isSigned ? (UInt16(1) << UInt16(bitsStored - 1)) : 0
+        signExtendOffset = Int64(1) << Int64(bitsStored)
         do {
             worldToIndex = try volume.geometry.indexToWorld.inverted()
         } catch {
@@ -103,7 +127,6 @@ public struct TrilinearVolumeSampler: Sendable {
     public func storedSample(
         at index: ContinuousVoxelIndex3D
     ) throws -> TrilinearScalarSample? {
-        let dimensions = volume.layout.dimensions
         guard let x = Self.bracket(index.x, count: dimensions.x),
               let y = Self.bracket(index.y, count: dimensions.y),
               let z = Self.bracket(index.z, count: dimensions.z) else {
@@ -113,26 +136,28 @@ public struct TrilinearVolumeSampler: Sendable {
         var sum = 0.0
         var includedWeight = 0.0
         var encounteredExcludedCorner = false
-        for dz in 0...1 {
-            let iz = dz == 0 ? z.lower : z.upper
-            let wz = dz == 0 ? z.lowerWeight : 1 - z.lowerWeight
-            for dy in 0...1 {
-                let iy = dy == 0 ? y.lower : y.upper
-                let wy = dy == 0 ? y.lowerWeight : 1 - y.lowerWeight
-                for dx in 0...1 {
-                    let ix = dx == 0 ? x.lower : x.upper
-                    let wx = dx == 0 ? x.lowerWeight : 1 - x.lowerWeight
-                    let weight = wx * wy * wz
-                    guard weight > 0 else { continue }
-                    let stored = try volume.storedInteger(
-                        x: ix, y: iy, z: iz, component: component
-                    )
-                    if volume.storedValueExclusion.excludes(stored) {
-                        encounteredExcludedCorner = true
-                        continue
+        unsafe volume.storage.withUnsafeBytes { bytes in
+            for dz in 0...1 {
+                let iz = dz == 0 ? z.lower : z.upper
+                let wz = dz == 0 ? z.lowerWeight : 1 - z.lowerWeight
+                let zOffset = iz * zStrideBytes + componentByteOffset
+                for dy in 0...1 {
+                    let iy = dy == 0 ? y.lower : y.upper
+                    let wy = dy == 0 ? y.lowerWeight : 1 - y.lowerWeight
+                    let yzOffset = zOffset + iy * yStrideBytes
+                    for dx in 0...1 {
+                        let ix = dx == 0 ? x.lower : x.upper
+                        let wx = dx == 0 ? x.lowerWeight : 1 - x.lowerWeight
+                        let weight = wx * wy * wz
+                        guard weight > 0 else { continue }
+                        let stored = unsafe decodeStored(from: bytes, at: yzOffset + ix * xStrideBytes)
+                        if volume.storedValueExclusion.excludes(stored) {
+                            encounteredExcludedCorner = true
+                            continue
+                        }
+                        sum += Double(stored) * weight
+                        includedWeight += weight
                     }
-                    sum += Double(stored) * weight
-                    includedWeight += weight
                 }
             }
         }
@@ -144,6 +169,24 @@ public struct TrilinearVolumeSampler: Sendable {
             value: sum / includedWeight,
             coverage: min(max(includedWeight, 0), 1)
         )
+    }
+
+    @inline(__always)
+    @unsafe
+    private func decodeStored(from bytes: UnsafeBufferPointer<UInt8>, at offset: Int) -> Int64 {
+        let raw: UInt16
+        if bytesPerComponent == 1 {
+            raw = unsafe UInt16(bytes[offset])
+        } else {
+            let first = unsafe UInt16(bytes[offset])
+            let second = unsafe UInt16(bytes[offset + 1])
+            raw = littleEndian ? (first | (second << 8)) : ((first << 8) | second)
+        }
+        let value = (raw >> lowBit) & mask
+        if value & signBit == 0 {
+            return Int64(value)
+        }
+        return Int64(value) - signExtendOffset
     }
 
     private struct AxisBracket {

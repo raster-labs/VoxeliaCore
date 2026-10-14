@@ -176,37 +176,41 @@ public enum ReferenceVolumeRenderer {
         let volume = sampler.volume
         let radius = Double(headlight.gradientStencilRadius)
         let hasExclusion = volume.storedValueExclusion.lowerBound != nil
-        var differences = [Double](repeating: 0, count: 3)
-        for axis in 0..<3 {
-            var offset = [0.0, 0.0, 0.0]
-            offset[axis] = radius
+        let slope = volume.calibration.slope
+        @inline(__always)
+        func axisDifference(dx: Double, dy: Double, dz: Double) throws -> Double? {
             let low = try sampler.storedSample(
                 at: ContinuousVoxelIndex3D(
-                    x: index.x - offset[0], y: index.y - offset[1], z: index.z - offset[2]
+                    x: index.x - dx, y: index.y - dy, z: index.z - dz
                 )
             )
             let high = try sampler.storedSample(
                 at: ContinuousVoxelIndex3D(
-                    x: index.x + offset[0], y: index.y + offset[1], z: index.z + offset[2]
+                    x: index.x + dx, y: index.y + dy, z: index.z + dz
                 )
             )
             if hasExclusion {
                 // Partial exclusion never yields a normal.
                 guard let low, let high, low.coverage == 1, high.coverage == 1 else {
-                    return classified
+                    return nil
                 }
             }
             // Outside the physical support the shader reads zero.
-            let lowValue = (low?.value ?? 0) * volume.calibration.slope
-            let highValue = (high?.value ?? 0) * volume.calibration.slope
-            differences[axis] = highValue - lowValue
+            let lowValue = (low?.value ?? 0) * slope
+            let highValue = (high?.value ?? 0) * slope
+            return highValue - lowValue
+        }
+        guard let diffX = try axisDifference(dx: radius, dy: 0, dz: 0),
+              let diffY = try axisDifference(dx: 0, dy: radius, dz: 0),
+              let diffZ = try axisDifference(dx: 0, dy: 0, dz: radius) else {
+            return classified
         }
         let spacing = volume.geometry.spacing
         let frame = volume.geometry.frame
         let baseline = 2 * radius
-        let dx = differences[0] / (baseline * spacing.x)
-        let dy = differences[1] / (baseline * spacing.y)
-        let dz = differences[2] / (baseline * spacing.z)
+        let dx = diffX / (baseline * spacing.x)
+        let dy = diffY / (baseline * spacing.y)
+        let dz = diffZ / (baseline * spacing.z)
         let gradient = try FiniteVector3D(
             x: frame.xAxis.x * dx + frame.yAxis.x * dy + frame.zAxis.x * dz,
             y: frame.xAxis.y * dx + frame.yAxis.y * dy + frame.zAxis.y * dz,
