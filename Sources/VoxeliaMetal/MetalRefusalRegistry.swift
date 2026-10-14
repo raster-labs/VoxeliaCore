@@ -53,13 +53,6 @@ public enum MetalRefusalRegistry {
     row("039", .safety, "presentationMappingRequiresResidency"),
     row("040", .operational, "residentBlockRangeLayoutOverflow"),
     row("041", .operational, "residentGradientFieldMismatch"),
-    row("042", .operational, "deviceScalarConversionInexact"),
-    row("043", .operational, "renderContextDuplicateSession"),
-    row("044", .operational, "renderContextSessionLimit"),
-    row("045", .operational, "renderContextOwnsSources"),
-    row("046", .operational, "deviceRegionNotRepresentable"),
-    row("047", .operational, "deviceClippingNotRepresentable"),
-    row("048", .operational, "deviceMaskingNotRepresentable"),
   ]
 
   public static func identity(for error: MetalContractError) -> VoxeliaRefusalIdentity {
@@ -105,13 +98,6 @@ public enum MetalRefusalRegistry {
     case .presentationMappingRequiresResidency: all[38]
     case .residentBlockRangeLayoutOverflow: all[39]
     case .residentGradientFieldMismatch: all[40]
-    case .deviceScalarConversionInexact: all[41]
-    case .renderContextDuplicateSession: all[42]
-    case .renderContextSessionLimit: all[43]
-    case .renderContextOwnsSources: all[44]
-    case .deviceRegionNotRepresentable: all[45]
-    case .deviceClippingNotRepresentable: all[46]
-    case .deviceMaskingNotRepresentable: all[47]
     }
   }
 

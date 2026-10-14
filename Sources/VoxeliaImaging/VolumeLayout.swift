@@ -39,14 +39,11 @@ public enum NativeScalarEncoding: String, CaseIterable, Hashable, Sendable {
     case signedInteger8
     case unsignedInteger16
     case signedInteger16
-    case unsignedInteger32
-    case signedInteger32
 
     public var bytesPerComponent: Int {
         switch self {
         case .unsignedInteger8, .signedInteger8: 1
         case .unsignedInteger16, .signedInteger16: 2
-        case .unsignedInteger32, .signedInteger32: 4
         }
     }
 
@@ -54,8 +51,8 @@ public enum NativeScalarEncoding: String, CaseIterable, Hashable, Sendable {
 
     public var isSigned: Bool {
         switch self {
-        case .signedInteger8, .signedInteger16, .signedInteger32: true
-        case .unsignedInteger8, .unsignedInteger16, .unsignedInteger32: false
+        case .signedInteger8, .signedInteger16: true
+        case .unsignedInteger8, .unsignedInteger16: false
         }
     }
 }
@@ -93,7 +90,7 @@ public struct SignificantBitLayout: Hashable, Sendable {
     public let allocatedBits: Int
 
     public init(bitsStored: Int, highBit: Int, allocatedBits: Int) throws {
-        guard allocatedBits == 8 || allocatedBits == 16 || allocatedBits == 32,
+        guard allocatedBits == 8 || allocatedBits == 16,
               bitsStored > 0,
               bitsStored <= allocatedBits,
               highBit >= 0,

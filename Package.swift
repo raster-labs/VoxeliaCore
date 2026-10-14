@@ -82,15 +82,13 @@ let package = Package(
         ),
         .target(
             name: "VoxeliaInteraction",
-            dependencies: ["VoxeliaCore", "VoxeliaRendering", "VoxeliaImaging"],
+            dependencies: ["VoxeliaCore", "VoxeliaRendering"],
             swiftSettings: [.strictMemorySafety()]
         ),
         .target(
             name: "VoxeliaCPU",
             dependencies: [
                 "VoxeliaImaging",
-                "VoxeliaRendering",
-                "VoxeliaStorage",
                 "VoxeliaGeometry",
                 "VoxeliaExecution",
                 "VoxeliaCore",

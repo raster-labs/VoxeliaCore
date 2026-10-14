@@ -176,6 +176,13 @@ public enum ScalarVolumeSupportExclusion {
         }
         let codec = StoredValueCodec(source)
         let exclusion = source.storedValueExclusion
+        let hasExclusion = exclusion.lowerBound != nil && exclusion.upperBound != nil
+        let exclusionLower = exclusion.lowerBound ?? 0
+        let exclusionUpper = exclusion.upperBound ?? -1
+        let slopePositive = calibration.slope > 0
+        let xStride = source.layout.xStrideBytes
+        let yStride = source.layout.yStrideBytes
+        let zStride = source.layout.zStrideBytes
         // Per voxel: bit 0 candidate, bit 1 dense.
         var flags = [UInt8](repeating: 0, count: voxelCount)
         var includedCount = 0
@@ -183,18 +190,20 @@ public enum ScalarVolumeSupportExclusion {
         try unsafe source.storage.withUnsafeBytes { input in
             for z in 0..<dimensions.z {
                 try Task.checkCancellation()
+                let zOffset = z * zStride
                 for y in 0..<dimensions.y {
-                    let rowOffset = z * source.layout.zStrideBytes + y * source.layout.yStrideBytes
+                    var offset = zOffset + y * yStride
                     let rowIndex = (z * dimensions.y + y) * dimensions.x
                     for x in 0..<dimensions.x {
-                        let value = unsafe codec.decode(input, at: rowOffset + x * source.layout.xStrideBytes)
-                        if exclusion.excludes(value) { continue }
+                        let value = unsafe codec.decode(input, at: offset)
+                        offset += xStride
+                        if hasExclusion, value >= exclusionLower, value <= exclusionUpper { continue }
                         includedCount += 1
                         let stored = Double(value)
-                        let reaches = calibration.slope > 0 ? stored >= storedThreshold : stored <= storedThreshold
+                        let reaches = slopePositive ? stored >= storedThreshold : stored <= storedThreshold
                         guard reaches else { continue }
                         candidateCount += 1
-                        let dense = calibration.slope > 0 ? stored >= storedDense : stored <= storedDense
+                        let dense = slopePositive ? stored >= storedDense : stored <= storedDense
                         flags[rowIndex + x] = dense ? 3 : 1
                     }
                 }
@@ -208,12 +217,90 @@ public enum ScalarVolumeSupportExclusion {
                 adoptedSentinelStoredValue: nil
             ))
         }
-        let nx = dimensions.x, ny = dimensions.y, nz = dimensions.z
-        let components = try ScalarSupportComponents.label(flags, dimensions: dimensions)
-        let labels = components.labels
-        let sizes = components.sizes
-        let denseCounts = components.denseCounts
-        let faces = components.faces
+        // 26-connected labelling with per-component size, dense count and
+        // the set of field faces it touches, discovering contiguous X-row spans
+        // so interior runs do not redundantly scan 27 neighbours per voxel.
+        var labels = [Int32](repeating: 0, count: voxelCount)
+        var sizes = [Int]()
+        var denseCounts = [Int]()
+        var faces = [UInt8]()
+        var queue = [Int32]()
+        queue.reserveCapacity(1 << 14)
+        let nx = dimensions.x
+        let ny = dimensions.y
+        let nz = dimensions.z
+        let plane = nx * ny
+        for seed in 0..<voxelCount where flags[seed] != 0 && labels[seed] == 0 {
+            let label = Int32(sizes.count + 1)
+            var size = 0
+            var dense = 0
+            var touched: UInt8 = 0
+            queue.removeAll(keepingCapacity: true)
+            func discoverSpan(from startSeed: Int) -> Int {
+                let row = (startSeed / nx) * nx
+                var first = startSeed
+                while first > row, flags[first - 1] != 0, labels[first - 1] == 0 {
+                    first -= 1
+                }
+                var last = startSeed
+                while last + 1 < row + nx, flags[last + 1] != 0, labels[last + 1] == 0 {
+                    last += 1
+                }
+                for index in first...last {
+                    labels[index] = label
+                    size += 1
+                    if flags[index] & 2 != 0 { dense += 1 }
+                }
+                let y = (startSeed / nx) % ny
+                let z = startSeed / plane
+                if first == row { touched |= 1 }
+                if last == row + nx - 1 { touched |= 2 }
+                if y == 0 { touched |= 4 }
+                if y == ny - 1 { touched |= 8 }
+                if z == 0 { touched |= 16 }
+                if z == nz - 1 { touched |= 32 }
+                queue.append(Int32(first))
+                return last
+            }
+            _ = discoverSpan(from: seed)
+            var head = 0
+            while head < queue.count {
+                if head & 0x3FFF == 0 { try Task.checkCancellation() }
+                let spanStart = Int(queue[head])
+                head += 1
+                let x = spanStart % nx
+                let y = (spanStart / nx) % ny
+                let z = spanStart / plane
+                let rowStart = spanStart - x
+                var spanEnd = spanStart
+                while spanEnd + 1 < rowStart + nx, labels[spanEnd + 1] == label {
+                    spanEnd += 1
+                }
+                let lowerX = max(0, x - 1)
+                let upperX = min(nx - 1, (spanEnd - rowStart) + 1)
+                for dz in -1...1 {
+                    let nzIndex = z + dz
+                    if nzIndex < 0 || nzIndex >= nz { continue }
+                    for dy in -1...1 where dy != 0 || dz != 0 {
+                        let nyIndex = y + dy
+                        if nyIndex < 0 || nyIndex >= ny { continue }
+                        let neighbourRow = (nzIndex * ny + nyIndex) * nx
+                        var column = lowerX
+                        while column <= upperX {
+                            let neighbour = neighbourRow + column
+                            if flags[neighbour] != 0, labels[neighbour] == 0 {
+                                column = discoverSpan(from: neighbour) - neighbourRow + 1
+                            } else {
+                                column += 1
+                            }
+                        }
+                    }
+                }
+            }
+            sizes.append(size)
+            denseCounts.append(dense)
+            faces.append(touched)
+        }
         let componentCount = sizes.count
         var primary = 0
         for component in 1..<componentCount where denseCounts[component] > denseCounts[primary] {
@@ -306,15 +393,16 @@ public enum ScalarVolumeSupportExclusion {
                 unsafe outputBase.update(from: inputBase, count: source.layout.byteCount)
                 for z in 0..<nz {
                     try Task.checkCancellation()
+                    let zOffset = z * zStride
                     for y in 0..<ny {
-                        let rowOffset = z * source.layout.zStrideBytes + y * source.layout.yStrideBytes
+                        let rowOffset = zOffset + y * yStride
                         let rowIndex = (z * ny + y) * nx
                         for x in 0..<nx {
                             let label = Int(labels[rowIndex + x])
                             guard label > 0, excludedComponent[label - 1] else { continue }
                             unsafe codec.encode(
                                 sentinel, into: destination,
-                                at: rowOffset + x * source.layout.xStrideBytes
+                                at: rowOffset + x * xStride
                             )
                         }
                     }
@@ -348,57 +436,47 @@ public enum ScalarVolumeSupportExclusion {
 struct StoredValueCodec {
     let bytesPerValue: Int
     let bitsStored: Int
-    let lowBit: Int
-    let mask: UInt32
-    let signBit: UInt32
-    let signed: Bool
+    let lowBit: UInt16
+    let mask: UInt16
+    let signBit: UInt16
+    let signExtendOffset: Int64
     let littleEndian: Bool
 
     init(_ volume: NativeScalarVolume) {
         bytesPerValue = volume.layout.encoding.bytesPerComponent
         bitsStored = volume.significantBits.bitsStored
-        lowBit = volume.significantBits.highBit + 1 - bitsStored
-        mask = UInt32((UInt64(1) << UInt64(bitsStored)) - 1)
-        signBit = UInt32(1) << UInt32(bitsStored - 1)
-        signed = volume.layout.encoding.isSigned
+        lowBit = UInt16(volume.significantBits.highBit + 1 - bitsStored)
+        mask = UInt16((UInt32(1) << UInt32(bitsStored)) - 1)
+        signBit = volume.layout.encoding.isSigned ? (UInt16(1) << UInt16(bitsStored - 1)) : 0
+        signExtendOffset = Int64(1) << Int64(bitsStored)
         littleEndian = volume.byteOrder == .littleEndian
     }
 
+    @inline(__always)
     @unsafe
     func decode(_ input: UnsafeBufferPointer<UInt8>, at offset: Int) -> Int64 {
-        let raw: UInt32
+        let raw: UInt16
         if bytesPerValue == 1 {
-            raw = unsafe UInt32(input[offset])
-        } else if bytesPerValue == 4 {
-            let a = unsafe UInt32(input[offset])
-            let b = unsafe UInt32(input[offset + 1])
-            let c = unsafe UInt32(input[offset + 2])
-            let d = unsafe UInt32(input[offset + 3])
-            raw = littleEndian ? a | (b << 8) | (c << 16) | (d << 24)
-                : (a << 24) | (b << 16) | (c << 8) | d
+            raw = unsafe UInt16(input[offset])
         } else {
-            let first = unsafe UInt32(input[offset])
-            let second = unsafe UInt32(input[offset + 1])
+            let first = unsafe UInt16(input[offset])
+            let second = unsafe UInt16(input[offset + 1])
             raw = littleEndian ? first | (second << 8) : (first << 8) | second
         }
-        let significant = (raw >> UInt32(lowBit)) & mask
-        if signed, significant & signBit != 0 {
-            return Int64(significant) - (Int64(1) << Int64(bitsStored))
+        let significant = (raw >> lowBit) & mask
+        if significant & signBit != 0 {
+            return Int64(significant) - signExtendOffset
         }
         return Int64(significant)
     }
 
+    @inline(__always)
     @unsafe
     func encode(_ value: Int64, into bytes: UnsafeMutableBufferPointer<UInt8>, at offset: Int) {
-        let twos = value < 0 ? UInt32(truncatingIfNeeded: value) : UInt32(value)
-        let significant = (twos & mask) << UInt32(lowBit)
+        let twos = value < 0 ? UInt16(truncatingIfNeeded: value) : UInt16(value)
+        let significant = (twos & mask) << lowBit
         if bytesPerValue == 1 {
             unsafe bytes[offset] = UInt8(truncatingIfNeeded: significant)
-        } else if bytesPerValue == 4 {
-            for index in 0..<4 {
-                let shift = (littleEndian ? index : 3 - index) * 8
-                unsafe bytes[offset + index] = UInt8(truncatingIfNeeded: significant >> shift)
-            }
         } else if littleEndian {
             unsafe bytes[offset] = UInt8(truncatingIfNeeded: significant)
             unsafe bytes[offset + 1] = UInt8(truncatingIfNeeded: significant >> 8)

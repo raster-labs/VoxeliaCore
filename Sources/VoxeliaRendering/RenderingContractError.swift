@@ -64,6 +64,4 @@ public enum RenderingContractError: Error, Equatable, Sendable {
     case presentationReconstructionRequiresPresentationOnly
     case invalidPresentationRayRaster
     case invalidPresentationHistoryMotion
-    case invalidVolumeMasking
-    case volumeMaskBudgetExceeded
 }

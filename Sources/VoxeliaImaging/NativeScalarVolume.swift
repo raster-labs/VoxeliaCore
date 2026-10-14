@@ -71,31 +71,22 @@ public struct NativeScalarVolume: Hashable, Sendable {
 
     public func storedInteger(x: Int, y: Int, z: Int, component: Int = 0) throws -> Int64 {
         let offset = try layout.byteOffset(x: x, y: y, z: z, component: component)
-        let raw: UInt32
+        let raw: UInt16
         if layout.encoding.bytesPerComponent == 1 {
-            raw = UInt32(try storage.byte(at: offset))
-        } else if layout.encoding.bytesPerComponent == 4 {
-            let first = UInt32(try storage.byte(at: offset))
-            let second = UInt32(try storage.byte(at: offset + 1))
-            let third = UInt32(try storage.byte(at: offset + 2))
-            let fourth = UInt32(try storage.byte(at: offset + 3))
-            switch byteOrder {
-            case .littleEndian: raw = first | (second << 8) | (third << 16) | (fourth << 24)
-            case .bigEndian: raw = (first << 24) | (second << 16) | (third << 8) | fourth
-            }
+            raw = UInt16(try storage.byte(at: offset))
         } else {
-            let first = UInt32(try storage.byte(at: offset))
-            let second = UInt32(try storage.byte(at: offset + 1))
+            let first = UInt16(try storage.byte(at: offset))
+            let second = UInt16(try storage.byte(at: offset + 1))
             switch byteOrder {
             case .littleEndian: raw = first | (second << 8)
             case .bigEndian: raw = (first << 8) | second
             }
         }
-        let shifted = raw >> UInt32(significantBits.lowBit)
-        let mask = UInt32((UInt64(1) << UInt64(significantBits.bitsStored)) - 1)
+        let shifted = raw >> UInt16(significantBits.lowBit)
+        let mask = UInt16((UInt32(1) << UInt32(significantBits.bitsStored)) - 1)
         let value = shifted & mask
         guard layout.encoding.isSigned else { return Int64(value) }
-        let signBit = UInt32(1) << UInt32(significantBits.bitsStored - 1)
+        let signBit = UInt16(1) << UInt16(significantBits.bitsStored - 1)
         if value & signBit == 0 {
             return Int64(value)
         }

@@ -264,13 +264,11 @@ public enum RenderColorEncoding: String, Hashable, Sendable {
 
 public enum RenderComponentEncoding: String, Hashable, Sendable {
     case normalizedUInt8
-    case normalizedUInt16LittleEndian
     case binary64LittleEndian
 
     public var bytesPerComponent: Int {
         switch self {
         case .normalizedUInt8: 1
-        case .normalizedUInt16LittleEndian: 2
         case .binary64LittleEndian: 8
         }
     }
@@ -287,10 +285,6 @@ public struct RenderOutputProfile: Hashable, Sendable {
     public static let displayPremultipliedRGBA8 = RenderOutputProfile(
         colorEncoding: .iecSRGB,
         componentEncoding: .normalizedUInt8
-    )
-    public static let displayPremultipliedRGBA16 = RenderOutputProfile(
-        colorEncoding: .iecSRGB,
-        componentEncoding: .normalizedUInt16LittleEndian
     )
 
     public init(
@@ -458,9 +452,31 @@ public struct RenderResult: Hashable, Sendable {
         output: RenderOutput,
         accountedSamples: UInt64
     ) throws {
-        try Self.validateOutput(output, viewport: request.viewport, profile: request.outputProfile,
-            intent: request.outputIntent, maximumSamples: request.maximumAdmittedSamples,
-            accountedSamples: accountedSamples)
+        guard accountedSamples <= request.maximumAdmittedSamples else {
+            throw RenderingContractError.accountedSamplesExceeded(
+                required: accountedSamples,
+                maximum: request.maximumAdmittedSamples
+            )
+        }
+        let readback: RenderReadback?
+        switch (request.outputIntent, output) {
+        case (.presentationOnly, .presentationCompleted):
+            readback = nil
+        case (.offscreenReadback, .offscreenReadback(let value)):
+            readback = value
+        case (.presentationAndReadback, .presentationAndReadback(let value)):
+            readback = value
+        default:
+            throw RenderingContractError.outputIntentMismatch
+        }
+        if let readback {
+            guard readback.viewport == request.viewport else {
+                throw RenderingContractError.readbackViewportMismatch
+            }
+            guard readback.profile == request.outputProfile else {
+                throw RenderingContractError.readbackProfileMismatch
+            }
+        }
         requestIdentity = request.contentIdentity
         sceneIdentity = request.scene.contentIdentity
         viewport = request.viewport
@@ -473,42 +489,6 @@ public struct RenderResult: Hashable, Sendable {
         )
         encoder.append(request.contentIdentity)
         encoder.append(accountedSamples)
-        Self.encodeOutput(output, into: &encoder)
-        contentIdentity = encoder.finalize()
-    }
-    // All workload families use one result/output proof before they can enter
-    // the shared execution completion and presentation authorities.
-    static func validateOutput(_ output: RenderOutput, viewport: RenderViewport,
-        profile: RenderOutputProfile, intent: RenderOutputIntent,
-        maximumSamples: UInt64, accountedSamples: UInt64) throws {
-        guard accountedSamples <= maximumSamples else {
-            throw RenderingContractError.accountedSamplesExceeded(
-                required: accountedSamples,
-                maximum: maximumSamples
-            )
-        }
-        let readback: RenderReadback?
-        switch (intent, output) {
-        case (.presentationOnly, .presentationCompleted):
-            readback = nil
-        case (.offscreenReadback, .offscreenReadback(let value)):
-            readback = value
-        case (.presentationAndReadback, .presentationAndReadback(let value)):
-            readback = value
-        default:
-            throw RenderingContractError.outputIntentMismatch
-        }
-        if let readback {
-            guard readback.viewport == viewport else {
-                throw RenderingContractError.readbackViewportMismatch
-            }
-            guard readback.profile == profile else {
-                throw RenderingContractError.readbackProfileMismatch
-            }
-        }
-    }
-
-    static func encodeOutput(_ output: RenderOutput, into encoder: inout CanonicalDigestEncoder) {
         switch output {
         case .presentationCompleted:
             encoder.append(UInt8(0))
@@ -519,6 +499,6 @@ public struct RenderResult: Hashable, Sendable {
             encoder.append(UInt8(2))
             encoder.append(value.contentIdentity)
         }
+        contentIdentity = encoder.finalize()
     }
-
 }

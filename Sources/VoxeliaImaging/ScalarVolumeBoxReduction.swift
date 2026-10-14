@@ -178,14 +178,19 @@ public enum ScalarVolumeBoxReduction {
         let yStride = source.layout.yStrideBytes
         let zStride = source.layout.zStrideBytes
         let exclusion = source.storedValueExclusion
+        let hasExclusion = exclusion.lowerBound != nil && exclusion.upperBound != nil
+        let exclusionLower = exclusion.lowerBound ?? 0
+        let exclusionUpper = exclusion.upperBound ?? -1
         let excludedFallback = exclusion.lowerBound ?? 0
         let bitsStored = source.significantBits.bitsStored
         let lowBit = source.significantBits.highBit + 1 - bitsStored
-        let mask = UInt32((UInt64(1) << UInt64(bitsStored)) - 1)
-        let signBit = UInt32(1) << UInt32(bitsStored - 1)
-        let signed = source.layout.encoding.isSigned
+        let lowBitShift = UInt16(lowBit)
+        let mask = UInt16((UInt32(1) << UInt32(bitsStored)) - 1)
+        let signBit = source.layout.encoding.isSigned ? (UInt16(1) << UInt16(bitsStored - 1)) : 0
+        let signExtendOffset = Int64(1) << Int64(bitsStored)
+        let encodeMask = (UInt64(1) << UInt64(bitsStored)) - 1
+        let encodeLowBit = UInt64(lowBit)
         let littleEndian = source.byteOrder == .littleEndian
-        let outputPlane = outputDimensions.x * outputDimensions.y
 
         try unsafe source.storage.withUnsafeBytes { input in
             try unsafe output.withUnsafeMutableBufferPointer { destination in
@@ -196,41 +201,34 @@ public enum ScalarVolumeBoxReduction {
                     for outputY in 0..<outputDimensions.y {
                         let y0 = outputY * factors.y
                         let y1 = min(sourceDimensions.y, y0 + factors.y)
+                        let outputRowBase = (outputZ * outputDimensions.y + outputY) * outputDimensions.x
                         for outputX in 0..<outputDimensions.x {
                             let x0 = outputX * factors.x
                             let x1 = min(sourceDimensions.x, x0 + factors.x)
                             var sum: Int64 = 0
                             var included = 0
                             let total = (z1 - z0) * (y1 - y0) * (x1 - x0)
+                            let xBaseOffset = x0 * xStride
                             for z in z0..<z1 {
+                                let zOffset = z * zStride + xBaseOffset
                                 for y in y0..<y1 {
-                                    var offset = z * zStride + y * yStride + x0 * xStride
+                                    var offset = zOffset + y * yStride
                                     for _ in x0..<x1 {
-                                        let raw: UInt32
+                                        let raw: UInt16
                                         if bytesPerValue == 1 {
-                                            raw = unsafe UInt32(input[offset])
-                                        } else if bytesPerValue == 4 {
-                                            let a = unsafe UInt32(input[offset])
-                                            let b = unsafe UInt32(input[offset + 1])
-                                            let c = unsafe UInt32(input[offset + 2])
-                                            let d = unsafe UInt32(input[offset + 3])
-                                            raw = littleEndian ? a | (b << 8) | (c << 16) | (d << 24)
-                                                : (a << 24) | (b << 16) | (c << 8) | d
+                                            raw = unsafe UInt16(input[offset])
                                         } else {
-                                            let first = unsafe UInt32(input[offset])
-                                            let second = unsafe UInt32(input[offset + 1])
+                                            let first = unsafe UInt16(input[offset])
+                                            let second = unsafe UInt16(input[offset + 1])
                                             raw = littleEndian
                                                 ? first | (second << 8)
                                                 : (first << 8) | second
                                         }
-                                        let significant = (raw >> UInt32(lowBit)) & mask
-                                        let value: Int64
-                                        if signed, significant & signBit != 0 {
-                                            value = Int64(significant) - (Int64(1) << Int64(bitsStored))
-                                        } else {
-                                            value = Int64(significant)
-                                        }
-                                        if !exclusion.excludes(value) {
+                                        let significant = (raw >> lowBitShift) & mask
+                                        let value = (significant & signBit != 0)
+                                            ? (Int64(significant) - signExtendOffset)
+                                            : Int64(significant)
+                                        if !hasExclusion || value < exclusionLower || value > exclusionUpper {
                                             sum += value
                                             included += 1
                                         }
@@ -238,7 +236,7 @@ public enum ScalarVolumeBoxReduction {
                                     }
                                 }
                             }
-                            let hasCoverage = exclusion.lowerBound == nil
+                            let hasCoverage = !hasExclusion
                                 ? included > 0
                                 : included * 2 >= total
                             let value = hasCoverage
@@ -247,10 +245,9 @@ public enum ScalarVolumeBoxReduction {
                             unsafe encode(
                                 value,
                                 into: destination,
-                                at: ((outputZ * outputDimensions.y + outputY) * outputDimensions.x + outputX)
-                                    * bytesPerValue,
-                                bitsStored: bitsStored,
-                                lowBit: lowBit,
+                                at: (outputRowBase + outputX) * bytesPerValue,
+                                encodeMask: encodeMask,
+                                encodeLowBit: encodeLowBit,
                                 bytesPerValue: bytesPerValue,
                                 littleEndian: littleEndian
                             )
@@ -259,28 +256,22 @@ public enum ScalarVolumeBoxReduction {
                 }
             }
         }
-        _ = outputPlane
     }
 
+    @inline(__always)
     @unsafe
     private static func encode(
         _ value: Int64,
         into bytes: UnsafeMutableBufferPointer<UInt8>,
         at offset: Int,
-        bitsStored: Int,
-        lowBit: Int,
+        encodeMask: UInt64,
+        encodeLowBit: UInt64,
         bytesPerValue: Int,
         littleEndian: Bool
     ) {
-        let mask = (UInt64(1) << UInt64(bitsStored)) - 1
-        let encoded = (UInt64(bitPattern: value) & mask) << UInt64(lowBit)
+        let encoded = (UInt64(bitPattern: value) & encodeMask) << encodeLowBit
         if bytesPerValue == 1 {
             unsafe bytes[offset] = UInt8(truncatingIfNeeded: encoded)
-        } else if bytesPerValue == 4 {
-            for index in 0..<4 {
-                let shift = (littleEndian ? index : 3 - index) * 8
-                unsafe bytes[offset + index] = UInt8(truncatingIfNeeded: encoded >> shift)
-            }
         } else {
             let low = UInt8(truncatingIfNeeded: encoded)
             let high = UInt8(truncatingIfNeeded: encoded >> 8)
