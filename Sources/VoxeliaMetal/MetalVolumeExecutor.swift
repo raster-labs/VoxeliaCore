@@ -1030,24 +1030,71 @@ public actor MetalVolumeExecutor {
     history: MetalPresentationHistory? = nil
   ) throws -> PreparedExecution {
     let volume = request.scene.volume
-    let dimensions = volume.layout.dimensions
+    let layout = volume.layout
+    let dimensions = layout.dimensions
     var samples = [Float]()
     samples.reserveCapacity(dimensions.voxelCount)
-    for z in 0..<dimensions.z {
-      try Task.checkCancellation()
-      for y in 0..<dimensions.y {
-        for x in 0..<dimensions.x {
-          if let calibrated = try volume.calibratedIncludedValue(x: x, y: y, z: z) {
-            let sample = Float(calibrated)
-            guard sample.isFinite else {
-              throw MetalContractError.deviceScalarConversionNotFinite
+    if layout.componentCount == 1 && layout.encoding.bytesPerComponent <= 2 {
+      let bytesPerValue = layout.encoding.bytesPerComponent
+      let bitsStored = volume.significantBits.bitsStored
+      let lowBit = UInt16(volume.significantBits.highBit + 1 - bitsStored)
+      let mask = UInt16((UInt32(1) << UInt32(bitsStored)) - 1)
+      let signBit = layout.encoding.isSigned ? (UInt16(1) << UInt16(bitsStored - 1)) : 0
+      let signExtendOffset = Int64(1) << Int64(bitsStored)
+      let littleEndian = volume.byteOrder == .littleEndian
+      let xStride = layout.xStrideBytes
+      let yStride = layout.yStrideBytes
+      let zStride = layout.zStrideBytes
+      let exclusion = volume.storedValueExclusion
+      let calibration = volume.calibration
+      try unsafe volume.storage.withUnsafeBytes { source in
+        for z in 0..<dimensions.z {
+          try Task.checkCancellation()
+          let zOffset = z * zStride
+          for y in 0..<dimensions.y {
+            var offset = zOffset + y * yStride
+            for _ in 0..<dimensions.x {
+              let raw: UInt16
+              if bytesPerValue == 1 {
+                raw = unsafe UInt16(source[offset])
+              } else {
+                let first = unsafe UInt16(source[offset])
+                let second = unsafe UInt16(source[offset + 1])
+                raw = littleEndian ? (first | (second << 8)) : ((first << 8) | second)
+              }
+              let value = (raw >> lowBit) & mask
+              let stored = (value & signBit == 0) ? Int64(value) : (Int64(value) - signExtendOffset)
+              if exclusion.excludes(stored) {
+                samples.append(MetalScalarSampleEncoding.excluded)
+              } else {
+                let sample = Float(try calibration.apply(to: stored))
+                guard sample.isFinite else {
+                  throw MetalContractError.deviceScalarConversionNotFinite
+                }
+                samples.append(sample)
+              }
+              offset += xStride
             }
-            if volume.layout.encoding.bytesPerComponent == 4 {
-              try MetalWideScalarConversion.requireExact(calibrated, converted: sample)
+          }
+        }
+      }
+    } else {
+      for z in 0..<dimensions.z {
+        try Task.checkCancellation()
+        for y in 0..<dimensions.y {
+          for x in 0..<dimensions.x {
+            if let calibrated = try volume.calibratedIncludedValue(x: x, y: y, z: z) {
+              let sample = Float(calibrated)
+              guard sample.isFinite else {
+                throw MetalContractError.deviceScalarConversionNotFinite
+              }
+              if volume.layout.encoding.bytesPerComponent == 4 {
+                try MetalWideScalarConversion.requireExact(calibrated, converted: sample)
+              }
+              samples.append(sample)
+            } else {
+              samples.append(MetalScalarSampleEncoding.excluded)
             }
-            samples.append(sample)
-          } else {
-            samples.append(MetalScalarSampleEncoding.excluded)
           }
         }
       }

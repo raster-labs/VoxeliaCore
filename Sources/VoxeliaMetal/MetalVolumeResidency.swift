@@ -1326,31 +1326,39 @@ public actor MetalVolumeResidency {
   ) throws {
     let layout = volume.layout
     let dimensions = layout.dimensions
-    let lowBit = volume.significantBits.highBit + 1 - volume.significantBits.bitsStored
-    let mask = UInt16((UInt32(1) << UInt32(volume.significantBits.bitsStored)) - 1)
+    let bitsStored = volume.significantBits.bitsStored
+    let lowBit = UInt16(volume.significantBits.highBit + 1 - bitsStored)
+    let mask = UInt16((UInt32(1) << UInt32(bitsStored)) - 1)
+    let signBit = isSigned ? (UInt16(1) << UInt16(bitsStored - 1)) : 0
+    let signExtendOffset = Int64(1) << Int64(bitsStored)
+    let xStride = layout.xStrideBytes
+    let yStride = layout.yStrideBytes
+    let zStride = layout.zStrideBytes
+    let calibration = volume.calibration
     var destinationIndex = 0
     for z in 0..<dimensions.z {
       try Task.checkCancellation()
+      let zOffset = z * zStride
       for y in 0..<dimensions.y {
-        var sourceOffset = z * layout.zStrideBytes + y * layout.yStrideBytes
+        var sourceOffset = zOffset + y * yStride
         for _ in 0..<dimensions.x {
           let raw = unsafe UInt16(source[sourceOffset])
           let stored = decodedStoredInteger(
-            raw: (raw >> UInt16(lowBit)) & mask,
-            bitsStored: volume.significantBits.bitsStored,
-            isSigned: isSigned
+            raw: (raw >> lowBit) & mask,
+            signBit: signBit,
+            signExtendOffset: signExtendOffset
           )
           let sample = if volume.storedValueExclusion.excludes(stored) {
             MetalScalarSampleEncoding.excluded
           } else {
             try deviceSample(
               storedValue: stored,
-              calibration: volume.calibration
+              calibration: calibration
             )
           }
           try body(destinationIndex, sample)
           destinationIndex += 1
-          sourceOffset += layout.xStrideBytes
+          sourceOffset += xStride
         }
       }
     }
@@ -1365,55 +1373,58 @@ public actor MetalVolumeResidency {
   ) throws {
     let layout = volume.layout
     let dimensions = layout.dimensions
-    let lowBit = volume.significantBits.highBit + 1 - volume.significantBits.bitsStored
-    let mask = UInt16((UInt32(1) << UInt32(volume.significantBits.bitsStored)) - 1)
+    let bitsStored = volume.significantBits.bitsStored
+    let lowBit = UInt16(volume.significantBits.highBit + 1 - bitsStored)
+    let mask = UInt16((UInt32(1) << UInt32(bitsStored)) - 1)
+    let signBit = isSigned ? (UInt16(1) << UInt16(bitsStored - 1)) : 0
+    let signExtendOffset = Int64(1) << Int64(bitsStored)
+    let littleEndian = volume.byteOrder == .littleEndian
+    let xStride = layout.xStrideBytes
+    let yStride = layout.yStrideBytes
+    let zStride = layout.zStrideBytes
+    let calibration = volume.calibration
     var destinationIndex = 0
     for z in 0..<dimensions.z {
       try Task.checkCancellation()
+      let zOffset = z * zStride
       for y in 0..<dimensions.y {
-        var sourceOffset = z * layout.zStrideBytes + y * layout.yStrideBytes
+        var sourceOffset = zOffset + y * yStride
         for _ in 0..<dimensions.x {
           let first = unsafe UInt16(source[sourceOffset])
           let second = unsafe UInt16(source[sourceOffset + 1])
-          let raw: UInt16
-          switch volume.byteOrder {
-          case .littleEndian:
-            raw = first | (second << 8)
-          case .bigEndian:
-            raw = (first << 8) | second
-          }
+          let raw = littleEndian ? (first | (second << 8)) : ((first << 8) | second)
           let stored = decodedStoredInteger(
-            raw: (raw >> UInt16(lowBit)) & mask,
-            bitsStored: volume.significantBits.bitsStored,
-            isSigned: isSigned
+            raw: (raw >> lowBit) & mask,
+            signBit: signBit,
+            signExtendOffset: signExtendOffset
           )
           let sample = if volume.storedValueExclusion.excludes(stored) {
             MetalScalarSampleEncoding.excluded
           } else {
             try deviceSample(
               storedValue: stored,
-              calibration: volume.calibration
+              calibration: calibration
             )
           }
           try body(destinationIndex, sample)
           destinationIndex += 1
-          sourceOffset += layout.xStrideBytes
+          sourceOffset += xStride
         }
       }
     }
   }
 
+  @inline(__always)
   private func decodedStoredInteger(
     raw: UInt16,
-    bitsStored: Int,
-    isSigned: Bool
+    signBit: UInt16,
+    signExtendOffset: Int64
   ) -> Int64 {
-    guard isSigned else { return Int64(raw) }
-    let signBit = UInt16(1) << UInt16(bitsStored - 1)
     guard raw & signBit != 0 else { return Int64(raw) }
-    return Int64(raw) - (Int64(1) << Int64(bitsStored))
+    return Int64(raw) - signExtendOffset
   }
 
+  @inline(__always)
   private func deviceSample(
     storedValue: Int64,
     calibration: LinearCalibration

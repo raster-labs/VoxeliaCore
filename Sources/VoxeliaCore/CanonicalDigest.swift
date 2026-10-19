@@ -163,7 +163,9 @@ public struct CanonicalDigestEncoder {
     }
 
     private static func update(_ hasher: inout CryptoKit.SHA256, bytes: [UInt8]) {
-        hasher.update(data: Data(bytes))
+        bytes.withUnsafeBytes { buffer in
+            unsafe hasher.update(bufferPointer: buffer)
+        }
     }
 }
 

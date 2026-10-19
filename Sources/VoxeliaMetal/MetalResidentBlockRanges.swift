@@ -321,34 +321,56 @@ public final class MetalResidentBlockRanges: @unchecked Sendable {
     let edge = blockEdge
     let sentinel = MetalScalarSampleEncoding.excludedBitPattern
     let (sizeX, sizeY, sizeZ) = (dimensions.x, dimensions.y, dimensions.z)
-    for blockZ in 0..<layout.blockCountZ {
+    let (blockCountX, blockCountY, blockCountZ) = (
+      layout.blockCountX, layout.blockCountY, layout.blockCountZ
+    )
+    var xStarts = [Int]()
+    var xEnds = [Int]()
+    xStarts.reserveCapacity(blockCountX)
+    xEnds.reserveCapacity(blockCountX)
+    for blockX in 0..<blockCountX {
+      xStarts.append(max(0, blockX * edge - 1))
+      xEnds.append(min(sizeX, blockX * edge + edge + 1))
+    }
+    var rowMinimums = [Float](repeating: .greatestFiniteMagnitude, count: blockCountX)
+    var rowMaximums = [Float](repeating: -.greatestFiniteMagnitude, count: blockCountX)
+    var rowIncluded = [Bool](repeating: false, count: blockCountX)
+    for blockZ in 0..<blockCountZ {
       try Task.checkCancellation()
       let zStart = max(0, blockZ * edge - 1)
       let zEnd = min(sizeZ, blockZ * edge + edge + 1)
-      for blockY in 0..<layout.blockCountY {
+      for blockY in 0..<blockCountY {
         let yStart = max(0, blockY * edge - 1)
         let yEnd = min(sizeY, blockY * edge + edge + 1)
-        for blockX in 0..<layout.blockCountX {
-          let xStart = max(0, blockX * edge - 1)
-          let xEnd = min(sizeX, blockX * edge + edge + 1)
-          var minimum = Float.greatestFiniteMagnitude
-          var maximum = -Float.greatestFiniteMagnitude
-          var included = false
-          for z in zStart..<zEnd {
-            for y in yStart..<yEnd {
-              let rowBase = (z * sizeY + y) * sizeX
-              for x in xStart..<xEnd {
+        for blockX in 0..<blockCountX {
+          rowMinimums[blockX] = .greatestFiniteMagnitude
+          rowMaximums[blockX] = -.greatestFiniteMagnitude
+          rowIncluded[blockX] = false
+        }
+        for z in zStart..<zEnd {
+          for y in yStart..<yEnd {
+            let rowBase = (z * sizeY + y) * sizeX
+            for blockX in 0..<blockCountX {
+              var minimum = rowMinimums[blockX]
+              var maximum = rowMaximums[blockX]
+              var included = rowIncluded[blockX]
+              for x in xStarts[blockX]..<xEnds[blockX] {
                 let sample = unsafe samples[rowBase + x]
                 if sample.bitPattern == sentinel { continue }
                 included = true
                 if sample < minimum { minimum = sample }
                 if sample > maximum { maximum = sample }
               }
+              rowMinimums[blockX] = minimum
+              rowMaximums[blockX] = maximum
+              rowIncluded[blockX] = included
             }
           }
-          let blockIndex = (blockZ * layout.blockCountY + blockY) * layout.blockCountX + blockX
-          unsafe ranges[blockIndex] = included
-            ? guardedRange(minimum: minimum, maximum: maximum)
+        }
+        let blockRowBase = (blockZ * blockCountY + blockY) * blockCountX
+        for blockX in 0..<blockCountX {
+          unsafe ranges[blockRowBase + blockX] = rowIncluded[blockX]
+            ? guardedRange(minimum: rowMinimums[blockX], maximum: rowMaximums[blockX])
             : excludedRange
         }
       }
