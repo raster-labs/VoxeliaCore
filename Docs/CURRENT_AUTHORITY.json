@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0.0",
+  "recordType": "voxelia_repository_current_authority_pointer",
+  "repository": "Raster-Lab/VoxeliaCore",
+  "role": "domain_neutral_core",
+  "entryCommit": "20cb272ac9262976d05a5b9f23f47385435ae63d",
+  "entryTree": "ba53b683f0e835a53b3241608248caffcdc4335f",
+  "activity": "VOXELIA-XREPO-GATE-001 v0.1.0",
+  "coordinatingRecord": "Raster-Lab/VoxeliaValidation:Programme/VOXELIA_CURRENT_OWNER_SET_ENTRY_v0.1.0.json",
+  "truthState": "entry_recorded_not_cross_repository_qualified_not_accepted",
+  "executionScopeNow": ["macOS_on_Apple_Silicon"],
+  "deferredNotExecuted": ["iOS", "iPadOS", "visionOS", "tvOS"],
+  "temporaryHostDependencyPermitted": false,
+  "productionBehaviourChangedByThisPointer": false,
+  "releaseClaim": false
+}
